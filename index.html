@@ -57,8 +57,28 @@ image{image-rendering:pixelated}
 #ov .s{font-size:42px;color:var(--gold);letter-spacing:.12em;text-shadow:3px 3px 0 #a86f00}
 #ov .b{display:flex;gap:12px;justify-content:center;font-size:18px;font-weight:400}
 #ov .b button:first-child{background:var(--water);color:#fff}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
-#toast.on{opacity:1}
+#toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,-6px)}
+/* life: pixel-style motion, stepped so it moves like a sprite, never smooth-tweened */
+@keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+@keyframes hop{0%,72%,100%{transform:none}80%{transform:translateY(-5px)}}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes beat{50%{transform:scale(1.25)}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes flick{50%{transform:scaleY(1.15) skewX(-4deg)}}
+h1 span{display:inline-block;animation:hop 3s steps(1) infinite;animation-delay:calc(var(--k) * .12s)}
+#grid button,.modes button{animation:pop .32s steps(4) backwards;animation-delay:calc(var(--k,0) * 22ms)}
+#grid .cur{animation:pop .32s steps(4) backwards,bob 1.2s steps(2) infinite;animation-delay:calc(var(--k,0) * 22ms),.8s}
+#board .r{animation:fade .3s steps(3) both;animation-delay:calc(var(--k,0) * 16ms)}
+#ov.on>div{animation:pop .3s steps(4) backwards}
+#ov .s .px{animation:pop .4s steps(4) backwards .25s}#ov .s .px:nth-child(2){animation-delay:.5s}#ov .s .px:nth-child(3){animation-delay:.75s}
+#ov .album>*{animation:pop .3s steps(4) backwards;animation-delay:calc(var(--k,0) * 40ms)}
+.px-fire{transform-origin:50% 100%;animation:flick .5s steps(1) infinite}
+#hp.low .px:first-child{animation:beat .7s steps(1) infinite}
+#hp.shake{animation:shake .4s steps(4)}
+@media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}button:not(:disabled):active{transform:translateY(4px);box-shadow:none}}
+@media(prefers-reduced-motion:reduce){h1 span,#grid button,#grid .cur,.modes button,#board .r,#ov.on>div,#ov .s .px,#ov .album>*,.px-fire,#hp.low .px,#hp.shake{animation:none}}
 pre{padding:12px}
 .t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.t.hint{animation:none;opacity:.55}}
@@ -348,7 +368,7 @@ window.addEventListener('load', () => {
   const ICOL = { d: '#7a1e2c', r: '#e04a3a', h: '#ffd0d6', e: '#b08a7a', o: '#b06a00', y: '#ffd65a' };
   const icon = (name, n = 1) => { const p = ICON[name], w = p[0].length; let s = '';
     p.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + (name === 'heart' && c === 'r' ? '#e04a5a' : ICOL[c]) + '"/>'; }));
-    return ('<svg class="px" aria-hidden="true" viewBox="0 0 ' + w + ' ' + p.length + '">' + s + '</svg>').repeat(n); };
+    return ('<svg class="px px-' + name + '" aria-hidden="true" viewBox="0 0 ' + w + ' ' + p.length + '">' + s + '</svg>').repeat(n); };
   const hearts = n => '<span role="img" aria-label="' + n + ' of 3 hearts">' + icon('heart', n) + icon('empty', 3 - n) + '</span>';
   const stars = n => n ? '<span role="img" aria-label="' + n + ' stars">' + icon('star', n) + '</span>' : '';
   let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], fills = [], toastT;
@@ -598,9 +618,12 @@ window.addEventListener('load', () => {
   $('album').onclick = () => { // one cell per bloom kind: the real pixel flower once collected, a ? until then
     const have = album(), sample = [];
     for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
-    const cells = sample.map((i, k) => have.includes(k) ? '<img alt="flower" src="' + paintFrame(N, i, 'flower', { side: 0, k: 0 }) + '">' : '<span>?</span>').join('');
+    const cells = sample.map((i, k) => have.includes(k) ? '<img style="--k:' + k + '" alt="flower" src="' + paintFrame(N, i, 'flower', { side: 0, k: 0 }) + '">' : '<span style="--k:' + k + '">?</span>').join('');
     overlay('Flower album ' + have.length + '/15<div class="album">' + cells + '</div>', [['Close', closeOv]]);
   };
+
+  const h1 = $('map').querySelector('h1'); // title letters hop in a wave
+  h1.setAttribute('aria-label', h1.textContent); h1.innerHTML = [...h1.textContent].map((c, k) => '<span aria-hidden="true" style="--k:' + k + '">' + c + '</span>').join('');
 
   function showMap() {
     const hero = $('hero');
@@ -619,7 +642,7 @@ window.addEventListener('load', () => {
       b.innerHTML = l + '<small>' + stars(Math.min(3, Math.max(0, n | 0))) + '</small>';
       if (l === progress.unlocked) b.className = 'cur';
       if (l > progress.unlocked) b.disabled = true;
-      b.onclick = () => start(l);
+      b.onclick = () => start(l); b.style.setProperty('--k', Math.min(l, 40)); // pop in one after another
       g.appendChild(b);
     }
   }
@@ -638,6 +661,7 @@ window.addEventListener('load', () => {
       tiles[i].classList.add('locked');
       LOCK.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') el('rect', { x: 17 + x, y: 1 + y, width: 1, height: 1, fill: LC[c] }, tiles[i]); }));
     });
+    tiles.forEach((g, i) => g.style.setProperty('--k', i)); // tiles fade in one after another
     addFlies(svg, size * 25 + 1);
     fills = tiles.map(() => ({ fed: false, hs: Infinity, ts: Infinity, side: 0 })); // hs/ts: when water starts entering / stops entering
     render();
@@ -680,7 +704,7 @@ window.addEventListener('load', () => {
     $('lvl').textContent = daily ? 'Daily river' : 'Level ' + level;
     $('undo').disabled = st.status !== 'play' || !st.hist.length;
     $('help').textContent = st.turnsLeft <= 3 ? '▶ +5 moves' : '▶ Tip'; $('help').disabled = st.status !== 'play';
-    $('hp').innerHTML = hearts(st.hearts);
+    $('hp').innerHTML = hearts(st.hearts); $('hp').classList.toggle('low', st.hearts === 1 && !st.relax); // last heart beats
     $('turns').textContent = 'turns: ' + (st.relax ? '∞' : st.turnsLeft);
     return fed;
   }
@@ -792,7 +816,7 @@ window.addEventListener('load', () => {
       }
     } else if (st.status === 'out') {
       sound(SND.lose); buzz(80); outOv();
-    } else if (st.hearts < prev) { sound(SND.lose); buzz(80); toast('Out of turns: ' + icon('heart') + '−1'); }
+    } else if (st.hearts < prev) { sound(SND.lose); buzz(80); toast('Out of turns: ' + icon('heart') + '−1'); $('hp').classList.remove('shake'); void $('hp').offsetWidth; $('hp').classList.add('shake'); }
     else {
       sound(click); buzz(10);
       if (fed.length) sound(SND.trickle);
