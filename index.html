@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo and a daily river.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -58,6 +58,8 @@ image{image-rendering:pixelated}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 #toast.on{opacity:1}
 pre{padding:12px}
+#ov .tip{margin:0;max-width:20em;font-size:19px;font-weight:400;line-height:1.4}
+#ov .tip b{display:block;margin-bottom:6px;font-size:24px;font-weight:600}
 #daily{margin-bottom:18px}
 #snd{position:fixed;top:10px;right:10px;padding:4px 10px;min-height:40px}
 @media(max-width:600px){#app{padding-top:58px}#bar{font-size:16px;row-gap:12px}#bar span{padding:5px 8px;flex:1 0 26%;text-align:center}} /* phones: sound button gets its own strip, bar wraps to two rows */
@@ -89,9 +91,11 @@ function rng(seed) { // mulberry32
   };
 }
 
-function levelParams(level) {
-  return { size: Math.min(7, 3 + Math.floor((level - 1) / 5)), slack: Math.max(4, 10 - Math.floor(level / 3)) };
+function levelParams(level) { // slow climb: the board grows in long bands, one spare turn less every 8 levels
+  const size = level <= 8 ? 3 : level <= 20 ? 4 : level <= 35 ? 5 : level <= 55 ? 6 : 7;
+  return { size, slack: Math.max(4, 10 - Math.floor(level / 8)) };
 }
+const OBSTACLES_FROM = 4, STRAYS_FROM = 10; // new things come in one at a time
 
 function turnsNeeded(from, to) {
   let n = 0;
@@ -121,7 +125,7 @@ function makeLevel(level, seed = level) {
   const { size, slack } = levelParams(level), r = rng(seed), n = size * size;
   const spring = Math.floor(r() * n), solved = new Array(n).fill(0), seen = new Set([spring]);
   // grow a river tree from the spring over part of the board: usually 55-85% of squares, now and then all of them
-  const goal = r() < .15 ? n : Math.max(3, Math.round(n * (.55 + r() * .3)));
+  const goal = level < OBSTACLES_FROM || r() < .15 ? n : Math.max(3, Math.round(n * (.55 + r() * .3)));
   const edges = [], grow = i => { const x = i % size, y = (i / size) | 0; for (const d of DIRS) { const nx = x + d[1], ny = y + d[2]; if (nx >= 0 && ny >= 0 && nx < size && ny < size) edges.push([i, ...d]); } };
   grow(spring);
   while (seen.size < goal && edges.length) {
@@ -133,7 +137,7 @@ function makeLevel(level, seed = level) {
   const flowers = [], blocks = [];
   solved.forEach((m, i) => { if (seen.has(i) && i !== spring && (m & (m - 1)) === 0) flowers.push(i); }); // degree 1
   for (let i = 0; i < n; i++) if (!seen.has(i)) { // off the river: an obstacle, or a stray piece that leads nowhere
-    if (r() < .5) blocks.push(i);
+    if (level < STRAYS_FROM || r() < .5) blocks.push(i);
     else { let m = 0; while (!m || m === 15) m = Math.floor(r() * 16); solved[i] = m; }
   }
   const lv = { size, tiles: null, solved, spring, flowers, blocks, river: [...seen], minTurns: 0, turnLimit: 0 };
@@ -209,6 +213,11 @@ function runTests() {
       const board = lv.tiles.map((m, i) => lv.river.includes(i) ? lv.solved[i] : m); // strays and obstacles left as dealt
       assert(isWon(lv, board) && lv.flowers.every(f => lv.river.includes(f)), 'river tiles alone win ' + L);
     }
+    // slow ramp: boards only grow, spare turns only shrink; new things come in one at a time
+    for (let L = 2; L <= 200; L++) { const a = levelParams(L - 1), b = levelParams(L); assert(b.size >= a.size && b.slack <= a.slack, 'ramp never eases ' + L); }
+    assert(levelParams(8).size === 3 && levelParams(20).size === 4 && levelParams(35).size === 5 && levelParams(55).size === 6 && levelParams(56).size === 7 && levelParams(48).slack === 4, 'ramp bands');
+    for (let L = 1; L <= 9; L++) { const lv = makeLevel(L), strays = lv.tiles.filter((m, i) => !lv.river.includes(i) && !lv.blocks.includes(i)).length;
+      assert(strays === 0 && (L >= 4 || (lv.blocks.length === 0 && lv.river.length === lv.size * lv.size)), 'new things wait their turn ' + L); }
     assert(partial >= 40, 'most levels leave squares out of the river: ' + partial + '/60');
     const lb = [...Array(60)].map((_, k) => makeLevel(k + 1)).find(l => l.blocks.length);
     const sb = { lv: lb, tiles: lb.tiles.slice(), turnsLeft: lb.turnLimit, hearts: 3, status: 'play' };
@@ -220,9 +229,9 @@ function runTests() {
     assert(u.tiles[i0] === rot(t0[i0]) && u.turnsLeft === u.lv.turnLimit - 2 && u.hist.length === 1, 'undo turns tile back, keeps turn spent');
     u = undo(u); assert(u.tiles.join() === t0.join() && u.hist.length === 0, 'undo back to the start');
     // daily river: its own seed, same each time, plays like a normal level
-    const d = makeLevel(15, 20261209);
-    assert(JSON.stringify(d) === JSON.stringify(makeLevel(15, 20261209)) && JSON.stringify(d) !== JSON.stringify(makeLevel(15)), 'daily seed');
-    assert(isWon(d, d.solved) && !isWon(d, d.tiles) && newAttempt(15, 20261209).lv.spring === d.spring, 'daily playable');
+    const d = makeLevel(30, 20261209);
+    assert(JSON.stringify(d) === JSON.stringify(makeLevel(30, 20261209)) && JSON.stringify(d) !== JSON.stringify(makeLevel(30)), 'daily seed');
+    assert(isWon(d, d.solved) && !isWon(d, d.tiles) && newAttempt(30, 20261209).lv.spring === d.spring, 'daily playable');
     assert(dayKey(new Date(2026, 0, 5)) === 20260105, 'day key');
     // Task 2: state + progress
     const KEY = 'riverbend.v1', prev = localStorage.getItem(KEY);
@@ -511,7 +520,7 @@ window.addEventListener('load', () => {
     heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
     $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
     const today = dayKey(new Date()), done = store('riverbend.daily') === String(today);
-    $('daily').textContent = done ? 'Daily river ✓' : 'Daily river'; $('daily').onclick = () => start(15, today); // daily: a 5x5 river from today's date
+    $('daily').textContent = done ? 'Daily river ✓' : 'Daily river'; $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     const g = $('grid'); g.textContent = '';
     for (let l = 1; l <= progress.unlocked + 9; l++) {
       const b = document.createElement('button'), n = progress.stars[l] || 0;
@@ -532,6 +541,7 @@ window.addEventListener('load', () => {
     addFlies(svg, size * 25 + 1);
     fills = tiles.map(() => ({ fed: false, hs: Infinity, ts: Infinity, side: 0 })); // hs/ts: when water starts entering / stops entering
     render();
+    tips();
   }
 
   function render(back) { // back: undo, so the tile turns back; returns tiles the water newly reaches, with ms until it starts entering
@@ -572,6 +582,24 @@ window.addEventListener('load', () => {
     $('hp').textContent = hearts(st.hearts);
     $('turns').textContent = 'turns: ' + st.turnsLeft;
     return fed;
+  }
+
+  // tips: a pop-up the first time something new shows up, one after another, never again once seen
+  const TIPS = [
+    ['basics', () => true, 'Welcome!', 'Tap a tile to turn it. Lead the water from the spring to every flower.'],
+    ['hearts', () => level >= 2 || daily, 'Turns and hearts', 'Each level has a turn limit. Run out and you lose a heart, and the tiles go back to the start. Hearts left when you win = stars.'],
+    ['undo', () => level >= 3 || daily, 'Undo', 'Undo turns your last tile back. The turn stays spent.'],
+    ['blocks', () => st.lv.blocks.length > 0, 'Obstacles', 'Rocks, stumps, bushes and logs sit on some squares. They never turn, and tapping them costs nothing.'],
+    ['strays', () => st.lv.tiles.some((m, i) => !st.lv.river.includes(i) && !st.lv.blocks.includes(i)), 'Stray pieces', 'Some pieces lead nowhere. Not every tile is needed.'],
+    ['bigger', () => st.lv.size > 3 && !daily, 'Bigger board', 'The board has grown. From here on it grows slowly, and you get a little fewer spare turns.'],
+    ['daily', () => daily, 'Daily river', 'A new river every day, made from the date. Win it to get a ✓ on the map.']
+  ];
+  const seen = (() => { try { return JSON.parse(store('riverbend.tips')) || []; } catch (e) { return []; } })();
+  function tips() {
+    const t = TIPS.find(([k, ok]) => !seen.includes(k) && ok());
+    if (!t) return;
+    seen.push(t[0]); store('riverbend.tips', JSON.stringify(seen));
+    overlay('<p class="tip"><b>' + t[2] + '</b>' + t[3] + '</p>', [['Got it', () => { $('ov').classList.remove('on'); tips(); }]]);
   }
 
   function toast(msg) {
