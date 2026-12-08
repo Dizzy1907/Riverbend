@@ -737,23 +737,30 @@ window.addEventListener('load', () => {
     b.remove();
   }
   async function catVisit() {
-    const U = 2, W = CAT.o[0].length * U, H = CAT.o.length * U, r = $('board').getBoundingClientRect(), m = 2.5; // m: middle of the 5px wooden band round the board
-    // each side runs corner to corner clockwise; the angle turns the sprite so its legs face the board
-    const sides = [[r.left - m, r.top - m, r.right + m, r.top - m, 0], [r.right + m, r.top - m, r.right + m, r.bottom + m, 90], [r.right + m, r.bottom + m, r.left - m, r.bottom + m, 180], [r.left - m, r.bottom + m, r.left - m, r.top - m, 270]];
-    const [ax, ay, bx, by, ang] = sides[Math.floor(Math.random() * 4)], rev = Math.random() < .5; // rev: walk the side the other way
+    const U = 2, W = CAT.o[0].length * U, H = CAT.o.length * U, r = $('board').getBoundingClientRect(), m = 2.5, o = 8, out = H + 6;
+    // m: middle of the wooden band; o: frame thickness; out: room outside the frame for the body.
+    // Each side is a window clipped at the frame's outer corners: the caterpillar starts and ends a body length past a corner,
+    // so it crawls out from behind the frame and back behind it, never popping in or out.
+    const L = r.left - o, T = r.top - o, RR = r.right + o, B = r.bottom + o;
+    const sides = [
+      [L - W, r.top - m, RR + W, r.top - m, 0, [L, T - out, RR - L, out + o + 4]], // windows reach 4px into the board so the feet are never cut
+      [r.right + m, T - W, r.right + m, B + W, 90, [r.right - 4, T, o + out + 4, B - T]],
+      [RR + W, r.bottom + m, L - W, r.bottom + m, 180, [L, r.bottom - 4, RR - L, o + out + 4]],
+      [r.left - m, B + W, r.left - m, T - W, 270, [L - out, T, out + o + 4, B - T]]];
+    const [ax, ay, bx, by, ang, box] = sides[Math.floor(Math.random() * 4)], rev = Math.random() < .5; // rev: walk the side the other way
     const pt = f => rev ? [bx + (ax - bx) * f, by + (ay - by) * f] : [ax + (bx - ax) * f, ay + (by - ay) * f];
-    const tf = (f, dir) => { const [x, y] = pt(f); return 'translate(' + x + 'px,' + y + 'px) rotate(' + ang + 'deg) scaleX(' + dir + ') translate(' + (-W / 2) + 'px,' + (-H + 2 * U) + 'px)'; }; // feet on the middle of the wooden band
-    const len = Math.hypot(bx - ax, by - ay), stop = rand(.25, .75), go = rev ? -1 : 1, ms = f => Math.abs(f) * len / 16 * 1000; // 16px a second
+    const tf = (f, dir) => { const [x, y] = pt(f); return 'translate(' + (x - box[0]) + 'px,' + (y - box[1]) + 'px) rotate(' + ang + 'deg) scaleX(' + dir + ') translate(' + (-W / 2) + 'px,' + (-H + 2 * U) + 'px)'; }; // feet on the middle of the wooden band
+    const len = Math.hypot(bx - ax, by - ay), stop = rand(.3, .7), go = rev ? -1 : 1, ms = f => Math.abs(f) * len / 16 * 1000; // 16px a second
+    const win = document.createElement('div'); win.style.cssText = 'position:absolute;overflow:hidden;left:' + box[0] + 'px;top:' + box[1] + 'px;width:' + box[2] + 'px;height:' + box[3] + 'px';
     const c = document.createElement('div'); c.className = 'cat'; c.innerHTML = art(CAT.o, CATC, U, 'o') + art(CAT.c, CATC, U, 'c');
-    $('critters').appendChild(c);
-    c.animate([{ opacity: 0 }, { opacity: 1 }], 800);
+    win.appendChild(c); $('critters').appendChild(win);
     await c.animate([{ transform: tf(0, go) }, { transform: tf(stop, go) }], { duration: ms(stop), fill: 'forwards' }).finished;
     c.classList.add('rest'); await nap(rand(1500, 4000)); c.classList.remove('rest');
-    const back = Math.random() < .5, end = back ? 0 : 1, d = ms(end - stop);
-    c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, delay: Math.max(0, d - 800), fill: 'forwards' });
-    await c.animate([{ transform: tf(stop, back ? -go : go) }, { transform: tf(end, back ? -go : go) }], { duration: d, fill: 'forwards' }).finished;
-    c.remove();
+    const back = Math.random() < .5, end = back ? 0 : 1; // turn round and go back behind the corner it came from, or carry on round the far one
+    await c.animate([{ transform: tf(stop, back ? -go : go) }, { transform: tf(end, back ? -go : go) }], { duration: ms(end - stop), fill: 'forwards' }).finished;
+    win.remove();
   }
+
   const visit = (fn, min, max) => (async () => { for (;;) { await nap(rand(min, max)); if (onBoard()) await fn().catch(() => {}); } })(); // each visitor comes back now and then, never on a fixed path
   visit(birdVisit, 10000, 30000); visit(catVisit, 6000, 18000);
 
