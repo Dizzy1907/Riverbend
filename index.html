@@ -58,6 +58,11 @@ image{image-rendering:pixelated}
 #ov .b{display:flex;gap:12px;justify-content:center;font-size:18px;font-weight:400}
 #ov .b button:first-child{background:var(--water);color:#fff}
 #toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+body.relax{background:linear-gradient(180deg,#d6d0f0 0 26%,#dcdcf2 26% 40%,#e4ebea 40% 54%,#ece4d8 54%) fixed}
+body.relax #grid small{display:none} /* relax mode keeps no score: no stars on the map */
+body.relax #grid .cur{background:#8f7fd6}
+body.relax #bar .h{color:#6a5ac0;letter-spacing:0}
+body.relax .sub::after{content:' Relax mode: no limits, no stars.'}
 #toast.on{opacity:1;transform:translate(-50%,-6px)}
 /* life: pixel-style motion, stepped so it moves like a sprite, never smooth-tweened */
 @keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}
@@ -639,6 +644,7 @@ window.addEventListener('load', () => {
     const today = dayKey(new Date()), done = store('riverbend.daily') === String(today), sk = streak();
     const alive = sk && (sk.day === today || sk.day === prevDay(today)) ? sk.n : 0; // a streak lives until a whole day is missed
     $('daily').innerHTML = (done ? 'Daily river ✓' : 'Daily river') + (alive ? ' · ' + icon('fire') + alive : '');
+    document.body.classList.toggle('relax', relaxOn);
     $('relax').textContent = 'Relax mode: ' + (relaxOn ? 'on' : 'off'); $('relax').setAttribute('aria-pressed', relaxOn);
     $('album').textContent = 'Flower album ' + album().length + '/15'; $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     const g = $('grid'); g.textContent = '';
@@ -656,7 +662,7 @@ window.addEventListener('load', () => {
     level = l; daily = seed || 0; st = newAttempt(l, seed, relaxOn && !daily); vis = st.tiles.map(() => 0);
     const sz = st.lv.size; // daily river follows the real month; levels follow the board size, then cycle every 10 levels
     season = daily ? [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][new Date().getMonth()] : sz < 7 ? sz - 3 : Math.floor((l - 56) / 10) % 4;
-    document.body.dataset.season = season;
+    document.body.dataset.season = season; document.body.classList.toggle('relax', st.relax);
     $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
@@ -709,8 +715,8 @@ window.addEventListener('load', () => {
     $('lvl').textContent = daily ? 'Daily river' : 'Level ' + level;
     $('undo').disabled = st.status !== 'play' || !st.hist.length;
     $('help').textContent = st.turnsLeft <= 3 ? '▶ +5 moves' : '▶ Tip'; $('help').disabled = st.status !== 'play';
-    $('hp').innerHTML = hearts(st.hearts); $('hp').classList.toggle('low', st.hearts === 1 && !st.relax); // last heart beats
-    $('turns').textContent = 'turns: ' + (st.relax ? '∞' : st.turnsLeft);
+    $('hp').innerHTML = st.relax ? 'Relax' : hearts(st.hearts); $('hp').classList.toggle('low', st.hearts === 1 && !st.relax); // last heart beats
+    $('turns').textContent = (st.relax ? 'no turn limit' : 'turns: ' + st.turnsLeft);
     return fed;
   }
 
