@@ -63,7 +63,8 @@ body.still .r{transition:none}body.still .fly,body.still .petal{display:none}bod
 .bird,.cat{position:absolute;left:0;top:0;transform-origin:0 0} /* transforms are built from the top-left corner */.bird svg,.cat svg{display:block;transform:scaleX(var(--f,1))}.bird svg+svg,.cat svg+svg{position:absolute;left:0;top:0}
 .bird svg{visibility:hidden}.bird:not(.flying):not(.peck) .sit,.bird.peck:not(.flying) .peck{visibility:visible}
 .bird.flying .up{visibility:visible;animation:flap .3s steps(1) infinite}.bird.flying .down{visibility:visible;animation:flap .3s steps(1) -.15s infinite}
-.cat .o{animation:flap .5s steps(1) infinite}.cat .c{animation:flap .5s steps(1) -.25s infinite}.cat.rest .o{animation:none}.cat.rest .c{animation:none;opacity:0}
+.cat .seg{animation:crawl .9s steps(1) infinite}.cat.rest .seg{animation:none}
+@keyframes crawl{0%{transform:none}12%{transform:translateY(-1px)}24%{transform:translateY(-2px)}36%{transform:translateY(-1px)}48%{transform:none}} /* one segment up at a time: the wave runs tail to head */
 #toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 body.relax{background:linear-gradient(180deg,#d6d0f0 0 26%,#dcdcf2 26% 40%,#e4ebea 40% 54%,#ece4d8 54%) fixed}
 body.relax #grid small{visibility:hidden} /* relax mode keeps no score: stars hidden, their row kept so buttons line up the same */
@@ -691,11 +692,10 @@ window.addEventListener('load', () => {
     o: ['....k.k....', '.kkk.x.kkk.', 'kaaakxkaaak', 'kawaaxaawak', '.kaaaxaaak.', '.kbbkxkbbk.', 'kbwbkxkbwbk', '.kk.....kk.'],
     c: ['....k.k....', '..kk.x.kk..', '.kaakxkaak.', '.kawaxawak.', '..kaaxaak..', '..kbkxkbk..', '..kk.x.kk..', '...........'] // half-open, so it still reads as a butterfly
   };
-  // caterpillar, facing right: k outline, g/G/d green body, y spots, h/H/D orange head, e eye, w shine, m cheek, r antenna tips, x feet; segments bob between frames
-  const CAT = {
-    o: ['.................r....r.', '.................k....k.', '..................k..k..', '....................k...', '..................kkHkk.', '.......kkk.....kkkHHhhhk', '..kkkkkGyykkkkkGykHhwehk', '.kGGyyGgggdGyydGgkhhheDk', '.kGggdgggdGgggdggkhmhDDk', '.kgggdgggdggggdggkhhDDDk', '.kggdddgddgggddkddkkkkk.', '.kkddkkkkkkkdkkxkk......', '...kkx......kx..........'],
-    c: ['.................r....r.', '.................k....k.', '..................k..k..', '........................', '...................kkkk.', '..kkkk.....kkk...kkHHhhk', '.kGGyykkkkkGyykkkkHHwehk', '.kGggdGGyyGgggdGykHhhehk', '.kgggdGggdggggdGgkhmhhDk', '.kggddgggdgggddggkhhhDDk', '.kkddkgggddgdddggdkhDDk.', '...kk.kgdkkkkkkkddkkkk..', '.......kkx......kk......']
-  };
+  // caterpillar, facing right, built from parts so a wave can run through it: k outline, g/G/d green, y spot, x feet;
+  // head: h/H/D orange, e eye, w shine, m cheek, r antenna tips
+  const SEG = ['..kkk..', '.kGGgk.', 'kGGyggk', 'kGgggdk', 'kgggddk', '.kgddk.', '..kkk..', '.x...x.'];
+  const HEAD = ['.r....r.', '..k..k..', '..kkkk..', '.kHHhhk.', 'kHhhhwek', 'khhhhhek', 'khmhhhhk', '.khhhDk.', '..kkkk..'];
   const CATC = { k: '#2f4a1a', g: '#7cc35a', G: '#b8ec8a', d: '#4f8f3c', y: '#ffd65a', h: '#e0703a', H: '#ffa060', D: '#a84a20', e: '#1a1010', w: '#ffffff', m: '#ff9ab3', x: '#2f4a1a', r: '#e04a5a' };
   function critter(svg, frames, col, unit, motion) { // one critter: both frames drawn, CSS shows one at a time
     const f = el('g', { class: 'fly' }, svg), w = frames.o[0].length, hgt = frames.o.length;
@@ -736,8 +736,14 @@ window.addEventListener('load', () => {
     await b.animate([{ transform: at(x, y) }, { transform: at(right ? innerWidth + W : -W, rand(-H * 2, innerHeight * .15)) }], { duration: 2200, easing: 'ease-in', fill: 'forwards' }).finished;
     b.remove();
   }
+  function catArt(U) { // 4 segments then the head, each lifting in turn (tail first) as the crawl wave passes
+    const px = (rows, ox, oy) => { let r = ''; rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r += '<rect x="' + (ox + x) + '" y="' + (oy + y) + '" width="1" height="1" fill="' + CATC[c] + '"/>'; })); return r; };
+    const part = (k, body) => '<g class="seg" style="animation-delay:' + (k * .18 - .9).toFixed(2) + 's">' + body + '</g>';
+    let g = ''; for (let k = 0; k < 4; k++) g += part(k, px(SEG, k * 5, 2));
+    return '<svg width="' + 27 * U + '" height="' + 10 * U + '" viewBox="0 0 27 10" shape-rendering="crispEdges">' + g + part(4, px(HEAD, 19, 0)) + '</svg>';
+  }
   async function catVisit() {
-    const U = 2, W = CAT.o[0].length * U, H = CAT.o.length * U, r = $('board').getBoundingClientRect(), m = 2.5, o = 8, out = H + 6;
+    const U = 2, W = 27 * U, H = 10 * U, r = $('board').getBoundingClientRect(), m = 2.5, o = 8, out = H + 6;
     // m: middle of the wooden band; o: frame thickness; out: room outside the frame for the body.
     // Each side is a window clipped at the frame's outer corners: the caterpillar starts and ends a body length past a corner,
     // so it crawls out from behind the frame and back behind it, never popping in or out.
@@ -751,9 +757,9 @@ window.addEventListener('load', () => {
     const [ax, ay, bx, by, ang, box] = pick[Math.floor(Math.random() * pick.length)], rev = Math.random() < .5; // rev: walk the side the other way
     const pt = f => rev ? [bx + (ax - bx) * f, by + (ay - by) * f] : [ax + (bx - ax) * f, ay + (by - ay) * f];
     const tf = (f, dir) => { const [x, y] = pt(f); return 'translate(' + (x - box[0]) + 'px,' + (y - box[1]) + 'px) rotate(' + ang + 'deg) scaleX(' + dir + ') translate(' + (-W / 2) + 'px,' + (-H + 2 * U) + 'px)'; }; // feet on the middle of the wooden band
-    const len = Math.hypot(bx - ax, by - ay), stop = rand(.3, .7), go = rev ? -1 : 1, ms = f => Math.abs(f) * len / 16 * 1000; // 16px a second
+    const len = Math.hypot(bx - ax, by - ay), stop = rand(.3, .7), go = rev ? -1 : 1, ms = f => Math.abs(f) * len / 14 * 1000; // 14px a second: one body wave every .9s
     const win = document.createElement('div'); win.style.cssText = 'position:absolute;overflow:hidden;left:' + box[0] + 'px;top:' + box[1] + 'px;width:' + box[2] + 'px;height:' + box[3] + 'px';
-    const c = document.createElement('div'); c.className = 'cat'; c.innerHTML = art(CAT.o, CATC, U, 'o') + art(CAT.c, CATC, U, 'c');
+    const c = document.createElement('div'); c.className = 'cat'; c.innerHTML = catArt(U);
     win.appendChild(c); $('critters').appendChild(win);
     await c.animate([{ transform: tf(0, go) }, { transform: tf(stop, go) }], { duration: ms(stop), fill: 'forwards' }).finished;
     c.classList.add('rest'); await nap(rand(1500, 4000)); c.classList.remove('rest');
