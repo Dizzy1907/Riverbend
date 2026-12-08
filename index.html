@@ -15,7 +15,7 @@
 :root{--ink:#3b2a20;--card:#fff6e3;--water:#3f97de;--pink:#ff86a6;--gold:#ffd65a;--wood:#8a5d3b;--wood2:#5a3a25}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Pixelify Sans",ui-monospace,monospace;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Pixelify Sans",ui-monospace,monospace;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 body{min-height:100vh;background:linear-gradient(180deg,#bfe3ee 0 26%,#cde8e8 26% 40%,#e2ead8 40% 54%,#f3e3c3 54%) fixed}
 #sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .cloud{position:absolute;left:var(--x);top:var(--y);width:var(--w);shape-rendering:crispEdges;animation:drift var(--t) linear var(--dl) infinite}
@@ -60,6 +60,7 @@ image{image-rendering:pixelated}
 pre{padding:12px}
 #daily{margin-bottom:18px}
 #snd{position:fixed;top:10px;right:10px;padding:4px 10px;min-height:40px}
+@media(max-width:600px){#app{padding-top:58px}#bar{font-size:16px;row-gap:12px}#bar span{padding:5px 8px;flex:1 0 26%;text-align:center}} /* phones: sound button gets its own strip, bar wraps to two rows */
 </style>
 </head>
 <body>
