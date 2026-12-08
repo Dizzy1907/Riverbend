@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo and a daily river.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -38,7 +38,7 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 #grid small{font-size:13px;color:#c58a00;min-height:1em}
 #grid .cur{background:var(--water);color:#fff}
 #grid .cur small{color:var(--gold)}
-#bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
+#bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
 #bar span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap}
 #bar .h{color:#e04a5a;letter-spacing:.1em}
 .t{cursor:pointer}.t.block{cursor:default}
@@ -58,18 +58,20 @@ image{image-rendering:pixelated}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 #toast.on{opacity:1}
 pre{padding:12px}
+#daily{margin-bottom:18px}
+#snd{position:fixed;top:10px;right:10px;padding:4px 10px;min-height:40px}
 </style>
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
 <div id="app">
-<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div id="grid"></div></div>
+<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><button id="daily"></button><div id="grid"></div></div>
 <div id="board-screen" hidden>
-<div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="maplink">Map</button></div>
+<div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="undo">Undo</button><button id="maplink">Map</button></div>
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 </div>
-<div id="ov"></div><div id="toast"></div>
+<div id="ov"></div><div id="toast"></div><button id="snd"></button>
 <script id="logic">
 const N = 1, E = 2, S = 4, W = 8;
 const rot = m => ((m << 1) | (m >> 3)) & 15;
@@ -114,8 +116,8 @@ function isWon(lv, tiles) {
   return lv.flowers.every(f => w.has(f));
 }
 
-function makeLevel(level) {
-  const { size, slack } = levelParams(level), r = rng(level), n = size * size;
+function makeLevel(level, seed = level) {
+  const { size, slack } = levelParams(level), r = rng(seed), n = size * size;
   const spring = Math.floor(r() * n), solved = new Array(n).fill(0), seen = new Set([spring]);
   // grow a river tree from the spring over part of the board: usually 55-85% of squares, now and then all of them
   const goal = r() < .15 ? n : Math.max(3, Math.round(n * (.55 + r() * .3)));
@@ -142,21 +144,28 @@ function makeLevel(level) {
   return Object.assign(lv, { tiles, minTurns, turnLimit: minTurns + slack });
 }
 
-function newAttempt(level) {
-  const lv = makeLevel(level);
-  return { lv, tiles: lv.tiles.slice(), turnsLeft: lv.turnLimit, hearts: 3, status: 'play' };
+function newAttempt(level, seed) {
+  const lv = makeLevel(level, seed);
+  return { lv, tiles: lv.tiles.slice(), turnsLeft: lv.turnLimit, hearts: 3, status: 'play', hist: [] };
 }
+const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); // local date as 20261209: the daily river's seed
 
 function tap(s, i) {
   if (s.status !== 'play' || s.lv.blocks.includes(i)) return s; // obstacles don't turn and cost nothing
   const tiles = s.tiles.slice(); tiles[i] = rot(tiles[i]);
-  const n = Object.assign({}, s, { tiles, turnsLeft: s.turnsLeft - 1 });
+  const n = Object.assign({}, s, { tiles, turnsLeft: s.turnsLeft - 1, hist: (s.hist || []).concat(i) });
   if (isWon(s.lv, tiles)) n.status = 'won';
   else if (n.turnsLeft === 0) {
-    n.hearts--; n.tiles = s.lv.tiles.slice(); n.turnsLeft = s.lv.turnLimit;
+    n.hearts--; n.tiles = s.lv.tiles.slice(); n.turnsLeft = s.lv.turnLimit; n.hist = [];
     n.status = n.hearts === 0 ? 'out' : 'play';
   }
   return n;
+}
+
+function undo(s) { // turn the last tapped tile back; the turn stays spent
+  if (s.status !== 'play' || !s.hist || !s.hist.length) return s;
+  const i = s.hist[s.hist.length - 1], tiles = s.tiles.slice(); tiles[i] = rot(rot(rot(tiles[i])));
+  return Object.assign({}, s, { tiles, hist: s.hist.slice(0, -1), status: isWon(s.lv, tiles) ? 'won' : 'play' });
 }
 
 const SAVE_KEY = 'riverbend.v1';
@@ -203,6 +212,17 @@ function runTests() {
     const lb = [...Array(60)].map((_, k) => makeLevel(k + 1)).find(l => l.blocks.length);
     const sb = { lv: lb, tiles: lb.tiles.slice(), turnsLeft: lb.turnLimit, hearts: 3, status: 'play' };
     assert(tap(sb, lb.blocks[0]) === sb, 'tapping an obstacle does nothing');
+    // undo: turns the last tapped tile back, the turn stays spent
+    let u = newAttempt(3); const t0 = u.tiles.slice(), i0 = u.lv.river.find(i => i !== u.lv.spring);
+    assert(undo(u) === u, 'nothing to undo');
+    u = undo(tap(tap(u, i0), i0));
+    assert(u.tiles[i0] === rot(t0[i0]) && u.turnsLeft === u.lv.turnLimit - 2 && u.hist.length === 1, 'undo turns tile back, keeps turn spent');
+    u = undo(u); assert(u.tiles.join() === t0.join() && u.hist.length === 0, 'undo back to the start');
+    // daily river: its own seed, same each time, plays like a normal level
+    const d = makeLevel(15, 20261209);
+    assert(JSON.stringify(d) === JSON.stringify(makeLevel(15, 20261209)) && JSON.stringify(d) !== JSON.stringify(makeLevel(15)), 'daily seed');
+    assert(isWon(d, d.solved) && !isWon(d, d.tiles) && newAttempt(15, 20261209).lv.spring === d.spring, 'daily playable');
+    assert(dayKey(new Date(2026, 0, 5)) === 20260105, 'day key');
     // Task 2: state + progress
     const KEY = 'riverbend.v1', prev = localStorage.getItem(KEY);
     try {
@@ -257,7 +277,25 @@ window.addEventListener('load', () => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const FRAMES = 8, TICK = 250; // 8 ripple steps, 1px each, a quarter second apart
   const FRONT = 2, STEP = 24 / FRONT * TICK; // front moves 2px per ripple tick; ms until it reaches the next tile
-  let fk = 0, heroTiles = [];
+  let fk = 0, heroTiles = [], daily = 0; // daily: the daily river's seed, 0 on a normal level
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+  let muted = store('riverbend.mute') === '1', ac = null;
+  function sound(notes) { // notes: [hz, start s, length s, wave, volume, end hz]; made by the browser, no files
+    if (muted) return;
+    try { ac = ac || new AudioContext(); } catch (e) { return; }
+    const t = ac.currentTime;
+    notes.forEach(([f, at, d, type = 'sine', v = .1, f2]) => {
+      const o = ac.createOscillator(), g = ac.createGain(), s = t + at;
+      o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d);
+      g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v, s + .01); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+      o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d + .05);
+    });
+  }
+  const SND = { turn: [[520, 0, .07, 'triangle', .07, 360]], back: [[360, 0, .07, 'triangle', .07, 520]], trickle: [[300, 0, .2, 'sine', .08, 760], [420, .12, .2, 'sine', .05, 900]],
+    bloom: at => [[784, at, .6, 'sine', .07], [1175, at + .08, .7, 'sine', .04]], win: [[523, 0, .4], [659, .15, .4], [784, .3, .6], [1047, .45, 1]], lose: [[330, 0, .4, 'triangle', .08, 220]] };
+  function showSnd() { $('snd').textContent = muted ? '♪ off' : '♪ on'; $('snd').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
+  $('snd').onclick = () => { muted = !muted; store('riverbend.mute', muted ? '1' : '0'); showSnd(); };
+  showSnd();
   const flowFrame = (g, k) => { const a = g.fr[g.side] || (g.fr[g.side] = []); return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k })); };
   const showFlow = g => g.wet.setAttribute('href', flowFrame(g, fk));
   function frontMap(g, side) { // per pixel: when the front reaches it (-1 = not channel); the middle leads, banks lag
@@ -471,6 +509,8 @@ window.addEventListener('load', () => {
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
     heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
     $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
+    const today = dayKey(new Date()), done = store('riverbend.daily') === String(today);
+    $('daily').textContent = done ? 'Daily river ✓' : 'Daily river'; $('daily').onclick = () => start(15, today); // daily: a 5x5 river from today's date
     const g = $('grid'); g.textContent = '';
     for (let l = 1; l <= progress.unlocked + 9; l++) {
       const b = document.createElement('button'), n = progress.stars[l] || 0;
@@ -482,8 +522,8 @@ window.addEventListener('load', () => {
     }
   }
 
-  function start(l) {
-    level = l; st = newAttempt(l); vis = st.tiles.map(() => 0);
+  function start(l, seed) {
+    level = l; daily = seed || 0; st = newAttempt(l, seed); vis = st.tiles.map(() => 0);
     $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
@@ -493,7 +533,7 @@ window.addEventListener('load', () => {
     render();
   }
 
-  function render() {
+  function render(back) { // back: undo, so the tile turns back; returns tiles the water newly reaches, with ms until it starts entering
     const n = st.lv.size, sp = st.lv.spring, dist = new Map([[sp, 0]]), entry = new Map([[sp, 0]]), par = new Map(), q = [sp];
     while (q.length) { // walk the river from the spring: steps taken and the side water enters each tile (0 N, 1 E, 2 S, 3 W)
       const a = q.shift(), x = a % n, y = (a / n) | 0;
@@ -503,11 +543,11 @@ window.addEventListener('load', () => {
         dist.set(b, dist.get(a) + 1); entry.set(b, Math.log2(opp)); par.set(b, a); q.push(b);
       }
     }
-    const w = dist, now = performance.now(), drains = [], gap = still.matches ? 0 : STEP; // reduced motion: water appears and leaves at once
+    const w = dist, now = performance.now(), drains = [], fed = [], gap = still.matches ? 0 : STEP; // reduced motion: water appears and leaves at once
     tiles.forEach((g, i) => {
       const m0 = st.lv.tiles[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
       const k = (turnsNeeded(m0, st.tiles[i]) - vis[i] / 90) % p; // forward steps only: never spins back
-      vis[i] += ((k + p) % p) * 90;
+      const d = (k + p) % p; vis[i] += back && d === p - 1 ? -90 : d * 90;
       g.querySelector('.r').style.transform = 'rotate(' + vis[i] + 'deg)';
       g.classList.toggle('w', w.has(i));
       if (w.has(i) && i !== sp) g.side = ((entry.get(i) - vis[i] / 90) % 4 + 4) % 4; // board side -> tile side, undoing the turn
@@ -524,11 +564,13 @@ window.addEventListener('load', () => {
       if (f.fed) { Object.assign(f, { side: tiles[i].side, hs: now, drawn: null }); continue; } // turned while connected: water now comes in from a new edge
       Object.assign(f, { fed: true, dist: dist.get(i) });
       if (f.wet) f.ts = Infinity; // still holds water: the supply is back, so it stops emptying
-      else Object.assign(f, { side: tiles[i].side, hs: Math.max(now, fills[par.get(i)].hs + gap), ts: Infinity, drawn: null });
+      else { Object.assign(f, { side: tiles[i].side, hs: Math.max(now, fills[par.get(i)].hs + gap), ts: Infinity, drawn: null }); fed.push([i, f.hs - now]); }
     }
-    $('lvl').textContent = 'Level ' + level;
+    $('lvl').textContent = daily ? 'Daily river' : 'Level ' + level;
+    $('undo').disabled = st.status !== 'play' || !st.hist.length;
     $('hp').textContent = hearts(st.hearts);
     $('turns').textContent = 'turns: ' + st.turnsLeft;
+    return fed;
   }
 
   function toast(msg) {
@@ -546,19 +588,36 @@ window.addEventListener('load', () => {
   }
 
   function onTap(i) {
-    if (i < 0 || st.status !== 'play') return;
+    if (i < 0 || st.status !== 'play' || st.lv.blocks.includes(i)) return;
     const prev = st.hearts;
     st = tap(st, i);
-    render();
+    settle(render(), prev, SND.turn);
+  }
+  function onUndo() {
+    const s = undo(st);
+    if (s !== st) { st = s; settle(render(true), st.hearts, SND.back); }
+  }
+  function settle(fed, prev, click) {
     if (st.status === 'won') {
-      progress = recordWin(loadProgress(), level, st.hearts); saveProgress(progress);
-      overlay('Flowers are blooming!<div class="s">' + '★'.repeat(st.hearts) + '</div>', [['Next', () => start(level + 1)], ['Map', showMap]]);
+      sound(SND.win);
+      if (daily) { store('riverbend.daily', String(daily)); overlay('Daily river done!<div class="s">' + '★'.repeat(st.hearts) + '</div>', [['Map', showMap]]); }
+      else {
+        progress = recordWin(loadProgress(), level, st.hearts); saveProgress(progress);
+        overlay('Flowers are blooming!<div class="s">' + '★'.repeat(st.hearts) + '</div>', [['Next', () => start(level + 1)], ['Map', showMap]]);
+      }
     } else if (st.status === 'out') {
-      overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [['Try again', () => start(level)], ['Map', showMap]]);
-    } else if (st.hearts < prev) toast('Out of turns — ♥ −1');
+      sound(SND.lose);
+      overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [['Try again', () => start(level, daily)], ['Map', showMap]]);
+    } else if (st.hearts < prev) { sound(SND.lose); toast('Out of turns — ♥ −1'); }
+    else {
+      sound(click);
+      if (fed.length) sound(SND.trickle);
+      fed.filter(([i]) => st.lv.flowers.includes(i)).forEach(([, ms]) => sound(SND.bloom((ms + STEP / 2) / 1000))); // chime as the water reaches the flower
+    }
   }
   $('board').addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (g) onTap(+g.dataset.i); });
   $('maplink').onclick = showMap;
+  $('undo').onclick = onUndo;
   showMap();
 })();
 </script>
