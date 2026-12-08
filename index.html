@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, in a wooden frame.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom,, with flowing water and butterflies in a wooden frame.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -39,10 +39,13 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 .t{cursor:pointer}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
 image{image-rendering:pixelated}
-.fa,.fb{display:none}.w .fdry{display:none}.w .fa,.w .fb{display:inline}
-.w .fb{animation:tw 1.6s steps(1) infinite}@keyframes tw{50%{opacity:0}}
+.f0,.f1,.f2,.f3{opacity:0;animation:q 1.2s steps(1) infinite}.f1{animation-delay:-.9s}.f2{animation-delay:-.6s}.f3{animation-delay:-.3s}
+@keyframes q{0%{opacity:1}25%{opacity:0}}
+.fdry{transition:opacity .4s steps(4) var(--d,0s)}.w .fdry{opacity:0}
+.fly{pointer-events:none}.fly .o{animation:flap .5s steps(1) infinite}.fly .c{animation:flap .5s steps(1) -.25s infinite}
+@keyframes flap{50%{opacity:0}}
 .bl{fill:rgba(255,240,200,.32)}.bd{fill:rgba(60,30,10,.32)}
-@media(prefers-reduced-motion:reduce){.w .fb{animation:none;display:none}.r{transition:none}}
+@media(prefers-reduced-motion:reduce){.f0{animation:none;opacity:1}.f1,.f2,.f3{animation:none}.fdry,.r{transition:none}.fly{display:none}}
 #ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}
 #ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:26px;font-weight:600;box-shadow:8px 8px 0 var(--ink)}
@@ -233,7 +236,7 @@ window.addEventListener('load', () => {
   const hearts = n => '♥'.repeat(n) + '♡'.repeat(3 - n);
   let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], toastT;
 
-  // 24x24 pixel tiles painted on a canvas: one dry frame and two wet frames (wet B blinks for sparkle)
+  // 24x24 pixel tiles painted on a canvas: one dry frame and four flowing wet frames
   const T = 24;
   const hash = (x, y, i) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul(i + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
   const SPR = {
@@ -266,8 +269,8 @@ window.addEventListener('load', () => {
         const d = depth(x, y);
         if (frame === 'dry') c = d === 1 ? '#5e4029' : h % 29 === 0 ? '#4a3220' : h % 9 === 0 ? '#9a7248' : '#7a5636';
         else {
-          c = d === 1 ? (h % 3 === 0 ? '#d8f1ff' : '#2b7fc4') : d === 2 ? '#3f97de' : '#5aaeea'; // soft foam along the shore
-          const wv = (x + 2 * y + i * 3 + (frame === 'b' ? 6 : 0)) % 17;
+          c = d === 1 ? ((h + frame) % 3 === 0 ? '#d8f1ff' : '#2b7fc4') : d === 2 ? '#3f97de' : '#5aaeea'; // soft foam along the shore
+          const wv = (x + 2 * y + i * 3 + frame * 4) % 16; // shifts 4px a frame: 4 frames loop
           const dash = Math.floor((x + i) / 3) % 3 === 0; // short ripples, not long lines
           if (d >= 2 && dash && wv === 0) c = '#f0faff'; else if (d >= 2 && dash && wv === 1) c = '#a9dbff';
         }
@@ -301,7 +304,7 @@ window.addEventListener('load', () => {
       const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
       if (r < 5.6) {
         let c = r > 4.6 ? '#2b7fc4' : r > 3.4 ? '#3f97de' : '#5aaeea';
-        if (Math.abs(r - (frame === 'b' ? 4 : 2.5)) < .55) c = '#e6f6ff';
+        if (Math.abs(r - (frame === 'dry' ? 2.5 : 1.4 + frame * 1.1)) < .55) c = '#e6f6ff';
         set(x, y, c);
       } else if (r < 8.6) {
         const seam = Math.abs(((a / (Math.PI / 4)) % 1 + 1) % 1 - .5) > .44 || Math.abs(r - 5.6) < .5;
@@ -333,11 +336,24 @@ window.addEventListener('load', () => {
     const g = el('g', { class: 't', 'data-i': i, transform: 'translate(' + tx + ',' + ty + ')' }, svg);
     const r = el('g', { class: 'r' }, g);
     el('rect', { width: T, height: T, fill: 'transparent' }, r); // fixed bbox = stable rotation centre
-    ['dry', 'a', 'b'].forEach(f => el('image', { class: 'f' + f, href: paintFrame(m, i, kind, f), width: T, height: T }, r));
+    [0, 1, 2, 3, 'dry'].forEach(f => el('image', { class: 'f' + f, href: paintFrame(m, i, kind, f), width: T, height: T }, r)); // dry on top fades out when watered
     // bevel stays outside the turning group so the light always comes from the top-left
     el('rect', { class: 'bl', width: T, height: 1 }, g); el('rect', { class: 'bl', width: 1, height: T }, g);
     el('rect', { class: 'bd', y: T - 1, width: T, height: 1 }, g); el('rect', { class: 'bd', x: T - 1, width: 1, height: T }, g);
     return g;
+  }
+
+  // two pixel butterflies drifting over the board; they ignore taps
+  function addFlies(svg, s) {
+    [['#ffd65a', '#e8a400', 15, 0], ['#c9b3ff', '#8f78e0', 19, .45]].forEach(([a, b, dur, off]) => {
+      const f = el('g', { class: 'fly' }, svg), p = v => (v * s).toFixed(1);
+      el('animateMotion', { dur: dur + 's', begin: -dur * off + 's', repeatCount: 'indefinite',
+        path: 'M' + p(.15) + ' ' + p(.3) + 'C' + p(.5) + ' ' + p(.02) + ' ' + p(.98) + ' ' + p(.35) + ' ' + p(.75) + ' ' + p(.65) + 'S' + p(.1) + ' ' + p(.95) + ' ' + p(.15) + ' ' + p(.3) }, f);
+      const sp = el('g', { transform: 'scale(' + Math.max(1, s / 100).toFixed(2) + ')' }, f), o = el('g', { class: 'o' }, sp), c = el('g', { class: 'c' }, sp);
+      [[-3, -2, a], [1, -2, a], [-3, 0, b], [1, 0, b]].forEach(([x, y, col]) => el('rect', { x, y, width: 2, height: 2, fill: col }, o));
+      [[-1.6, -2, a], [.6, -2, a]].forEach(([x, y, col]) => el('rect', { x, y, width: 1, height: 3, fill: col }, c));
+      el('rect', { x: -.5, y: -2, width: 1, height: 4, fill: '#3b2a20' }, sp);
+    });
   }
 
   function showMap() {
@@ -361,17 +377,21 @@ window.addEventListener('load', () => {
     const { size } = st.lv, svg = $('board');
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
     tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, i === st.lv.spring ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : '', 1 + (i % size) * 25, 1 + Math.floor(i / size) * 25));
+    addFlies(svg, size * 25 + 1);
     render();
   }
 
   function render() {
-    const w = watered(st.lv.size, st.tiles, st.lv.spring);
+    const w = watered(st.lv.size, st.tiles, st.lv.spring), n = st.lv.size;
+    const dist = new Map([[st.lv.spring, 0]]), q = [st.lv.spring]; // steps from the spring, so water spreads outward
+    while (q.length) { const a = q.shift(); for (const b of [a - n, a + n, a % n ? a - 1 : -1, (a + 1) % n ? a + 1 : -1]) if (w.has(b) && !dist.has(b)) { dist.set(b, dist.get(a) + 1); q.push(b); } }
     tiles.forEach((g, i) => {
       const m0 = st.lv.tiles[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
       const k = (turnsNeeded(m0, st.tiles[i]) - vis[i] / 90) % p; // forward steps only: never spins back
       vis[i] += ((k + p) % p) * 90;
-      g.lastChild.style.transform = 'rotate(' + vis[i] + 'deg)';
+      g.querySelector('.r').style.transform = 'rotate(' + vis[i] + 'deg)';
       g.classList.toggle('w', w.has(i));
+      g.style.setProperty('--d', (dist.get(i) || 0) * .07 + 's');
     });
     $('lvl').textContent = 'Level ' + level;
     $('hp').textContent = hearts(st.hearts);
