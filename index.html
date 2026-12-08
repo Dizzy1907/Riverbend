@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Retro pixel-art look: chunky grass tiles, muddy riverbeds that fill with sparkling blue water, a stone spring and lily-pad flowers that bloom, framed in dark pixel borders.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, in a wooden frame.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -12,45 +12,38 @@
    PICTURE the board itself: grass tiles, mud channels that fill with blue water, stone spring, lily flowers
    COLOUR mint backdrop, grass greens, mud browns, water blue, flower pink, dark ink outlines
    TYPE Pixelify Sans / LAYOUT one centred column, chunky outlined pixel boxes */
-:root{--ink:#22301f;--card:#fff8e7;--water:#2f86e0;--pink:#ff6f91;--gold:#ffd84a}
+:root{--ink:#3b2a20;--card:#fff6e3;--water:#3f97de;--pink:#ff86a6;--gold:#ffd65a;--wood:#8a5d3b;--wood2:#5a3a25}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Pixelify Sans",ui-monospace,monospace;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
-body{min-height:100vh;background:#b7e4cf}
+body{min-height:100vh;background:#f3e3c3}
 #app{display:flex;flex-direction:column;align-items:center;padding:14px 4vw 28px}
 #map{display:flex;flex-direction:column;align-items:center}
-h1{margin:12px 0 4px;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:600;text-shadow:4px 4px 0 var(--card)}
+h1{margin:12px 0 4px;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:600;text-shadow:4px 4px 0 #f0c987}
 .sub{margin:0 0 18px;font-size:17px;text-align:center}
-.hero,#board{display:block;width:min(92vw,560px);height:auto;background:var(--ink);shape-rendering:crispEdges;box-shadow:0 6px 0 #16200f}
-.hero{margin:0 0 22px}
+.hero,#board{display:block;width:min(92vw,560px);height:auto;background:var(--wood2);shape-rendering:crispEdges;box-shadow:0 0 0 5px var(--wood),0 0 0 8px var(--ink),0 12px 0 8px #2e1d12}
+.hero{margin:8px 0 34px}
 #board{width:min(92vw,calc(100vh - 100px),560px)}
 button{font:inherit;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:0;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
 button:focus-visible{outline:3px dashed var(--water);outline-offset:3px}
 button:active{transform:translateY(4px);box-shadow:none}
-button:disabled{cursor:default;background:#d6eadf;color:#7d9486;border-color:#7d9486;box-shadow:0 4px 0 #7d9486}
+button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab9776;box-shadow:0 4px 0 #ab9776}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:12px;width:min(92vw,560px)}
 #grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;padding:2px 0;font-size:22px;font-weight:600}
 #grid small{font-size:13px;color:#c58a00;min-height:1em}
 #grid .cur{background:var(--water);color:#fff}
 #grid .cur small{color:var(--gold)}
-#bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:14px;font-size:18px}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
 #bar span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap}
-#bar .h{color:#e0304e;letter-spacing:.1em}
+#bar .h{color:#e04a5a;letter-spacing:.1em}
 .t{cursor:pointer}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
-.g{fill:#6cc24a}.g2{fill:#5aae3c}.g3{fill:#8ad86a}.g4{fill:#3f8a32}
-.b{fill:#e0bb82}.b2{fill:#b88d55}
-.wa{fill:#7a5a3a}.wh,.wj{fill:#8f6c47}
-.w .wa,.sp{fill:var(--water)}.w .wh,.w .wj,.sph{fill:#9fd8ff}
-.w .wh,.w .wj,.sph{animation:tw 1.8s steps(1) infinite}.w .wj{animation-delay:.9s}
-@keyframes tw{50%{fill:#58a6f0}}
-.s{fill:#a3a9b2}.s2{fill:#6b7078}
-.pd{fill:#2f8a40}.pd2{fill:#46a855}
-.fp{fill:var(--pink);opacity:0}.w .fp{opacity:1}
-.bud{fill:#d9607e}.w .bud{fill:var(--gold)}
-.fq{fill:#ff9ab3}.fy{fill:var(--gold)}
-@media(prefers-reduced-motion:reduce){.w .wh,.w .wj,.sph{animation:none}.r{transition:none}}
-#ov{position:fixed;inset:0;background:rgba(34,48,31,.55);display:none;align-items:center;justify-content:center;padding:16px}
+image{image-rendering:pixelated}
+.fa,.fb{display:none}.w .fdry{display:none}.w .fa,.w .fb{display:inline}
+.w .fb{animation:tw 1.6s steps(1) infinite}@keyframes tw{50%{opacity:0}}
+.bl{fill:rgba(255,240,200,.32)}.bd{fill:rgba(60,30,10,.32)}
+@media(prefers-reduced-motion:reduce){.w .fb{animation:none;display:none}.r{transition:none}}
+#ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}
 #ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:26px;font-weight:600;box-shadow:8px 8px 0 var(--ink)}
 #ov .s{font-size:42px;color:var(--gold);letter-spacing:.12em;text-shadow:3px 3px 0 #a86f00}
@@ -63,7 +56,7 @@ pre{padding:12px}
 </head>
 <body>
 <div id="app">
-<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 86 18" aria-hidden="true"></svg><div id="grid"></div></div>
+<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div id="grid"></div></div>
 <div id="board-screen" hidden>
 <div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="maplink">Map</button></div>
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -240,67 +233,116 @@ window.addEventListener('load', () => {
   const hearts = n => '♥'.repeat(n) + '♡'.repeat(3 - n);
   let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], toastT;
 
-  // 16x16 pixel sprite for one tile; returns a class name per pixel
-  function pixels(m, i, kind) {
-    const inGrid = (x, y) => x >= 0 && y >= 0 && x < 16 && y < 16;
-    const chan = (x, y) => inGrid(x, y) && ((x >= 5 && x <= 10 && y >= 5 && y <= 10) ||
-      (m & N && x >= 5 && x <= 10 && y <= 10) || (m & S && x >= 5 && x <= 10 && y >= 5) ||
-      (m & W && y >= 5 && y <= 10 && x <= 10) || (m & E && y >= 5 && y <= 10 && x >= 5));
-    const P = [];
-    for (let y = 0; y < 16; y++) {
-      P.push([]);
-      for (let x = 0; x < 16; x++) {
-        let c;
-        if (chan(x, y)) { const h = (x * 5 + y * 7 + i) % 17; c = h === 0 ? 'wh' : h === 8 ? 'wj' : 'wa'; }
-        else if (chan(x, y - 1) || chan(x - 1, y)) c = 'b2'; // bank in shadow
-        else if (chan(x, y + 1) || chan(x + 1, y) || chan(x - 1, y - 1) || chan(x + 1, y + 1) || chan(x + 1, y - 1) || chan(x - 1, y + 1)) c = 'b';
-        else { const h = (x * 7 + y * 13 + i * 5) % 23; c = h === 0 ? 'g3' : h < 3 ? 'g2' : 'g'; }
-        P[y].push(c);
+  // 24x24 pixel tiles painted on a canvas: one dry frame and two wet frames (wet B blinks for sparkle)
+  const T = 24;
+  const hash = (x, y, i) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul(i + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+  const SPR = {
+    mush: ['.rRr.', 'rwrrR', 'RrrwR', '..s..', '.ss..'],
+    daisy: ['.W.W.', 'WWyWW', '.WWW.', '..g..', '.gg..'],
+    bell: ['.b...', 'bBb.b', '.b.bB', '.g.b.', '.gg..'],
+    clover: ['GG.GG', 'GgGgG', '.GgG.', '..g..', '.....'],
+    snail: ['.....', '.ooO.', 'oOoOo', 'koOoK', 'kkkkk'],
+    leaf: ['...l.', '.llL.', 'lLLl.', '.Ll..', 'L....'],
+    berry: ['.GgG.', 'GeGgG', 'gGeGe', '.gGg.', '..g..'],
+    brown: ['.cCc.', 'cCcCC', '.....', '..s..', '..s..'],
+    peb: ['.....', '.pp..', 'pPPp.', '.PP.p', '...pP']
+  };
+  const SC = { r: '#e4573f', R: '#b03a2a', w: '#fff4e0', s: '#f3e2c2', W: '#fffdf4', y: '#ffd65a', g: '#4f8f3c', G: '#86c95e', b: '#7f8ff0', B: '#c3cbff', p: '#cdc2ae', P: '#9c917e',
+    o: '#d98b4a', O: '#a8612d', k: '#c9b78a', K: '#8f7d55', l: '#f0a040', L: '#c9702a', e: '#e2445c', c: '#b07a4a', C: '#8a5a33' };
+  const DECOR = Object.keys(SPR);
+  const GRASS = ['#7cc35a', '#6db44e', '#93d26b'];
+  const BLOOM = ['#ff9ab3', '#ffd65a', '#fffdf4', '#c9b3ff'];
+
+  function paintFrame(m, i, kind, frame) {
+    const chan = (x, y) => x >= 0 && y >= 0 && x < T && y < T && ((x >= 7 && x <= 16 && y >= 7 && y <= 16) ||
+      (m & N && x >= 7 && x <= 16 && y <= 16) || (m & S && x >= 7 && x <= 16 && y >= 7) ||
+      (m & W && y >= 7 && y <= 16 && x <= 16) || (m & E && y >= 7 && y <= 16 && x >= 7));
+    const depth = (x, y) => { for (let k = 1; k < 6; k++) if (!chan(x + k, y) && x + k < T || !chan(x - k, y) && x - k >= 0 || !chan(x, y + k) && y + k < T || !chan(x, y - k) && y - k >= 0) return k; return 6; };
+    const C = [], isGrass = c => GRASS.includes(c);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const h = hash(x, y, i);
+      let c;
+      if (chan(x, y)) {
+        const d = depth(x, y);
+        if (frame === 'dry') c = d === 1 ? '#5e4029' : h % 29 === 0 ? '#4a3220' : h % 9 === 0 ? '#9a7248' : '#7a5636';
+        else {
+          c = d === 1 ? (h % 3 === 0 ? '#d8f1ff' : '#2b7fc4') : d === 2 ? '#3f97de' : '#5aaeea'; // soft foam along the shore
+          const wv = (x + 2 * y + i * 3 + (frame === 'b' ? 6 : 0)) % 17;
+          const dash = Math.floor((x + i) / 3) % 3 === 0; // short ripples, not long lines
+          if (d >= 2 && dash && wv === 0) c = '#f0faff'; else if (d >= 2 && dash && wv === 1) c = '#a9dbff';
+        }
+      } else if (chan(x + 1, y) || chan(x - 1, y) || chan(x, y + 1) || chan(x, y - 1)) c = h % 9 === 0 ? '#b8ab94' : '#d6a865';
+      else if ([[1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, b]) => chan(x + a, y + b))) c = h % 11 === 0 ? '#cdc2ae' : '#f0d29a';
+      else c = GRASS[h % 100 < 10 ? 1 : h % 100 < 18 ? 2 : 0];
+      C.push(c);
+    }
+    const get = (x, y) => x >= 0 && y >= 0 && x < T && y < T ? C[y * T + x] : null, set = (x, y, c) => { if (get(x, y) !== null) C[y * T + x] = c; };
+    for (let y = 2; y < T; y++) for (let x = 0; x < T; x++) // grass blades
+      if (hash(x, y, i + 99) % 29 === 0 && isGrass(get(x, y)) && isGrass(get(x, y - 1)) && isGrass(get(x, y - 2))) { set(x, y, '#4f8f3c'); set(x, y - 1, '#5f9f45'); set(x, y - 2, '#c4e88a'); }
+    for (let y = 1; y < T - 1; y++) for (let x = 1; x < T - 1; x++) { // tiny flowerlets dotted in the grass
+      const h = hash(x, y, i + 51);
+      if (h % 47 === 0 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => isGrass(get(x + a, y + b)))) {
+        const p = BLOOM[h % BLOOM.length]; set(x - 1, y, p); set(x + 1, y, p); set(x, y - 1, p); set(x, y + 1, '#4f8f3c'); set(x, y, '#ffd65a');
       }
     }
-    const put = (x, y, c) => { if (inGrid(x, y)) P[y][x] = c; };
-    // corner decor on grass only
-    [[2, 2], [13, 2], [13, 13], [2, 13]].forEach(([x, y], k) => {
-      if (P[y][x][0] !== 'g' || kind === 'spring') return;
-      const d = (i * 3 + k * 7) % 6;
-      if (d === 0) { put(x, y - 1, 'fq'); put(x - 1, y, 'fq'); put(x + 1, y, 'fq'); put(x, y + 1, 'fq'); put(x, y, 'fy'); }
-      else if (d === 1 || d === 2) { put(x, y, 'g4'); put(x - 1, y - 1, 'g4'); put(x + 1, y - 1, 'g4'); put(x, y - 2, 'g4'); }
+    if (kind !== 'spring') [[1, 1], [18, 1], [18, 18], [1, 18]].forEach(([ox, oy], k) => {
+      const pick = hash(k, i, 5) % (DECOR.length + 2);
+      if (pick >= DECOR.length) return;
+      const spr = SPR[DECOR[pick]];
+      if (!spr.every((row, y) => [...row].every((ch, x) => ch === '.' || isGrass(get(ox + x, oy + y)) || /^#(4f8f3c|5f9f45|c4e88a)$/.test(get(ox + x, oy + y) || '')))) return;
+      spr.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch === '.') return;
+        set(ox + x, oy + y, SC[ch]);
+        if ((y === spr.length - 1 || spr[y + 1][x] === '.') && isGrass(get(ox + x + 1, oy + y + 1))) set(ox + x + 1, oy + y + 1, '#5a9a43'); // soft shadow
+      }));
     });
-    if (kind === 'spring') {
-      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-        const d = Math.hypot(x - 7.5, y - 7.5);
-        if (d < 4) P[y][x] = (x * 3 + y) % 11 === 0 ? 'sph' : 'sp';
-        else if (d < 5.6) P[y][x] = y > 8 || x > 9 ? 's2' : 's';
+    const cx = 11.5, cy = 11.5;
+    if (kind === 'spring') for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      if (r < 5.6) {
+        let c = r > 4.6 ? '#2b7fc4' : r > 3.4 ? '#3f97de' : '#5aaeea';
+        if (Math.abs(r - (frame === 'b' ? 4 : 2.5)) < .55) c = '#e6f6ff';
+        set(x, y, c);
+      } else if (r < 8.6) {
+        const seam = Math.abs(((a / (Math.PI / 4)) % 1 + 1) % 1 - .5) > .44 || Math.abs(r - 5.6) < .5;
+        let c = seam ? '#6f6a64' : dx + dy < -4 ? '#e2ddd4' : dx + dy > 4 ? '#8a847b' : '#b9b2a6';
+        if (!seam && dy < -1 && hash(x, y, i) % 4 === 0) c = hash(x, y, 3) % 2 ? '#6fae4f' : '#8fcf62'; // moss
+        set(x, y, c);
+      } else if (r < 9.4 && isGrass(get(x, y))) set(x, y, '#5a9a43'); // stone shadow on grass
+    }
+    if (kind === 'flower') for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
+      if (r < 6.9 && !(dx > 0 && dy < 0 && Math.abs(dx + dy) < 1.6)) set(x, y, r > 5.9 ? '#2f7a3a' : (dx === .5 || dy === .5) && r < 5 ? '#3d9548' : dx + dy < -4 ? '#7fd07a' : '#4fae5c');
+      if (frame === 'dry') {
+        const bud = Math.abs(dx) < (dy < -1.5 ? 1 : 1.6) && dy > -3.6 && dy < 1;
+        if (bud) set(x, y, dy < -2.5 ? '#ffd0dc' : dx < 0 ? '#ff9ab3' : '#e05a7e');
+        if (dy >= 1 && dy < 2.6 && Math.abs(dx) < 2.6) set(x, y, Math.abs(dx) < 1 ? '#86c95e' : '#4f8f3c');
+      } else if (r < 4.6) {
+        const th = Math.atan2(dy, dx), petal = Math.cos(8 * th) > -.35;
+        if (r < 1.8) set(x, y, dx + dy > 0 ? '#e8a400' : '#ffd65a');
+        else if (petal) set(x, y, r > 3.8 ? '#e05a7e' : r < 3 ? '#ffd0dc' : '#ff86a6');
       }
     }
-    if (kind === 'flower') {
-      for (let y = 4; y < 12; y++) for (let x = 4; x < 12; x++) {
-        const d = Math.hypot(x - 7.5, y - 7.5);
-        if (d < 3.9 && !(x >= 9 && y <= 6)) P[y][x] = d < 2.6 ? 'pd2' : 'pd'; // lily pad with a notch
-      }
-      [[7, 5], [8, 5], [5, 7], [5, 8], [10, 7], [10, 8], [7, 10], [8, 10], [6, 6], [9, 6], [6, 9], [9, 9]].forEach(([x, y]) => put(x, y, 'fp'));
-      [[7, 7], [8, 7], [7, 8], [8, 8]].forEach(([x, y]) => put(x, y, 'bud'));
-    }
-    return P;
+    const Z = 8, cv = document.createElement('canvas'); cv.width = cv.height = T * Z; // painted 8x so browsers that smooth images still show crisp pixels
+    const ctx = cv.getContext('2d');
+    C.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect((k % T) * Z, ((k / T) | 0) * Z, Z, Z); });
+    return cv.toDataURL();
   }
 
   function paintTile(svg, m, i, kind, tx, ty) {
     const g = el('g', { class: 't', 'data-i': i, transform: 'translate(' + tx + ',' + ty + ')' }, svg);
     const r = el('g', { class: 'r' }, g);
-    el('rect', { width: 16, height: 16, fill: 'transparent' }, r); // fixed bbox = stable rotation centre
-    pixels(m, i, kind).forEach((row, y) => {
-      for (let x = 0; x < 16;) { // merge runs of one colour into a single rect
-        let e = x; while (e < 16 && row[e] === row[x]) e++;
-        el('rect', { class: row[x], x, y, width: e - x, height: 1 }, r);
-        x = e;
-      }
-    });
+    el('rect', { width: T, height: T, fill: 'transparent' }, r); // fixed bbox = stable rotation centre
+    ['dry', 'a', 'b'].forEach(f => el('image', { class: 'f' + f, href: paintFrame(m, i, kind, f), width: T, height: T }, r));
+    // bevel stays outside the turning group so the light always comes from the top-left
+    el('rect', { class: 'bl', width: T, height: 1 }, g); el('rect', { class: 'bl', width: 1, height: T }, g);
+    el('rect', { class: 'bd', y: T - 1, width: T, height: 1 }, g); el('rect', { class: 'bd', x: T - 1, width: 1, height: T }, g);
     return g;
   }
 
   function showMap() {
     const hero = $('hero');
-    if (!hero.firstChild) [E, E | W, E | W, E | W, W].forEach((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 17, 1));
+    if (!hero.firstChild) [E, E | W, E | W, E | W, W].forEach((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
     $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
     const g = $('grid'); g.textContent = '';
     for (let l = 1; l <= progress.unlocked + 9; l++) {
@@ -317,8 +359,8 @@ window.addEventListener('load', () => {
     level = l; st = newAttempt(l); vis = st.tiles.map(() => 0);
     $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
-    svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 17 + 1) + ' ' + (size * 17 + 1));
-    tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, i === st.lv.spring ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : '', 1 + (i % size) * 17, 1 + Math.floor(i / size) * 17));
+    svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
+    tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, i === st.lv.spring ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : '', 1 + (i % size) * 25, 1 + Math.floor(i / size) * 25));
     render();
   }
 
