@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle A caterpillar crawls round the board and a bird flies over now and then.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -59,6 +59,11 @@ body.still .r{transition:none}body.still .fly,body.still .petal{display:none}bod
 #ov .b{display:flex;gap:12px;justify-content:center;font-size:18px;font-weight:400}
 #ov .b button:first-child{background:var(--water);color:#fff}
 #ov .b button:first-child:disabled{background:#efe2c6;color:#ab9776}
+#critters{position:fixed;inset:0;pointer-events:none;overflow:hidden}body.still #critters{display:none}
+.bird,.cat{position:absolute;left:0;top:0}.bird svg,.cat svg{display:block;transform:scaleX(var(--f,1))}.bird svg+svg,.cat svg+svg{position:absolute;left:0;top:0}
+.bird svg{visibility:hidden}.bird:not(.flying):not(.peck) .sit,.bird.peck:not(.flying) .peck{visibility:visible}
+.bird.flying .up{visibility:visible;animation:flap .3s steps(1) infinite}.bird.flying .down{visibility:visible;animation:flap .3s steps(1) -.15s infinite}
+.cat .o{animation:flap .5s steps(1) infinite}.cat .c{animation:flap .5s steps(1) -.25s infinite}.cat.rest .o{animation:none}.cat.rest .c{animation:none;opacity:0}
 #toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 body.relax{background:linear-gradient(180deg,#d6d0f0 0 26%,#dcdcf2 26% 40%,#e4ebea 40% 54%,#ece4d8 54%) fixed}
 body.relax #grid small{visibility:hidden} /* relax mode keeps no score: stars hidden, their row kept so buttons line up the same */
@@ -115,7 +120,7 @@ body.still .t.hint{animation:none;opacity:.55}
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 </div>
-<div id="ov"></div><div id="toast"></div><div id="corner"><span id="lives" role="status"></span><button id="mot"></button><button id="snd"></button></div>
+<div id="critters" aria-hidden="true"></div><div id="ov"></div><div id="toast"></div><div id="corner"><span id="lives" role="status"></span><button id="mot"></button><button id="snd"></button></div>
 <script id="logic">
 const N = 1, E = 2, S = 4, W = 8;
 const rot = m => ((m << 1) | (m >> 3)) & 15;
@@ -680,7 +685,7 @@ window.addEventListener('load', () => {
   }
 
   // two pixel butterflies drifting over the board; they ignore taps
-  // critters over the board: pixel sprites with two frames (o, c) that swap, each riding its own SVG motion path
+  // butterflies over the board: pixel sprites with two frames (o, c) that swap, each riding its own SVG motion path
   // butterfly: k outline, a wing, b lower wing, w spot, x body; open and half-open frames
   const FLY = {
     o: ['....k.k....', '.kkk.x.kkk.', 'kaaakxkaaak', 'kawaaxaawak', '.kaaaxaaak.', '.kbbkxkbbk.', 'kbwbkxkbwbk', '.kk.....kk.'],
@@ -692,27 +697,71 @@ window.addEventListener('load', () => {
     c: ['............', '...........h', '.gggggggg.hh', 'gGGgGGgGGghe', 'x.x.x.x.x.x.']
   };
   const CATC = { g: '#4f8f3c', G: '#9be07a', h: '#e0703a', e: '#3b2a20', x: '#3b2a20' };
-  // bird seen from below: wings up and wings down
-  const BIRD = {
-    o: ['k.......k', 'kk.....kk', '.kk.k.kk.', '..kkkkk..', '....k....'],
-    c: ['.........', '...kkk...', '.kkkkkkk.', 'kk..k..kk', 'k.......k']
-  };
   function critter(svg, frames, col, unit, motion) { // one critter: both frames drawn, CSS shows one at a time
     const f = el('g', { class: 'fly' }, svg), w = frames.o[0].length, hgt = frames.o.length;
     el('animateMotion', Object.assign({ repeatCount: 'indefinite' }, motion), f);
     const sp = el('g', { transform: 'scale(' + unit.toFixed(2) + ') translate(' + (-w / 2) + ' ' + (-hgt / 2) + ')' }, f);
     ['o', 'c'].forEach(fr => { const g = el('g', { class: fr }, sp); frames[fr].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') el('rect', { x, y, width: 1, height: 1, fill: col[ch] }, g); })); });
   }
+  // visitors: a bird that lands on the board frame or a top box, and a caterpillar that wanders along the board's wooden frame
+  const BIRD = { // side view, facing right: k outline, b brown, l belly, e eye, o beak
+    sit: ['.....kkk...', '....kbbbk..', '....kbbekoo', '..kkkbbbbk.', '.kbbbllllk.', 'kbbbbllllk.', '.kkbbbbbk..', '....k.k....'],
+    peck: ['...........', '.....kkk...', '..kkkbbbk..', '.kbbbbbekoo', 'kbbbbllllk.', '.kbbbllllk.', '..kkbbbbk..', '....k.k....'],
+    up: ['.k.........', '.kbk.kkk...', '..kbkbbbk..', '...kbbbekoo', '.kkbbllllk.', 'kbbbbllllk.', '.kkkbbbbk..', '...........'],
+    down: ['...........', '.....kkk...', '....kbbbk..', '..kkkbbekoo', '.kbbbllllk.', 'kbbbbllllk.', '..kbbkkbk..', '..kbk......']
+  };
+  const BIRDC = { k: '#3b2a20', b: '#9a6a40', l: '#f3dcb4', e: '#1a1010', o: '#f0a020' };
+  const art = (rows, col, u, cls) => { let r = ''; rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + col[c] + '"/>'; }));
+    return '<svg class="' + cls + '" width="' + rows[0].length * u + '" height="' + rows.length * u + '" viewBox="0 0 ' + rows[0].length + ' ' + rows.length + '" shape-rendering="crispEdges">' + r + '</svg>'; };
+  const rand = (a, b) => a + Math.random() * (b - a), nap = ms => new Promise(r => setTimeout(r, ms));
+  const onBoard = () => !$('board-screen').hidden && !still.matches && !$('ov').classList.contains('on');
+  async function birdVisit() {
+    const U = 3, W = 11 * U, H = 8 * U, board = $('board').getBoundingClientRect();
+    const spots = [[board, 8]].concat([...$('bar').querySelectorAll(':scope > span')].map(e => [e.getBoundingClientRect(), 0])); // [box, frame thickness above it]
+    const [r, top] = spots[Math.floor(Math.random() * spots.length)];
+    const x = rand(r.left + W / 2, r.right - W / 2), y = r.top - top - H + 1; // feet on the top edge
+    const fromLeft = Math.random() < .5, sx = fromLeft ? -W : innerWidth + W, sy = rand(-H, innerHeight * .25);
+    const b = document.createElement('div'); b.className = 'bird flying';
+    b.innerHTML = ['sit', 'peck', 'up', 'down'].map(n => art(BIRD[n], BIRDC, U, n)).join('');
+    const face = d => b.style.setProperty('--f', d), at = (px, py) => 'translate(' + (px - W / 2) + 'px,' + py + 'px)';
+    face(fromLeft ? 1 : -1); $('critters').appendChild(b);
+    await b.animate([{ transform: at(sx, sy) }, { transform: at((sx + x) / 2, Math.min(sy, y) - 50) }, { transform: at(x, y) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' }).finished;
+    b.classList.remove('flying');
+    for (let t = rand(4000, 9000); t > 0 && onBoard(); t -= 600) { // sit: peck now and then, sometimes turn round
+      b.classList.toggle('peck', Math.random() < .3);
+      if (Math.random() < .12) face(b.style.getPropertyValue('--f') === '1' ? -1 : 1);
+      await nap(600);
+    }
+    const right = Math.random() < .5; b.classList.remove('peck'); b.classList.add('flying'); face(right ? 1 : -1);
+    await b.animate([{ transform: at(x, y) }, { transform: at(right ? innerWidth + W : -W, rand(-H * 2, innerHeight * .15)) }], { duration: 2200, easing: 'ease-in', fill: 'forwards' }).finished;
+    b.remove();
+  }
+  async function catVisit() {
+    const U = 2, W = 12 * U, H = 5 * U, r = $('board').getBoundingClientRect(), m = 2.5; // m: middle of the 5px wooden band round the board
+    // each side runs corner to corner clockwise; the angle turns the sprite so its legs face the board
+    const sides = [[r.left - m, r.top - m, r.right + m, r.top - m, 0], [r.right + m, r.top - m, r.right + m, r.bottom + m, 90], [r.right + m, r.bottom + m, r.left - m, r.bottom + m, 180], [r.left - m, r.bottom + m, r.left - m, r.top - m, 270]];
+    const [ax, ay, bx, by, ang] = sides[Math.floor(Math.random() * 4)], rev = Math.random() < .5; // rev: walk the side the other way
+    const pt = f => rev ? [bx + (ax - bx) * f, by + (ay - by) * f] : [ax + (bx - ax) * f, ay + (by - ay) * f];
+    const tf = (f, dir) => { const [x, y] = pt(f); return 'translate(' + x + 'px,' + y + 'px) rotate(' + ang + 'deg) scaleX(' + dir + ') translate(' + (-W / 2) + 'px,' + (-H / 2) + 'px)'; };
+    const len = Math.hypot(bx - ax, by - ay), stop = rand(.25, .75), go = rev ? -1 : 1, ms = f => Math.abs(f) * len / 16 * 1000; // 16px a second
+    const c = document.createElement('div'); c.className = 'cat'; c.innerHTML = art(CAT.o, CATC, U, 'o') + art(CAT.c, CATC, U, 'c');
+    $('critters').appendChild(c);
+    c.animate([{ opacity: 0 }, { opacity: 1 }], 800);
+    await c.animate([{ transform: tf(0, go) }, { transform: tf(stop, go) }], { duration: ms(stop), fill: 'forwards' }).finished;
+    c.classList.add('rest'); await nap(rand(1500, 4000)); c.classList.remove('rest');
+    const back = Math.random() < .5, end = back ? 0 : 1, d = ms(end - stop);
+    c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, delay: Math.max(0, d - 800), fill: 'forwards' });
+    await c.animate([{ transform: tf(stop, back ? -go : go) }, { transform: tf(end, back ? -go : go) }], { duration: d, fill: 'forwards' }).finished;
+    c.remove();
+  }
+  const visit = (fn, min, max) => (async () => { for (;;) { await nap(rand(min, max)); if (onBoard()) await fn().catch(() => {}); } })(); // each visitor comes back now and then, never on a fixed path
+  visit(birdVisit, 10000, 30000); visit(catVisit, 6000, 18000);
+
   function addFlies(svg, s) {
     const p = v => (v * s).toFixed(1), u = Math.max(1, s / 100);
     [[{ a: '#ffd65a', b: '#f0a020', w: '#fff6c8', k: '#6a4208', x: '#3b2a20' }, 15, 0], [{ a: '#c9b3ff', b: '#8f78e0', w: '#ffffff', k: '#3a2a6a', x: '#3b2a20' }, 19, .45]].forEach(([col, dur, off]) =>
       critter(svg, FLY, col, u * .8, { dur: dur + 's', begin: -dur * off + 's',
         path: 'M' + p(.15) + ' ' + p(.3) + 'C' + p(.5) + ' ' + p(.02) + ' ' + p(.98) + ' ' + p(.35) + ' ' + p(.75) + ' ' + p(.65) + 'S' + p(.1) + ' ' + p(.95) + ' ' + p(.15) + ' ' + p(.3) }));
-    // caterpillar: slowly round the edge of the board, clockwise, turning at each corner
-    critter(svg, CAT, CATC, u * .85, { dur: (s * .9).toFixed(0) + 's', begin: '-7s', rotate: 'auto', path: 'M4 4H' + (s - 4) + 'V' + (s - 4) + 'H4Z' });
-    // bird: crosses the board in a gentle arc for the first 9 s of every 45 s, then waits out of sight
-    critter(svg, BIRD, { k: '#4a3a5a' }, u * .7, { dur: '45s', begin: '-33s', keyPoints: '0;1;1', keyTimes: '0;.2;1', calcMode: 'linear',
-      path: 'M-10 ' + p(.7) + 'Q' + p(.5) + ' ' + p(.05) + ' ' + (s + 10) + ' ' + p(.4) });
   }
 
 
@@ -761,7 +810,7 @@ window.addEventListener('load', () => {
   h1.setAttribute('aria-label', h1.textContent); h1.innerHTML = [...h1.textContent].map((c, k) => '<span aria-hidden="true" style="--k:' + k + '">' + c + '</span>').join('');
 
   function showMap() {
-    showLives();
+    showLives(); $('critters').textContent = ''; // visitors leave with the board
     const hero = $('hero');
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
     heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
