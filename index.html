@@ -747,7 +747,8 @@ window.addEventListener('load', () => {
       [r.right + m, T - W, r.right + m, B + W, 90, [r.right - 4, T, o + out + 4, B - T]],
       [RR + W, r.bottom + m, L - W, r.bottom + m, 180, [L, r.bottom - 4, RR - L, o + out + 4]],
       [r.left - m, B + W, r.left - m, T - W, 270, [L - out, T, out + o + 4, B - T]]];
-    const [ax, ay, bx, by, ang, box] = sides[Math.floor(Math.random() * 4)], rev = Math.random() < .5; // rev: walk the side the other way
+    const room = r.left > out + o && innerWidth - r.right > out + o, pick = room ? sides : [sides[0], sides[2]]; // narrow screens: no room beside the board, so top and bottom only
+    const [ax, ay, bx, by, ang, box] = pick[Math.floor(Math.random() * pick.length)], rev = Math.random() < .5; // rev: walk the side the other way
     const pt = f => rev ? [bx + (ax - bx) * f, by + (ay - by) * f] : [ax + (bx - ax) * f, ay + (by - ay) * f];
     const tf = (f, dir) => { const [x, y] = pt(f); return 'translate(' + (x - box[0]) + 'px,' + (y - box[1]) + 'px) rotate(' + ang + 'deg) scaleX(' + dir + ') translate(' + (-W / 2) + 'px,' + (-H + 2 * U) + 'px)'; }; // feet on the middle of the wooden band
     const len = Math.hypot(bx - ax, by - ay), stop = rand(.3, .7), go = rev ? -1 : 1, ms = f => Math.abs(f) * len / 16 * 1000; // 16px a second
@@ -761,7 +762,7 @@ window.addEventListener('load', () => {
     win.remove();
   }
 
-  const visit = (fn, min, max) => (async () => { for (;;) { await nap(rand(min, max)); if (onBoard()) await fn().catch(() => {}); } })(); // each visitor comes back now and then, never on a fixed path
+  const visit = (fn, min, max) => (async () => { for (;;) { await nap(rand(min, max)); if (onBoard()) await fn().catch(e => console.warn('visitor', e)); } })(); // each visitor comes back now and then, never on a fixed path
   visit(birdVisit, 10000, 30000); visit(catVisit, 6000, 18000);
 
   function addFlies(svg, s) {
