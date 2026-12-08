@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom,, with flowing water and butterflies in a wooden frame.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom,, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -16,7 +16,12 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Pixelify Sans",ui-monospace,monospace;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
-body{min-height:100vh;background:#f3e3c3}
+body{min-height:100vh;background:linear-gradient(180deg,#bfe3ee 0 26%,#cde8e8 26% 40%,#e2ead8 40% 54%,#f3e3c3 54%) fixed}
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.cloud{position:absolute;left:var(--x);top:var(--y);width:var(--w);shape-rendering:crispEdges;animation:drift var(--t) linear var(--dl) infinite}
+@keyframes drift{from{transform:translateX(calc(-1 * var(--x) - var(--w)))}to{transform:translateX(calc(100vw - var(--x)))}}
+.petal{position:absolute;top:-12px;left:var(--x);width:6px;height:6px;background:#ff9ab3;box-shadow:6px 6px 0 #ffd0dc;animation:fall var(--t) linear var(--dl) infinite}
+@keyframes fall{0%{transform:translate(0,0)}25%{transform:translate(40px,27vh)}50%{transform:translate(-10px,54vh)}75%{transform:translate(45px,81vh)}100%{transform:translate(10px,110vh)}}
 #app{display:flex;flex-direction:column;align-items:center;padding:14px 4vw 28px}
 #map{display:flex;flex-direction:column;align-items:center}
 h1{margin:12px 0 4px;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:600;text-shadow:4px 4px 0 #f0c987}
@@ -39,13 +44,13 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 .t{cursor:pointer}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
 image{image-rendering:pixelated}
-.f0,.f1,.f2,.f3{opacity:0;animation:q 1.2s steps(1) infinite}.f1{animation-delay:-.9s}.f2{animation-delay:-.6s}.f3{animation-delay:-.3s}
+.f0,.f1,.f2,.f3{opacity:0;animation:q 3.2s steps(1) infinite}.f1{animation-delay:-2.4s}.f2{animation-delay:-1.6s}.f3{animation-delay:-.8s}
 @keyframes q{0%{opacity:1}25%{opacity:0}}
-.fdry{transition:opacity .4s steps(4) var(--d,0s)}.w .fdry{opacity:0}
+.hero .fdry{opacity:0}
 .fly{pointer-events:none}.fly .o{animation:flap .5s steps(1) infinite}.fly .c{animation:flap .5s steps(1) -.25s infinite}
 @keyframes flap{50%{opacity:0}}
 .bl{fill:rgba(255,240,200,.32)}.bd{fill:rgba(60,30,10,.32)}
-@media(prefers-reduced-motion:reduce){.f0{animation:none;opacity:1}.f1,.f2,.f3{animation:none}.fdry,.r{transition:none}.fly{display:none}}
+@media(prefers-reduced-motion:reduce){.f0{animation:none;opacity:1}.f1,.f2,.f3{animation:none}.r{transition:none}.fly{display:none}.cloud,.petal{animation:none}.petal{display:none}}
 #ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}
 #ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:26px;font-weight:600;box-shadow:8px 8px 0 var(--ink)}
@@ -58,6 +63,7 @@ pre{padding:12px}
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div>
 <div id="app">
 <div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div id="grid"></div></div>
 <div id="board-screen" hidden>
@@ -234,7 +240,21 @@ window.addEventListener('load', () => {
     return e;
   };
   const hearts = n => '♥'.repeat(n) + '♡'.repeat(3 - n);
-  let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], toastT;
+  let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], fills = [], toastT;
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), STEP = 450; // ms for water to cross one tile
+  function drawFill(i) {
+    const f = fills[i], cut = Math.round(T * f.p), keep = T - cut; // whole pixels, so the wipe looks pixel-y
+    const [x, y, w, hh] = [[0, cut, T, keep], [0, 0, keep, T], [0, 0, T, keep], [cut, 0, keep, T]][f.side]; // N, E, S, W (tile-local)
+    const r = tiles[i].cr; r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', hh);
+  }
+  (function tick(now) {
+    requestAnimationFrame(tick);
+    fills.forEach((f, i) => {
+      if (f.p === f.to) return;
+      const k = still.matches ? 1 : Math.min(1, Math.max(0, (now - f.t0) / f.dur));
+      f.p = f.from + (f.to - f.from) * k; drawFill(i);
+    });
+  })(0);
 
   // 24x24 pixel tiles painted on a canvas: one dry frame and four flowing wet frames
   const T = 24;
@@ -336,7 +356,11 @@ window.addEventListener('load', () => {
     const g = el('g', { class: 't', 'data-i': i, transform: 'translate(' + tx + ',' + ty + ')' }, svg);
     const r = el('g', { class: 'r' }, g);
     el('rect', { width: T, height: T, fill: 'transparent' }, r); // fixed bbox = stable rotation centre
-    [0, 1, 2, 3, 'dry'].forEach(f => el('image', { class: 'f' + f, href: paintFrame(m, i, kind, f), width: T, height: T }, r)); // dry on top fades out when watered
+    [0, 1, 2, 3, 'dry'].forEach(f => el('image', { class: 'f' + f, href: paintFrame(m, i, kind, f), width: T, height: T }, r)); // dry frame on top
+    if (svg.id === 'board') { // dry frame is clipped away from the side the water enters
+      g.cr = el('rect', { width: T, height: T }, el('clipPath', { id: 'cp' + i }, r));
+      r.querySelector('.fdry').setAttribute('clip-path', 'url(#cp' + i + ')');
+    }
     // bevel stays outside the turning group so the light always comes from the top-left
     el('rect', { class: 'bl', width: T, height: 1 }, g); el('rect', { class: 'bl', width: 1, height: T }, g);
     el('rect', { class: 'bd', y: T - 1, width: T, height: 1 }, g); el('rect', { class: 'bd', x: T - 1, width: 1, height: T }, g);
@@ -354,6 +378,19 @@ window.addEventListener('load', () => {
       [[-1.6, -2, a], [.6, -2, a]].forEach(([x, y, col]) => el('rect', { x, y, width: 1, height: 3, fill: col }, c));
       el('rect', { x: -.5, y: -2, width: 1, height: 4, fill: '#3b2a20' }, sp);
     });
+  }
+
+  // background: drifting pixel clouds and a few falling petals
+  const CLOUD = ['....wwww......', '..wwwwwwww.ww.', '.wwwwwwwwwwwww', 'wwwwwwwwwwwwww', '.ssssssssssss.'];
+  [[8, 6, 120, 95], [52, 14, 84, 140], [78, 3, 150, 120], [30, 30, 70, 170]].forEach(([x, y, w, t], k) => {
+    const c = el('svg', { class: 'cloud', viewBox: '0 0 14 5' }, $('sky'));
+    c.style.cssText = '--x:' + x + 'vw;--y:' + y + 'vh;--w:' + w + 'px;--t:' + t + 's;--dl:' + (-t * (k + 1) / 5) + 's';
+    CLOUD.forEach((row, ry) => [...row].forEach((ch, rx) => { if (ch !== '.') el('rect', { x: rx, y: ry, width: 1, height: 1, fill: ch === 'w' ? '#ffffff' : '#dcedf2' }, c); }));
+  });
+  for (let k = 0; k < 7; k++) {
+    const p = document.createElement('div'); p.className = 'petal';
+    p.style.cssText = '--x:' + (6 + k * 14) + 'vw;--t:' + (18 + (k * 7) % 11) + 's;--dl:' + (-k * 3.1) + 's';
+    $('sky').appendChild(p);
   }
 
   function showMap() {
@@ -378,20 +415,33 @@ window.addEventListener('load', () => {
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
     tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, i === st.lv.spring ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : '', 1 + (i % size) * 25, 1 + Math.floor(i / size) * 25));
     addFlies(svg, size * 25 + 1);
+    fills = tiles.map((g, i) => ({ p: 0, from: 0, to: 0, t0: 0, dur: 0, side: 0 }));
     render();
   }
 
   function render() {
-    const w = watered(st.lv.size, st.tiles, st.lv.spring), n = st.lv.size;
-    const dist = new Map([[st.lv.spring, 0]]), q = [st.lv.spring]; // steps from the spring, so water spreads outward
-    while (q.length) { const a = q.shift(); for (const b of [a - n, a + n, a % n ? a - 1 : -1, (a + 1) % n ? a + 1 : -1]) if (w.has(b) && !dist.has(b)) { dist.set(b, dist.get(a) + 1); q.push(b); } }
+    const n = st.lv.size, sp = st.lv.spring, dist = new Map([[sp, 0]]), entry = new Map([[sp, 0]]), q = [sp];
+    while (q.length) { // walk the river from the spring: steps taken and the side water enters each tile (0 N, 1 E, 2 S, 3 W)
+      const a = q.shift(), x = a % n, y = (a / n) | 0;
+      for (const [bit, dx, dy, opp] of DIRS) {
+        const bx = x + dx, by = y + dy, b = by * n + bx;
+        if (bx < 0 || by < 0 || bx >= n || by >= n || dist.has(b) || !(st.tiles[a] & bit) || !(st.tiles[b] & opp)) continue;
+        dist.set(b, dist.get(a) + 1); entry.set(b, Math.log2(opp)); q.push(b);
+      }
+    }
+    const w = dist, fresh = [...dist.keys()].filter(i => fills[i].to === 0), base = Math.min(...fresh.map(i => dist.get(i)));
     tiles.forEach((g, i) => {
       const m0 = st.lv.tiles[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
       const k = (turnsNeeded(m0, st.tiles[i]) - vis[i] / 90) % p; // forward steps only: never spins back
       vis[i] += ((k + p) % p) * 90;
       g.querySelector('.r').style.transform = 'rotate(' + vis[i] + 'deg)';
       g.classList.toggle('w', w.has(i));
-      g.style.setProperty('--d', (dist.get(i) || 0) * .07 + 's');
+      const f = fills[i], to = w.has(i) ? 1 : 0;
+      if (i === sp) { f.p = f.from = f.to = 1; drawFill(i); }
+      else if (f.to !== to) {
+        if (to) f.side = ((entry.get(i) - vis[i] / 90) % 4 + 4) % 4; // board side -> tile side, undoing the turn
+        Object.assign(f, { from: f.p, to, t0: performance.now() + (to ? (dist.get(i) - base) * STEP : 0), dur: to ? STEP : 250 });
+      }
     });
     $('lvl').textContent = 'Level ' + level;
     $('hp').textContent = hearts(st.hearts);
