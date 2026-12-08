@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -58,6 +58,9 @@ image{image-rendering:pixelated}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 #toast.on{opacity:1}
 pre{padding:12px}
+.t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.t.hint{animation:none;opacity:.55}}
+#ov .ad{font-size:48px;color:var(--water)}
 #ov .tip{margin:0;max-width:20em;font-size:19px;font-weight:400;line-height:1.4}
 #ov .tip b{display:block;margin-bottom:6px;font-size:24px;font-weight:600}
 #daily{margin-bottom:18px}
@@ -70,7 +73,7 @@ pre{padding:12px}
 <div id="app">
 <div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><button id="daily"></button><div id="grid"></div></div>
 <div id="board-screen" hidden>
-<div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="undo">Undo</button><button id="maplink">Map</button></div>
+<div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="undo">Undo</button><button id="help"></button><button id="maplink">Map</button></div>
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 </div>
@@ -173,6 +176,16 @@ function undo(s) { // turn the last tapped tile back; the turn stays spent
   return Object.assign({}, s, { tiles, hist: s.hist.slice(0, -1), status: isWon(s.lv, tiles) ? 'won' : 'play' });
 }
 
+// ad rewards
+function hint(s) { // a river tile still off its solved turn, nearest the spring first (river is in growth order)
+  return s.status !== 'play' ? -1 : s.lv.river.find(i => s.tiles[i] !== s.lv.solved[i]) ?? -1;
+}
+function reward(s, kind) {
+  if (kind === 'moves') return Object.assign({}, s, { turnsLeft: s.turnsLeft + 5 });
+  if (kind === 'life' && s.status === 'out') return Object.assign({}, s, { hearts: 1, status: 'play' }); // tiles and turns were already reset when the last heart went
+  return s;
+}
+
 const SAVE_KEY = 'riverbend.v1';
 function loadProgress() {
   try {
@@ -228,6 +241,14 @@ function runTests() {
     u = undo(tap(tap(u, i0), i0));
     assert(u.tiles[i0] === rot(t0[i0]) && u.turnsLeft === u.lv.turnLimit - 2 && u.hist.length === 1, 'undo turns tile back, keeps turn spent');
     u = undo(u); assert(u.tiles.join() === t0.join() && u.hist.length === 0, 'undo back to the start');
+    // ad rewards: a hint points at a river tile that still needs turning; following hints always wins
+    let hs = newAttempt(12), guard = 0;
+    while (hs.status === 'play' && guard++ < 200) { const i = hint(hs); assert(i >= 0 && hs.lv.river.includes(i) && hs.tiles[i] !== hs.lv.solved[i], 'hint is a river tile that needs turning'); hs = tap(hs, i); }
+    assert(hs.status === 'won' && hint(hs) === -1, 'following hints wins');
+    let rw = newAttempt(5); rw.turnsLeft = 2;
+    assert(reward(rw, 'moves').turnsLeft === 7 && reward(rw, 'moves').hearts === 3, '+5 moves');
+    rw = Object.assign({}, rw, { hearts: 0, status: 'out', turnsLeft: rw.lv.turnLimit });
+    assert(reward(rw, 'life').status === 'play' && reward(rw, 'life').hearts === 1, 'extra heart brings you back');
     // daily river: its own seed, same each time, plays like a normal level
     const d = makeLevel(30, 20261209);
     assert(JSON.stringify(d) === JSON.stringify(makeLevel(30, 20261209)) && JSON.stringify(d) !== JSON.stringify(makeLevel(30)), 'daily seed');
@@ -579,6 +600,7 @@ window.addEventListener('load', () => {
     }
     $('lvl').textContent = daily ? 'Daily river' : 'Level ' + level;
     $('undo').disabled = st.status !== 'play' || !st.hist.length;
+    $('help').textContent = st.turnsLeft <= 3 ? '▶ +5 moves' : '▶ Tip'; $('help').disabled = st.status !== 'play';
     $('hp').textContent = hearts(st.hearts);
     $('turns').textContent = 'turns: ' + st.turnsLeft;
     return fed;
@@ -592,6 +614,7 @@ window.addEventListener('load', () => {
     ['blocks', () => st.lv.blocks.length > 0, 'Obstacles', 'Rocks, stumps, bushes and logs sit on some squares. They never turn, and tapping them costs nothing.'],
     ['strays', () => st.lv.tiles.some((m, i) => !st.lv.river.includes(i) && !st.lv.blocks.includes(i)), 'Stray pieces', 'Some pieces lead nowhere. Not every tile is needed.'],
     ['bigger', () => st.lv.size > 3 && !daily, 'Bigger board', 'The board has grown. From here on it grows slowly, and you get a little fewer spare turns.'],
+    ['help', () => level >= 5 || daily, 'Stuck?', 'Tap ▶ Tip to watch a short ad and see a tile to turn next. Low on turns? It gives +5 moves instead. Out of hearts? Watch one for an extra heart.'],
     ['daily', () => daily, 'Daily river', 'A new river every day, made from the date. Win it to get a ✓ on the map.']
   ];
   const seen = (() => { try { return JSON.parse(store('riverbend.tips')) || []; } catch (e) { return []; } })();
@@ -600,6 +623,32 @@ window.addEventListener('load', () => {
     if (!t) return;
     seen.push(t[0]); store('riverbend.tips', JSON.stringify(seen));
     overlay('<p class="tip"><b>' + t[2] + '</b>' + t[3] + '</p>', [['Got it', () => { $('ov').classList.remove('on'); tips(); }]]);
+  }
+
+  // shortcut: stand-in ad (5 s countdown); swap the inside for a real rewarded-ad call (e.g. AdMob or Google's H5 Ad Placement API) once the game ships as an app or on its own site
+  const closeOv = () => $('ov').classList.remove('on');
+  function showAd(what, onReward, onCancel = closeOv) {
+    let n = 5, tm;
+    overlay('<p class="tip"><b>Ad</b>Watch to get ' + what + '.</p><div class="ad">5</div>', [['Wait…', null], ['No thanks', () => { clearInterval(tm); onCancel(); }]]);
+    const claim = $('ov').querySelector('button'); claim.disabled = true;
+    tm = setInterval(() => {
+      $('ov').querySelector('.ad').textContent = --n || '✓';
+      if (n) return;
+      clearInterval(tm); claim.disabled = false; claim.textContent = 'Get ' + what;
+      claim.onclick = () => { closeOv(); onReward(); };
+    }, 1000);
+  }
+  function onHelp() { // the reward fits the moment: low on turns gets moves, otherwise a tip
+    if (st.status !== 'play') return;
+    if (st.turnsLeft <= 3) showAd('+5 moves', () => { st = reward(st, 'moves'); render(); });
+    else showAd('a tip', () => {
+      const i = hint(st); if (i < 0) return;
+      tiles[i].classList.add('hint'); setTimeout(() => tiles[i].classList.remove('hint'), 3000);
+      toast('Turn the blinking tile');
+    });
+  }
+  function outOv() {
+    overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [['▶ +1 heart', () => showAd('+1 heart', () => { st = reward(st, 'life'); render(); }, outOv)], ['Try again', () => start(level, daily)], ['Map', showMap]]);
   }
 
   function toast(msg) {
@@ -635,8 +684,7 @@ window.addEventListener('load', () => {
         overlay('Flowers are blooming!<div class="s">' + '★'.repeat(st.hearts) + '</div>', [['Next', () => start(level + 1)], ['Map', showMap]]);
       }
     } else if (st.status === 'out') {
-      sound(SND.lose);
-      overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [['Try again', () => start(level, daily)], ['Map', showMap]]);
+      sound(SND.lose); outOv();
     } else if (st.hearts < prev) { sound(SND.lose); toast('Out of turns — ♥ −1'); }
     else {
       sound(click);
@@ -647,6 +695,7 @@ window.addEventListener('load', () => {
   $('board').addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (g) onTap(+g.dataset.i); });
   $('maplink').onclick = showMap;
   $('undo').onclick = onUndo;
+  $('help').onclick = onHelp;
   showMap();
 })();
 </script>
