@@ -4,8 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
+<style>
+:root{--bg:#cfdcc8;--sand:#ecdfc0;--sand2:#d8c79f;--water:#4b9fd6;--ink:#3f5247;--card:#f6f1e2}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+#app{display:flex;flex-direction:column;align-items:center;padding:12px 4vw}
+h1{margin:8px 0 14px;font-weight:600;letter-spacing:.04em}
+button{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:0 2px 0 var(--sand2)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;width:min(92vw,560px)}
+#grid button{display:flex;flex-direction:column;align-items:center;padding:8px 0;font-size:18px}
+#grid small{font-size:12px;color:#c79a2e;min-height:1em}
+#grid .cur{background:var(--water);color:#fff;box-shadow:0 2px 0 #3a7fae}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(92vw,calc(100vh - 90px),560px);margin-bottom:10px;font-size:18px}
+#bar .h{color:#d86a6a;letter-spacing:.1em}
+#board{width:min(92vw,calc(100vh - 90px),560px);height:auto;display:block;background:var(--sand2);border-radius:18px}
+.t{cursor:pointer}
+.r{transition:transform .15s ease;transform-box:fill-box;transform-origin:center}
+.r rect.bg{fill:var(--sand)}
+.arm{fill:var(--sand2);transition:fill .3s}
+.w .arm,.w .hub{fill:var(--water)}
+.hub{fill:var(--sand2);transition:fill .3s}
+.petals{transform:scale(.55);transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.3,1.6,.5,1);opacity:.7}
+.w .petals{transform:scale(1);opacity:1}
+.petals circle{fill:#f08fa8}
+.petals .c{fill:#f7d35c}
+#ov{position:fixed;inset:0;background:rgba(63,82,71,.35);display:none;align-items:center;justify-content:center}
+#ov.on{display:flex}
+#ov div{background:var(--card);border-radius:22px;padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:20px}
+#ov .s{font-size:34px;color:#e0a92c;letter-spacing:.1em}
+#ov .b{display:flex;gap:10px;justify-content:center}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--card);padding:10px 18px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.15);opacity:0;pointer-events:none;transition:opacity .4s}
+#toast.on{opacity:1}
+pre{padding:12px}
+</style>
 </head>
 <body>
+<div id="app">
+<div id="map"><h1>Riverbend</h1><div id="grid"></div></div>
+<div id="board-screen" hidden>
+<div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="maplink">Map</button></div>
+<svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+</div>
+<div id="ov"></div><div id="toast"></div>
 <script id="logic">
 const N = 1, E = 2, S = 4, W = 8;
 const rot = m => ((m << 1) | (m >> 3)) & 15;
@@ -162,6 +205,100 @@ window.addEventListener('load', () => {
   lines.forEach(l => console.log(l));
   document.body.append(Object.assign(document.createElement('pre'), { textContent: lines.join('\n') }));
 });
+</script>
+<script id="ui">
+(function () {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const hearts = n => '♥'.repeat(n) + '♡'.repeat(3 - n);
+  let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], toastT;
+
+  function showMap() {
+    $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
+    const g = $('grid'); g.textContent = '';
+    for (let l = 1; l <= progress.unlocked + 9; l++) {
+      const b = document.createElement('button'), n = progress.stars[l] || 0;
+      b.innerHTML = l + '<small>' + (n ? '★'.repeat(n) : '') + '</small>';
+      if (l === progress.unlocked) b.className = 'cur';
+      if (l > progress.unlocked) b.disabled = true;
+      b.onclick = () => start(l);
+      g.appendChild(b);
+    }
+  }
+
+  function start(l) {
+    level = l; st = newAttempt(l); vis = st.tiles.map(() => 0);
+    $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
+    const { size } = st.lv, svg = $('board');
+    svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + size * 100 + ' ' + size * 100);
+    tiles = st.lv.tiles.map((m, i) => {
+      const g = el('g', { class: 't', 'data-i': i, transform: 'translate(' + (i % size) * 100 + ',' + Math.floor(i / size) * 100 + ')' }, svg);
+      const r = el('g', { class: 'r' }, g);
+      el('rect', { class: 'bg', x: 4, y: 4, width: 92, height: 92, rx: 16 }, r);
+      [[N, 42, 4, 16, 50], [E, 50, 42, 46, 16], [S, 42, 50, 16, 46], [W, 4, 42, 46, 16]].forEach(([bit, x, y, w, h]) => {
+        if (m & bit) el('rect', { class: 'arm', x, y, width: w, height: h, rx: 8 }, r);
+      });
+      el('circle', { class: 'hub', cx: 50, cy: 50, r: 13 }, r);
+      if (i === st.lv.spring) el('circle', { class: 'hub', cx: 50, cy: 50, r: 24 }, r);
+      if (st.lv.flowers.includes(i)) {
+        const p = el('g', { class: 'petals' }, r);
+        [[50, 32], [68, 50], [50, 68], [32, 50]].forEach(([cx, cy]) => el('circle', { cx, cy, r: 11 }, p));
+        el('circle', { class: 'c', cx: 50, cy: 50, r: 8 }, p);
+      }
+      return g;
+    });
+    render();
+  }
+
+  function render() {
+    const w = watered(st.lv.size, st.tiles, st.lv.spring);
+    tiles.forEach((g, i) => {
+      const k = (turnsNeeded(st.lv.tiles[i], st.tiles[i]) - vis[i] / 90) % 4; // forward steps only: never spins back
+      vis[i] += ((k + 4) % 4) * 90;
+      g.firstChild.style.transform = 'rotate(' + vis[i] + 'deg)';
+      g.classList.toggle('w', w.has(i));
+    });
+    $('lvl').textContent = 'Level ' + level;
+    $('hp').textContent = hearts(st.hearts);
+    $('turns').textContent = 'turns: ' + st.turnsLeft;
+  }
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); // fade only, not gameplay
+  }
+
+  function overlay(html, btns) {
+    const o = $('ov'); o.innerHTML = '<div>' + html + '<span class="b"></span></div>';
+    btns.forEach(([label, fn]) => {
+      const b = document.createElement('button'); b.textContent = label; b.onclick = fn;
+      o.querySelector('.b').appendChild(b);
+    });
+    o.classList.add('on');
+  }
+
+  $('board').addEventListener('click', e => {
+    const g = e.target.closest('[data-i]');
+    if (!g || st.status !== 'play') return;
+    const prev = st.hearts;
+    st = tap(st, +g.dataset.i);
+    render();
+    if (st.status === 'won') {
+      progress = recordWin(progress, level, st.hearts); saveProgress(progress);
+      overlay('Flowers are blooming!<div class="s">' + '★'.repeat(st.hearts) + '</div>', [['Next', () => start(level + 1)], ['Map', showMap]]);
+    } else if (st.status === 'out') {
+      overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [['Try again', () => start(level)], ['Map', showMap]]);
+    } else if (st.hearts < prev) toast('Out of turns — ♥ −1');
+  });
+  $('maplink').onclick = showMap;
+  showMap();
+})();
 </script>
 </body>
 </html>
