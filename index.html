@@ -60,7 +60,7 @@ body.still .r{transition:none}body.still .fly,body.still .petal{display:none}bod
 #ov .b button:first-child{background:var(--water);color:#fff}
 #ov .b button:first-child:disabled{background:#efe2c6;color:#ab9776}
 #critters{position:fixed;inset:0;pointer-events:none;overflow:hidden}body.still #critters{display:none}
-.bird,.cat{position:absolute;left:0;top:0}.bird svg,.cat svg{display:block;transform:scaleX(var(--f,1))}.bird svg+svg,.cat svg+svg{position:absolute;left:0;top:0}
+.bird,.cat{position:absolute;left:0;top:0;transform-origin:0 0} /* transforms are built from the top-left corner */.bird svg,.cat svg{display:block;transform:scaleX(var(--f,1))}.bird svg+svg,.cat svg+svg{position:absolute;left:0;top:0}
 .bird svg{visibility:hidden}.bird:not(.flying):not(.peck) .sit,.bird.peck:not(.flying) .peck{visibility:visible}
 .bird.flying .up{visibility:visible;animation:flap .3s steps(1) infinite}.bird.flying .down{visibility:visible;animation:flap .3s steps(1) -.15s infinite}
 .cat .o{animation:flap .5s steps(1) infinite}.cat .c{animation:flap .5s steps(1) -.25s infinite}.cat.rest .o{animation:none}.cat.rest .c{animation:none;opacity:0}
@@ -691,12 +691,12 @@ window.addEventListener('load', () => {
     o: ['....k.k....', '.kkk.x.kkk.', 'kaaakxkaaak', 'kawaaxaawak', '.kaaaxaaak.', '.kbbkxkbbk.', 'kbwbkxkbwbk', '.kk.....kk.'],
     c: ['....k.k....', '..kk.x.kk..', '.kaakxkaak.', '.kawaxawak.', '..kaaxaak..', '..kbkxkbk..', '..kk.x.kk..', '...........'] // half-open, so it still reads as a butterfly
   };
-  // caterpillar, facing right: g dark green, G light green, h head, e eye, x legs; the legs swap between frames as it crawls
+  // caterpillar, facing right: k outline, g/G/d green body, y spots, h/H/D orange head, e eye, w shine, m cheek, r antenna tips, x feet; segments bob between frames
   const CAT = {
-    o: ['............', '...........h', '.gggggggg.hh', 'gGGgGGgGGghe', '.x.x.x.x.x.x'],
-    c: ['............', '...........h', '.gggggggg.hh', 'gGGgGGgGGghe', 'x.x.x.x.x.x.']
+    o: ['.................r....r.', '.................k....k.', '..................k..k..', '....................k...', '..................kkHkk.', '.......kkk.....kkkHHhhhk', '..kkkkkGyykkkkkGykHhwehk', '.kGGyyGgggdGyydGgkhhheDk', '.kGggdgggdGgggdggkhmhDDk', '.kgggdgggdggggdggkhhDDDk', '.kggdddgddgggddkddkkkkk.', '.kkddkkkkkkkdkkxkk......', '...kkx......kx..........'],
+    c: ['.................r....r.', '.................k....k.', '..................k..k..', '........................', '...................kkkk.', '..kkkk.....kkk...kkHHhhk', '.kGGyykkkkkGyykkkkHHwehk', '.kGggdGGyyGgggdGykHhhehk', '.kgggdGggdggggdGgkhmhhDk', '.kggddgggdgggddggkhhhDDk', '.kkddkgggddgdddggdkhDDk.', '...kk.kgdkkkkkkkddkkkk..', '.......kkx......kk......']
   };
-  const CATC = { g: '#4f8f3c', G: '#9be07a', h: '#e0703a', e: '#3b2a20', x: '#3b2a20' };
+  const CATC = { k: '#2f4a1a', g: '#7cc35a', G: '#b8ec8a', d: '#4f8f3c', y: '#ffd65a', h: '#e0703a', H: '#ffa060', D: '#a84a20', e: '#1a1010', w: '#ffffff', m: '#ff9ab3', x: '#2f4a1a', r: '#e04a5a' };
   function critter(svg, frames, col, unit, motion) { // one critter: both frames drawn, CSS shows one at a time
     const f = el('g', { class: 'fly' }, svg), w = frames.o[0].length, hgt = frames.o.length;
     el('animateMotion', Object.assign({ repeatCount: 'indefinite' }, motion), f);
@@ -737,12 +737,12 @@ window.addEventListener('load', () => {
     b.remove();
   }
   async function catVisit() {
-    const U = 2, W = 12 * U, H = 5 * U, r = $('board').getBoundingClientRect(), m = 2.5; // m: middle of the 5px wooden band round the board
+    const U = 2, W = CAT.o[0].length * U, H = CAT.o.length * U, r = $('board').getBoundingClientRect(), m = 2.5; // m: middle of the 5px wooden band round the board
     // each side runs corner to corner clockwise; the angle turns the sprite so its legs face the board
     const sides = [[r.left - m, r.top - m, r.right + m, r.top - m, 0], [r.right + m, r.top - m, r.right + m, r.bottom + m, 90], [r.right + m, r.bottom + m, r.left - m, r.bottom + m, 180], [r.left - m, r.bottom + m, r.left - m, r.top - m, 270]];
     const [ax, ay, bx, by, ang] = sides[Math.floor(Math.random() * 4)], rev = Math.random() < .5; // rev: walk the side the other way
     const pt = f => rev ? [bx + (ax - bx) * f, by + (ay - by) * f] : [ax + (bx - ax) * f, ay + (by - ay) * f];
-    const tf = (f, dir) => { const [x, y] = pt(f); return 'translate(' + x + 'px,' + y + 'px) rotate(' + ang + 'deg) scaleX(' + dir + ') translate(' + (-W / 2) + 'px,' + (-H / 2) + 'px)'; };
+    const tf = (f, dir) => { const [x, y] = pt(f); return 'translate(' + x + 'px,' + y + 'px) rotate(' + ang + 'deg) scaleX(' + dir + ') translate(' + (-W / 2) + 'px,' + (-H + 2 * U) + 'px)'; }; // feet on the middle of the wooden band
     const len = Math.hypot(bx - ax, by - ay), stop = rand(.25, .75), go = rev ? -1 : 1, ms = f => Math.abs(f) * len / 16 * 1000; // 16px a second
     const c = document.createElement('div'); c.className = 'cat'; c.innerHTML = art(CAT.o, CATC, U, 'o') + art(CAT.c, CATC, U, 'c');
     $('critters').appendChild(c);
