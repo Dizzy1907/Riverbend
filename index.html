@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
    IDEA a 16-pixel garden: every tile is a little pixel sprite
@@ -15,7 +15,7 @@
 :root{--ink:#3b2a20;--card:#fff6e3;--water:#3f97de;--pink:#ff86a6;--gold:#ffd65a;--wood:#8a5d3b;--wood2:#5a3a25}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;min-height:100%;color:var(--ink);font-family:Silkscreen,"Pixelify Sans",ui-monospace,monospace; /* Silkscreen holds only digits, so letters fall through to Pixelify */ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+html,body{margin:0;min-height:100%;color:var(--ink);font-family:Silkscreen,Tiny5,"Pixelify Sans",ui-monospace,monospace; /* Silkscreen holds only digits; letters come from Tiny5, the clearest small pixel font */ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 body{min-height:100vh;background:linear-gradient(180deg,#bfe3ee 0 26%,#cde8e8 26% 40%,#e2ead8 40% 54%,#f3e3c3 54%) fixed}
 #sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .cloud{position:absolute;left:var(--x);top:var(--y);width:var(--w);shape-rendering:crispEdges;animation:drift var(--t) linear var(--dl) infinite}
@@ -24,7 +24,7 @@ body{min-height:100vh;background:linear-gradient(180deg,#bfe3ee 0 26%,#cde8e8 26
 @keyframes fall{0%{transform:translate(0,0)}25%{transform:translate(40px,27vh)}50%{transform:translate(-10px,54vh)}75%{transform:translate(45px,81vh)}100%{transform:translate(10px,110vh)}}
 #app{display:flex;flex-direction:column;align-items:center;padding:14px 4vw 28px}
 #map{display:flex;flex-direction:column;align-items:center}
-h1{margin:12px 0 4px;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:600;text-shadow:4px 4px 0 #f0c987}
+h1{font-family:"Pixelify Sans",ui-monospace,monospace;margin:12px 0 4px;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:600;text-shadow:4px 4px 0 #f0c987}
 .sub{margin:0 0 18px;font-size:17px;text-align:center}
 .hero,#board{display:block;width:min(92vw,560px);height:auto;background:var(--wood2);shape-rendering:crispEdges;box-shadow:0 0 0 5px var(--wood),0 0 0 8px var(--ink),0 12px 0 8px #2e1d12}
 .hero{margin:8px 0 34px}
@@ -49,7 +49,7 @@ image{image-rendering:pixelated}
 .fly{pointer-events:none}.fly .o{animation:flap .5s steps(1) infinite}.fly .c{animation:flap .5s steps(1) -.25s infinite}
 @keyframes flap{50%{opacity:0}}
 .bl{fill:rgba(255,240,200,.32)}.bd{fill:rgba(60,30,10,.32)}
-@media(prefers-reduced-motion:reduce){.r{transition:none}.fly{display:none}.cloud,.petal{animation:none}.petal{display:none}}
+body.still .r{transition:none}body.still .fly,body.still .petal{display:none}body.still .cloud{animation:none}
 #ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}
 #ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:26px;font-weight:600;box-shadow:8px 8px 0 var(--ink)}
@@ -84,10 +84,10 @@ h1 span{display:inline-block;animation:hop 3s steps(1) infinite;animation-delay:
 #hp.low .px:first-child{animation:beat .7s steps(1) infinite}
 #hp.shake{animation:shake .4s steps(4)}
 @media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}button:not(:disabled):active{transform:translateY(4px);box-shadow:none}}
-@media(prefers-reduced-motion:reduce){h1 span,#grid button,#grid .cur,.modes button,#board .r,#ov.on>div,#ov .s .px,#ov .album>*,.px-fire,#hp.low .px,#hp.shake{animation:none}}
+body.still :is(h1 span,#grid button,#grid .cur,.modes button,#board .r,#ov.on>div,#ov .s .px,#ov .album>*,.px-fire,#hp.low .px,#hp.shake){animation:none}
 pre{padding:12px}
 .t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
-@media(prefers-reduced-motion:reduce){.t.hint{animation:none;opacity:.55}}
+body.still .t.hint{animation:none;opacity:.55}
 #ov .ad{font-size:48px;color:var(--water)}
 #ov .tip{margin:0;max-width:20em;font-size:19px;font-weight:400;line-height:1.4}
 #ov .tip b{display:block;margin-bottom:6px;font-size:24px;font-weight:600}
@@ -101,7 +101,7 @@ pre{padding:12px}
 [data-season="1"] .petal{background:#ffd65a;box-shadow:6px 6px 0 #fff3b0}
 [data-season="2"] .petal{background:#e0803a;box-shadow:6px 6px 0 #c9a24a}
 [data-season="3"] .petal{background:#ffffff;box-shadow:6px 6px 0 #e3eef5}
-#snd{position:fixed;top:10px;right:10px;padding:4px 10px;min-height:40px}
+#corner{position:fixed;top:10px;right:10px;display:flex;gap:8px}#corner button{padding:4px 10px;min-height:40px}
 @media(max-width:600px){.modes button{flex:1 1 40%}#app{padding-top:58px}#bar{font-size:16px;row-gap:12px}#bar>span{padding:5px 8px}} /* phones: sound button gets its own strip, bar wraps to two rows */
 </style>
 </head>
@@ -114,7 +114,7 @@ pre{padding:12px}
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 </div>
-<div id="ov"></div><div id="toast"></div><button id="snd"></button>
+<div id="ov"></div><div id="toast"></div><div id="corner"><button id="mot"></button><button id="snd"></button></div>
 <script id="logic">
 const N = 1, E = 2, S = 4, W = 8;
 const rot = m => ((m << 1) | (m >> 3)) & 15;
@@ -371,6 +371,7 @@ window.addEventListener('load', () => {
     heart: ['..kkk...kkk..', '.kwhhk.kmmmk.', 'khhllmkmmmmdk', 'khllmmmmmmmdk', 'klmmmmmmmmmdk', 'kmmmmmmmmmddk', '.kmmmmmmmmdk.', '..kmmmmmmdk..', '...kmmmmdk...', '....kmmdk....', '.....kdk.....', '......k......'],
     star: ['......k......', '.....kwk.....', '.....khk.....', '....khlmk....', 'kkkkkhlmkkkkk', 'khhhhllmmmmdk', '.khllmmmmmdk.', '..klmmmmmdk..', '...kmmmmmk...', '..kmmmkmmdk..', '..kmmk.kmdk..', '.kmdk...kddk.', '.kkk.....kkk.'],
     note: ['...kk.', '...kkk', '...k.k', '...k..', '...k..', '.kkk..', 'kkkk..', 'kkkk..', '.kk...'],
+    wave: ['.kk....kk..', 'k..k..k..k.', '....kk....k', '...........', '.kk....kk..', 'k..k..k..k.', '....kk....k'],
     play: ['kk....', 'kkk...', 'kkkk..', 'kkkkk.', 'kkkkkk', 'kkkkk.', 'kkkk..', 'kkk...', 'kk....'],
     fire: ['......k....', '.....kk....', '....krrk...', '...krook...', '...kroork..', '..krooook..', '..kooyoork.', '.krooyyook.', 'krooyyyoork', 'kroyyyyyook', '.koyywyyok.', '.koywwwyok.', '..kkkkkkk..']
   };
@@ -379,7 +380,7 @@ window.addEventListener('load', () => {
     heart: { k: '#5a1420', w: '#ffffff', h: '#ffb3bd', l: '#ff6f7e', m: '#e0344a', d: '#9a1a2c' },
     empty: { e: '#9c7e70', f: '#efe2c6' },
     star: { k: '#7a4300', w: '#ffffff', h: '#fff3b0', l: '#ffe27a', m: '#ffc425', d: '#d98a00' },
-    note: { k: 'currentColor' }, play: { k: 'currentColor' }, // take the button's text colour, so they grey out with it
+    note: { k: 'currentColor' }, play: { k: 'currentColor' }, wave: { k: 'currentColor' }, // take the button's text colour, so they grey out with it
     fire: { k: '#6a1a08', r: '#d8341a', o: '#ff7a1a', y: '#ffd03a', w: '#fff6c8' }
   };
   const icon = (name, n = 1) => { const p = ICON[name], w = p[0].length; let s = '';
@@ -388,7 +389,10 @@ window.addEventListener('load', () => {
   const hearts = n => '<span role="img" aria-label="' + n + ' of 3 hearts">' + icon('heart', n) + icon('empty', 3 - n) + '</span>';
   const stars = n => n ? '<span role="img" aria-label="' + n + ' stars">' + icon('star', n) + '</span>' : '';
   let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], fills = [], toastT;
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // motion follows the system's reduced-motion setting until the player picks on or off with the corner switch
+  const sysStill = matchMedia('(prefers-reduced-motion: reduce)');
+  let motionPref = null; try { motionPref = localStorage.getItem('riverbend.motion'); } catch (e) { /* storage blocked */ }
+  const still = { get matches() { return motionPref ? motionPref === 'off' : sysStill.matches; } };
   const FRAMES = 8, TICK = 250; // 8 ripple steps, 1px each, a quarter second apart
   const FRONT = 2, STEP = 24 / FRONT * TICK; // front moves 2px per ripple tick; ms until it reaches the next tile
   let fk = 0, heroTiles = [], daily = 0; // daily: the daily river's seed, 0 on a normal level
@@ -411,6 +415,12 @@ window.addEventListener('load', () => {
   function showSnd() { $('snd').innerHTML = icon('note') + (muted ? ' off' : ' on'); $('snd').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
   $('snd').onclick = () => { muted = !muted; store('riverbend.mute', muted ? '1' : '0'); showSnd(); };
   showSnd();
+  function showMot() {
+    document.body.classList.toggle('still', still.matches);
+    $('mot').innerHTML = icon('wave') + (still.matches ? ' off' : ' on'); $('mot').setAttribute('aria-label', still.matches ? 'Animation off' : 'Animation on');
+  }
+  $('mot').onclick = () => { motionPref = still.matches ? 'on' : 'off'; store('riverbend.motion', motionPref); showMot(); };
+  showMot();
   const flowFrame = (g, k) => { const a = g.fr[g.side] || (g.fr[g.side] = []); return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k })); };
   const showFlow = g => g.wet.setAttribute('href', flowFrame(g, fk));
   function frontMap(g, side) { // per pixel: when the front reaches it (-1 = not channel); the middle leads, banks lag
