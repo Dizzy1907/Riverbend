@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -444,7 +444,43 @@ window.addEventListener('load', () => {
   const SND = { turn: [[520, 0, .07, 'triangle', .07, 360]], back: [[360, 0, .07, 'triangle', .07, 520]], trickle: [[300, 0, .2, 'sine', .08, 760], [420, .12, .2, 'sine', .05, 900]],
     bloom: at => [[784, at, .6, 'sine', .07], [1175, at + .08, .7, 'sine', .04]], win: [[523, 0, .4], [659, .15, .4], [784, .3, .6], [1047, .45, 1]], lose: [[330, 0, .4, 'triangle', .08, 220]] };
   function showSnd() { $('snd').innerHTML = icon('note') + (muted ? ' off' : ' on'); $('snd').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
-  $('snd').onclick = () => { muted = !muted; store('riverbend.mute', muted ? '1' : '0'); showSnd(); };
+  // background music: a quiet stream, a slow chord every 7 s and soft notes from that chord, all made by the browser
+  let music = null;
+  function startMusic() {
+    if (music || muted) return;
+    try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+    const out = ac.createGain(), t = ac.currentTime;
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 4); out.connect(ac.destination); // fade in
+    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), ng = ac.createGain();
+    src.buffer = buf; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 450; ng.gain.value = .012; // the stream: soft filtered hiss
+    src.connect(lp).connect(ng).connect(out); src.start();
+    const note = (f, at, len, v, type = 'sine') => { // one soft note into the music bus
+      const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v, s + .08); g.gain.exponentialRampToValueAtTime(.0001, s + len);
+      o.connect(g).connect(out); o.start(s); o.stop(s + len + .1);
+    };
+    const CHORDS = [[130.8, [261.6, 329.6, 392, 523.3]], [110, [220, 261.6, 329.6, 440]], [87.3, [261.6, 349.2, 440, 523.3]], [98, [246.9, 293.7, 392, 587.3]]]; // C, Am, F, G
+    let beat = 0;
+    const timer = setInterval(() => {
+      if (ac.state !== 'running') return;
+      const [bass, tones] = CHORDS[Math.floor(beat / 4) % CHORDS.length];
+      if (beat % 4 === 0) { note(bass, 0, 6.5, .03); note(bass * 2, .02, 6, .012, 'triangle'); }
+      if (Math.random() < .7) note(tones[Math.floor(Math.random() * tones.length)], Math.random() * .4, 2.6, .02, 'triangle');
+      beat++;
+    }, 1800);
+    music = { out, src, timer };
+  }
+  function stopMusic() {
+    if (!music) return;
+    const m = music; music = null; clearInterval(m.timer);
+    m.out.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { m.src.stop(); m.out.disconnect(); }, 1500); // fade out, then free it
+  }
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, startMusic, { once: true })); // browsers only allow sound after the first tap
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); }); // silent while the game is in the background
+  $('snd').onclick = () => { muted = !muted; store('riverbend.mute', muted ? '1' : '0'); showSnd(); muted ? stopMusic() : startMusic(); };
   showSnd();
   function showMot() {
     document.body.classList.toggle('still', still.matches);
