@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "node build.js && npx cap sync android",
+    "test": "node test.js",
+    "build": "node test.js && node build.js && npx cap sync android",
     "apk": "npm run build && cd android && gradlew.bat assembleDebug"
   },
   "keywords": [],

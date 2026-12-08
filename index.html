@@ -41,7 +41,7 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 #bar{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
 #bar>button{flex:1 0 30%;padding-left:4px;padding-right:4px}
 #bar>span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap;flex:1 0 30%;text-align:center}
-#bar .h{color:#e04a5a;letter-spacing:.1em}
+#board .t:focus-visible{outline:3px dashed var(--water);outline-offset:-3px}
 .t{cursor:pointer}.t.block{cursor:default}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
 image{image-rendering:pixelated}
@@ -63,7 +63,7 @@ body.still .r{transition:none}body.still .fly,body.still .petal{display:none}bod
 body.relax{background:linear-gradient(180deg,#d6d0f0 0 26%,#dcdcf2 26% 40%,#e4ebea 40% 54%,#ece4d8 54%) fixed}
 body.relax #grid small{visibility:hidden} /* relax mode keeps no score: stars hidden, their row kept so buttons line up the same */
 body.relax #grid .cur{background:#8f7fd6}
-body.relax #bar .h{color:#6a5ac0;letter-spacing:0}
+body.relax #bar .h{color:#6a5ac0}
 #toast.on{opacity:1;transform:translate(-50%,-6px)}
 /* life: pixel-style motion, stepped so it moves like a sprite, never smooth-tweened */
 @keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}
@@ -223,6 +223,7 @@ const MAX_LIVES = 5, REFILL_MS = 20 * 60 * 1000;
 const starsOf = s => Math.max(1, 3 - s.losses); // stars this attempt is on track for: 3, minus one per life it cost
 function livesNow(l, now) { // l: { n, since } as saved; since = when the current refill countdown started
   if (!l || !Number.isInteger(l.n) || !Number.isFinite(l.since) || l.n >= MAX_LIVES) return { n: MAX_LIVES, since: now };
+  if (l.since > now) l = { n: l.n, since: now }; // clock was set back: restart the countdown rather than wait for a future time
   const k = Math.floor((now - l.since) / REFILL_MS); // shortcut: trusts the device clock, so moving it forward refills early; fine for a calm offline game
   if (k <= 0) return { n: Math.max(0, l.n), since: l.since };
   const n = Math.min(MAX_LIVES, l.n + k);
@@ -355,7 +356,8 @@ function runTests() {
       L5 = spendLife(L5, t0 + 5 * 60000); assert(L5.n === 3 && L5.since === t0, 'spending again keeps the running clock');
       assert(livesNow(L5, t0 + M - 1).n === 3 && livesNow(L5, t0 + M).n === 4 && livesNow(L5, t0 + M).since === t0 + M, 'one life back per 20 minutes');
       assert(livesNow(L5, t0 + 10 * M).n === 5, 'never above 5');
-      assert(livesNow(L5, t0 - M).n === 3, 'clock set back: nothing lost, nothing gained');
+      assert(livesNow(L5, t0 - M).n === 3 && livesNow(L5, t0 - M).since === t0 - M, 'clock set back: nothing lost, countdown restarts from now');
+      assert(livesNow(livesNow(L5, t0 - 24 * 60 * M), t0 - 24 * 60 * M + M).n === 4, 'after a clock fix the next life still comes in 20 minutes');
       assert(addLife({ n: 0, since: t0 }, t0).n === 1 && addLife({ n: 5, since: t0 }, t0).n === 5, 'ad life adds one, up to 5');
       s = newAttempt(1);
       let q = s; for (let k = 0; k < q.tiles.length; k++) { while (q.tiles[k] !== q.lv.solved[k] && q.status === 'play') q = tap(q, k); }
@@ -684,7 +686,8 @@ window.addEventListener('load', () => {
     overlay('No lives left<div class="tip wait"></div>', [[icon('play') + ' +1 life', () => showAd('+1 life', () => { setLives(addLife(getLives(), Date.now())); start(l, seed); }, () => noLives(l, seed))], ['Map', showMap]]);
     showLives();
   }
-  const streak = () => readJSON('riverbend.streak', null), album = () => readJSON('riverbend.album', []);
+  const streak = () => { const s = readJSON('riverbend.streak', null); return s && Number.isInteger(s.n) && Number.isInteger(s.day) ? s : null; }; // only trust the shapes we write
+  const album = () => { const a = readJSON('riverbend.album', []); return Array.isArray(a) ? a.filter(Number.isInteger) : []; };
   let relaxOn = store('riverbend.relax') === '1';
   $('relax').onclick = () => { relaxOn = !relaxOn; store('riverbend.relax', relaxOn ? '1' : '0'); showMap(); };
   $('album').onclick = () => { // one cell per bloom kind: the real pixel flower once collected, a ? until then
@@ -738,7 +741,12 @@ window.addEventListener('load', () => {
       tiles[i].classList.add('locked');
       LOCK.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') el('rect', { x: 17 + x, y: 1 + y, width: 1, height: 1, fill: LC[c] }, tiles[i]); }));
     });
-    tiles.forEach((g, i) => g.style.setProperty('--k', i)); // tiles fade in one after another
+    tiles.forEach((g, i) => { // tiles fade in one after another; each turnable tile is a focusable button for keyboards and screen readers
+      g.style.setProperty('--k', i);
+      const what = st.lv.springs.includes(i) ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : st.lv.blocks.includes(i) ? 'obstacle' : st.lv.locks.includes(i) ? 'locked tile' : 'tile';
+      g.setAttribute('aria-label', what + ', row ' + (Math.floor(i / size) + 1) + ', column ' + (i % size + 1));
+      if (what === 'obstacle' || what === 'locked tile') g.setAttribute('aria-disabled', 'true'); else { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); }
+    });
     addFlies(svg, size * 25 + 1);
     fills = tiles.map(() => ({ fed: false, hs: Infinity, ts: Infinity, side: 0 })); // hs/ts: when water starts entering / stops entering
     render();
@@ -904,6 +912,7 @@ window.addEventListener('load', () => {
     }
   }
   $('board').addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (g) onTap(+g.dataset.i); });
+  $('board').addEventListener('keydown', e => { const g = e.target.closest('[data-i]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onTap(+g.dataset.i); } });
   $('maplink').onclick = showMap;
   $('undo').onclick = onUndo;
   $('help').onclick = onHelp;

@@ -1,50 +1,46 @@
-# Riverbend — design (short)
+# Riverbend — design (current rules)
 
 ## Intent
-A calm but "one more level" puzzle game. Levels get harder each time. Failing costs a heart, never progress.
+A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs a life, never progress.
 
 ## Core play
 - Grid of river tiles: straight, bend, T-split, end (spring / flower).
-- Tap a tile = rotate 90°. That costs 1 turn.
-- Goal: one river connects the spring to every flower. Watered flowers bloom.
-- Water flows live as you rotate, so you always see what is connected.
+- Tap (or focus + Enter/Space) a tile = rotate 90°. That costs 1 turn. Undo turns the last tile back; the turn stays spent.
+- Goal: water from the spring(s) reaches every flower. Watered flowers bloom.
+- Water flows live from where it enters each tile, so you always see what is connected.
 
 ## Rules
-- **No time limit.** Ever. Only limit = turns per level.
-- **Hearts = stars.** Each level starts with 3 hearts. Run out of turns → lose 1 heart, level resets.
-  Win with N hearts left → N stars. Lose all 3 → retry same level with 3 fresh hearts.
-- **No going back.** A beaten level stays beaten. Best stars per level are kept.
-- Level map: replay any beaten level to chase 3 stars. Next unbeaten level is open; later ones locked.
+- **No time limit inside a level.** The only limit is turns per level.
+- **Shared lives.** 5 lives across all levels. Running out of turns costs 1 life and resets the level. One life comes back every 20 minutes (device clock); a rewarded ad gives +1. At 0 lives, normal levels and the daily river wait.
+- **Stars by lives lost** on that level: none lost = 3, one = 2, two or more = 1.
+- **The next level opens only with a star.** A beaten level stays beaten; best stars per level are kept.
+- **Relax mode:** no turn limit, no lives used, no stars, opens no new levels. Its own lavender look.
+- **Daily river:** one 5×5 river per day from the local date; always scored; win streak counted (🔥).
+- **Help by ad:** tip (blinks a tile to turn), +5 moves when 3 or fewer turns are left, +1 life when out.
 
 ## Difficulty curve
-- Levels are generated from the level number (seed) → same level for everyone, endless.
-- Generator: build a random spanning tree on the grid from the spring, leaves = flowers, then scramble rotations.
-- Harder per level: grid 3×3 → 7×7, more flowers/splits, fewer spare turns
-  (turn limit = minimum turns needed + slack; slack shrinks as levels rise, floor of 4: one wrong clockwise tap can cost up to 4 turns).
+- Levels come from the level number (seed): same level for everyone, endless.
+- Generator: grow a river tree from the spring over 55–85% of the board (now and then all of it); leaves = flowers; off-river squares become obstacles or stray pieces; then scramble rotations.
+- Board: 3×3 (1–8), 4×4 (9–20), 5×5 (21–35), 6×6 (36–55), 7×7 (56+). Spare turns: max(4, 10 − ⌊level/8⌋).
+- New things one at a time: obstacles from 4, stray pieces from 10, locked tiles from 15, two springs from 25. Each gets a tip pop-up the first time.
 
 ## Look & feel
-- Flat 2D, soft palette (sage, sand, water blue), rounded shapes drawn in SVG/canvas. No image files.
-- Small touches: tile turn eases, water fills along path, flower bloom pop.
-- Sound: skipped for v1 (calm silence); can add soft water sound later.
-
-## Approaches (picked: 1)
-1. **One HTML file, plain JS, 2D** — picked. No install, runs on phone + PC, publishable as a link. Simple art.
-2. three.js 3D — nicer models, ~3× code, slower on old phones. Deferred: art upgrade later if wanted.
-3. Godot — real app/store build, heavy setup. Not needed now.
+- Pixel art painted on canvas (24×24 tiles); seasons recolour the grass by board size (daily river by month).
+- Text in Tiny5, digits in Silkscreen, title in Pixelify Sans (Google Fonts).
+- Stepped, sprite-like motion; a corner switch turns motion on/off (starts from the system reduced-motion setting).
+- Soft browser-made sounds and phone buzz, one switch.
 
 ## Constraints
-- Single `index.html`, no dependencies, no build step.
-- Progress saved in browser `localStorage` (level reached + best stars per level).
-- Works with mouse and touch; tiles big enough to tap on phone.
+- Single `index.html`, plain JS, no build step for the web page.
+- Progress in `localStorage` (`riverbend.*` keys).
+- Android app in `app/` (Capacitor 8 + AdMob, Google test IDs until release); `npm run build` runs the tests first.
 
-## Non-goals (v1)
-Accounts, leaderboards, ads, sound, hand-made levels, 3D models, hint system.
+## Non-goals
+Accounts, leaderboards, servers, hand-made levels, 3D models, the bridge tile (rivers crossing without joining).
 
 ## Anti-goals
-Anything that feels rushed or punishing: timers, losing beaten levels, energy waits.
-
-## Left to builder
-Exact colors, animation timing, slack formula numbers, map layout.
+Anything that feels rushed: timers inside a level, losing beaten levels.
+Note: the original anti-goal "energy waits" was knowingly traded for shared lives with a refill timer (owner's choice); relax mode stays free of it.
 
 ## Check
-Self-check in page (`?test`): every generated level 1–50 is solvable within its turn limit.
+In-page `?test`, or `npm test` in `app/`: every level is solvable within its turn limit, plus rules for lives, stars, streak, undo, hints and rewards.
