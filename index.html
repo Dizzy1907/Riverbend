@@ -359,15 +359,20 @@ window.addEventListener('load', () => {
     return e;
   };
   // pixel icons drawn as tiny SVGs, so hearts, stars and fire match the pixel art (emoji fonts don't)
-  const ICON = {
-    heart: ['.dd.dd.', 'dhrdrrd', 'drrrrrd', 'drrrrrd', '.drrrd.', '..drd..', '...d...'],
-    empty: ['.ee.ee.', 'e..e..e', 'e.....e', 'e.....e', '.e...e.', '..e.e..', '...e...'],
-    star: ['...o...', '..oyo..', 'oooyooo', 'oyyhyyo', '.oyyyo.', '.oyoyo.', 'oo...oo'],
-    fire: ['...r...', '..rr..r', '..rrr.r', '.rrorrr', 'rrooorr', 'royyorr', 'royyyor', '.rrrrr.']
+  const ICON = { // k outline, w sparkle, h shine, l light, m main, d shade; fire: r red, o orange, y yellow, w hot core
+    heart: ['..kkk...kkk..', '.kwhhk.kmmmk.', 'khhllmkmmmmdk', 'khllmmmmmmmdk', 'klmmmmmmmmmdk', 'kmmmmmmmmmddk', '.kmmmmmmmmdk.', '..kmmmmmmdk..', '...kmmmmdk...', '....kmmdk....', '.....kdk.....', '......k......'],
+    star: ['......k......', '.....kwk.....', '.....khk.....', '....khlmk....', 'kkkkkhlmkkkkk', 'khhhhllmmmmdk', '.khllmmmmmdk.', '..klmmmmmdk..', '...kmmmmmk...', '..kmmmkmmdk..', '..kmmk.kmdk..', '.kmdk...kddk.', '.kkk.....kkk.'],
+    fire: ['......k....', '.....kk....', '....krrk...', '...krook...', '...kroork..', '..krooook..', '..kooyoork.', '.krooyyook.', 'krooyyyoork', 'kroyyyyyook', '.koyywyyok.', '.koywwwyok.', '..kkkkkkk..']
   };
-  const ICOL = { d: '#7a1e2c', r: '#e04a3a', h: '#ffd0d6', e: '#b08a7a', o: '#b06a00', y: '#ffd65a' };
+  ICON.empty = ICON.heart.map(r => r.replace(/k/g, 'e').replace(/[^.e]/g, 'f')); // lost heart: same shape, hollow
+  const ICOL = {
+    heart: { k: '#5a1420', w: '#ffffff', h: '#ffb3bd', l: '#ff6f7e', m: '#e0344a', d: '#9a1a2c' },
+    empty: { e: '#9c7e70', f: '#efe2c6' },
+    star: { k: '#7a4300', w: '#ffffff', h: '#fff3b0', l: '#ffe27a', m: '#ffc425', d: '#d98a00' },
+    fire: { k: '#6a1a08', r: '#d8341a', o: '#ff7a1a', y: '#ffd03a', w: '#fff6c8' }
+  };
   const icon = (name, n = 1) => { const p = ICON[name], w = p[0].length; let s = '';
-    p.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + (name === 'heart' && c === 'r' ? '#e04a5a' : ICOL[c]) + '"/>'; }));
+    p.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + ICOL[name][c] + '"/>'; }));
     return ('<svg class="px px-' + name + '" aria-hidden="true" viewBox="0 0 ' + w + ' ' + p.length + '">' + s + '</svg>').repeat(n); };
   const hearts = n => '<span role="img" aria-label="' + n + ' of 3 hearts">' + icon('heart', n) + icon('empty', 3 - n) + '</span>';
   const stars = n => n ? '<span role="img" aria-label="' + n + ' stars">' + icon('star', n) + '</span>' : '';
