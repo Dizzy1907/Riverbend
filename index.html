@@ -39,6 +39,7 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 #grid .cur{background:var(--water);color:#fff}
 #grid .cur small{color:var(--gold)}
 #bar{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
+#bar>button{flex:1 0 30%;padding-left:4px;padding-right:4px}
 #bar>span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap;flex:1 0 30%;text-align:center}
 #bar .h{color:#e04a5a;letter-spacing:.1em}
 .t{cursor:pointer}.t.block{cursor:default}
@@ -57,6 +58,7 @@ image{image-rendering:pixelated}
 #ov .s{font-size:42px;color:var(--gold);letter-spacing:.12em;text-shadow:3px 3px 0 #a86f00}
 #ov .b{display:flex;gap:12px;justify-content:center;font-size:18px;font-weight:400}
 #ov .b button:first-child{background:var(--water);color:#fff}
+#ov .b button:first-child:disabled{background:#efe2c6;color:#ab9776}
 #toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 body.relax{background:linear-gradient(180deg,#d6d0f0 0 26%,#dcdcf2 26% 40%,#e4ebea 40% 54%,#ece4d8 54%) fixed}
 body.relax #grid small{visibility:hidden} /* relax mode keeps no score: stars hidden, their row kept so buttons line up the same */
@@ -93,13 +95,14 @@ pre{padding:12px}
 #relax{min-width:10em} /* same width for on and off, so the row never shifts */
 .t.locked{cursor:default}
 .album{display:grid;grid-template-columns:repeat(5,48px);gap:8px;justify-content:center}
-.album img,.album span{width:48px;height:48px;image-rendering:pixelated}
-.album span{display:flex;align-items:center;justify-content:center;background:#efe2c6;border:2px dashed #ab9776;font-size:22px;color:#ab9776}
+.album span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#efe2c6;border:2px dashed #ab9776;font-size:22px;color:#ab9776}
+.album .pic{overflow:hidden;border:2px solid #3b2a20;background:none}
+.album .pic img{flex:none;width:84px;height:84px;image-rendering:pixelated} /* zoom in on the bloom: the 48px cell shows the middle of the tile */
 [data-season="1"] .petal{background:#ffd65a;box-shadow:6px 6px 0 #fff3b0}
 [data-season="2"] .petal{background:#e0803a;box-shadow:6px 6px 0 #c9a24a}
 [data-season="3"] .petal{background:#ffffff;box-shadow:6px 6px 0 #e3eef5}
 #snd{position:fixed;top:10px;right:10px;padding:4px 10px;min-height:40px}
-@media(max-width:600px){#app{padding-top:58px}#bar{font-size:16px;row-gap:12px}#bar>span{padding:5px 8px}} /* phones: sound button gets its own strip, bar wraps to two rows */
+@media(max-width:600px){.modes button{flex:1 1 40%}#app{padding-top:58px}#bar{font-size:16px;row-gap:12px}#bar>span{padding:5px 8px}} /* phones: sound button gets its own strip, bar wraps to two rows */
 </style>
 </head>
 <body>
@@ -475,7 +478,7 @@ window.addEventListener('load', () => {
   }
 
   function paintFrame(m, i, kind, frame) {
-    const chan = chanOf(m), depth = depthOf(chan), C = [], isGrass = c => GRASS.includes(c), fd = frame === 'dry' ? null : flowDist(chan, frame.side);
+    const chan = kind === 'block' ? () => false : chanOf(m), depth = depthOf(chan), C = [], isGrass = c => GRASS.includes(c), fd = frame === 'dry' ? null : flowDist(chan, frame.side);
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
       const h = hash(x, y, i);
       let c;
@@ -497,7 +500,7 @@ window.addEventListener('load', () => {
       if (hash(x, y, i + 99) % 29 === 0 && isGrass(get(x, y)) && isGrass(get(x, y - 1)) && isGrass(get(x, y - 2))) { set(x, y, '#4f8f3c'); set(x, y - 1, '#5f9f45'); set(x, y - 2, '#c4e88a'); }
     for (let y = 1; y < T - 1; y++) for (let x = 1; x < T - 1; x++) { // tiny flowerlets dotted in the grass
       const h = hash(x, y, i + 51);
-      if (h % 47 === 0 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => isGrass(get(x + a, y + b)))) {
+      if (season !== 3 && h % 47 === 0 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => isGrass(get(x + a, y + b)))) {
         const p = BLOOM[h % BLOOM.length]; set(x - 1, y, p); set(x + 1, y, p); set(x, y - 1, p); set(x, y + 1, '#4f8f3c'); set(x, y, '#ffd65a');
       }
     }
@@ -628,7 +631,7 @@ window.addEventListener('load', () => {
   $('album').onclick = () => { // one cell per bloom kind: the real pixel flower once collected, a ? until then
     const have = album(), sample = [];
     for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
-    const cells = sample.map((i, k) => have.includes(k) ? '<img style="--k:' + k + '" alt="flower" src="' + paintFrame(N, i, 'flower', { side: 0, k: 0 }) + '">' : '<span style="--k:' + k + '">?</span>').join('');
+    const cells = sample.map((i, k) => have.includes(k) ? '<span class="pic" style="--k:' + k + '"><img alt="flower" src="' + paintFrame(N, i, 'flower', { side: 0, k: 0 }) + '"></span>' : '<span style="--k:' + k + '">?</span>').join('');
     overlay('Flower album ' + have.length + '/15<div class="album">' + cells + '</div>', [['Close', closeOv]]);
   };
 
@@ -717,7 +720,7 @@ window.addEventListener('load', () => {
     $('undo').disabled = st.status !== 'play' || !st.hist.length;
     $('help').textContent = st.turnsLeft <= 3 ? '▶ +5 moves' : '▶ Tip'; $('help').disabled = st.status !== 'play';
     $('hp').innerHTML = st.relax ? 'Relax' : hearts(st.hearts); $('hp').classList.toggle('low', st.hearts === 1 && !st.relax); // last heart beats
-    $('turns').textContent = (st.relax ? 'no turn limit' : 'turns: ' + st.turnsLeft);
+    $('turns').textContent = (st.relax ? 'No turn limit' : 'Turns: ' + st.turnsLeft);
     return fed;
   }
 
