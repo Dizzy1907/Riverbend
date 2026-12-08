@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle A caterpillar crawls round the board and a bird flies over now and then.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -680,20 +680,41 @@ window.addEventListener('load', () => {
   }
 
   // two pixel butterflies drifting over the board; they ignore taps
-  // butterfly sprites: k outline, a wing, b lower wing, w wing spot, x body; open and half-open frames swap to flap
+  // critters over the board: pixel sprites with two frames (o, c) that swap, each riding its own SVG motion path
+  // butterfly: k outline, a wing, b lower wing, w spot, x body; open and half-open frames
   const FLY = {
     o: ['....k.k....', '.kkk.x.kkk.', 'kaaakxkaaak', 'kawaaxaawak', '.kaaaxaaak.', '.kbbkxkbbk.', 'kbwbkxkbwbk', '.kk.....kk.'],
     c: ['....k.k....', '..kk.x.kk..', '.kaakxkaak.', '.kawaxawak.', '..kaaxaak..', '..kbkxkbk..', '..kk.x.kk..', '...........'] // half-open, so it still reads as a butterfly
   };
-  function addFlies(svg, s) {
-    [[{ a: '#ffd65a', b: '#f0a020', w: '#fff6c8', k: '#6a4208' }, 15, 0], [{ a: '#c9b3ff', b: '#8f78e0', w: '#ffffff', k: '#3a2a6a' }, 19, .45]].forEach(([col, dur, off]) => {
-      const f = el('g', { class: 'fly' }, svg), p = v => (v * s).toFixed(1);
-      el('animateMotion', { dur: dur + 's', begin: -dur * off + 's', repeatCount: 'indefinite',
-        path: 'M' + p(.15) + ' ' + p(.3) + 'C' + p(.5) + ' ' + p(.02) + ' ' + p(.98) + ' ' + p(.35) + ' ' + p(.75) + ' ' + p(.65) + 'S' + p(.1) + ' ' + p(.95) + ' ' + p(.15) + ' ' + p(.3) }, f);
-      const sp = el('g', { transform: 'scale(' + (Math.max(1, s / 100) * .8).toFixed(2) + ') translate(-5.5 -4)' }, f); // 11x8 sprite, about the size of the old one
-      ['o', 'c'].forEach(fr => { const g = el('g', { class: fr }, sp); FLY[fr].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') el('rect', { x, y, width: 1, height: 1, fill: ch === 'x' ? '#3b2a20' : col[ch] }, g); })); });
-    });
+  // caterpillar, facing right: g dark green, G light green, h head, e eye, x legs; the legs swap between frames as it crawls
+  const CAT = {
+    o: ['............', '...........h', '.gggggggg.hh', 'gGGgGGgGGghe', '.x.x.x.x.x.x'],
+    c: ['............', '...........h', '.gggggggg.hh', 'gGGgGGgGGghe', 'x.x.x.x.x.x.']
+  };
+  const CATC = { g: '#4f8f3c', G: '#9be07a', h: '#e0703a', e: '#3b2a20', x: '#3b2a20' };
+  // bird seen from below: wings up and wings down
+  const BIRD = {
+    o: ['k.......k', 'kk.....kk', '.kk.k.kk.', '..kkkkk..', '....k....'],
+    c: ['.........', '...kkk...', '.kkkkkkk.', 'kk..k..kk', 'k.......k']
+  };
+  function critter(svg, frames, col, unit, motion) { // one critter: both frames drawn, CSS shows one at a time
+    const f = el('g', { class: 'fly' }, svg), w = frames.o[0].length, hgt = frames.o.length;
+    el('animateMotion', Object.assign({ repeatCount: 'indefinite' }, motion), f);
+    const sp = el('g', { transform: 'scale(' + unit.toFixed(2) + ') translate(' + (-w / 2) + ' ' + (-hgt / 2) + ')' }, f);
+    ['o', 'c'].forEach(fr => { const g = el('g', { class: fr }, sp); frames[fr].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') el('rect', { x, y, width: 1, height: 1, fill: col[ch] }, g); })); });
   }
+  function addFlies(svg, s) {
+    const p = v => (v * s).toFixed(1), u = Math.max(1, s / 100);
+    [[{ a: '#ffd65a', b: '#f0a020', w: '#fff6c8', k: '#6a4208', x: '#3b2a20' }, 15, 0], [{ a: '#c9b3ff', b: '#8f78e0', w: '#ffffff', k: '#3a2a6a', x: '#3b2a20' }, 19, .45]].forEach(([col, dur, off]) =>
+      critter(svg, FLY, col, u * .8, { dur: dur + 's', begin: -dur * off + 's',
+        path: 'M' + p(.15) + ' ' + p(.3) + 'C' + p(.5) + ' ' + p(.02) + ' ' + p(.98) + ' ' + p(.35) + ' ' + p(.75) + ' ' + p(.65) + 'S' + p(.1) + ' ' + p(.95) + ' ' + p(.15) + ' ' + p(.3) }));
+    // caterpillar: slowly round the edge of the board, clockwise, turning at each corner
+    critter(svg, CAT, CATC, u * .85, { dur: (s * .9).toFixed(0) + 's', begin: '-7s', rotate: 'auto', path: 'M4 4H' + (s - 4) + 'V' + (s - 4) + 'H4Z' });
+    // bird: crosses the board in a gentle arc for the first 9 s of every 45 s, then waits out of sight
+    critter(svg, BIRD, { k: '#4a3a5a' }, u * .7, { dur: '45s', begin: '-33s', keyPoints: '0;1;1', keyTimes: '0;.2;1', calcMode: 'linear',
+      path: 'M-10 ' + p(.7) + 'Q' + p(.5) + ' ' + p(.05) + ' ' + (s + 10) + ' ' + p(.4) });
+  }
+
 
   // background: drifting pixel clouds and a few falling petals
   const CLOUD = ['....wwww......', '..wwwwwwww.ww.', '.wwwwwwwwwwwww', 'wwwwwwwwwwwwww', '.ssssssssssss.'];
