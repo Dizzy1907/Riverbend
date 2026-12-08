@@ -38,8 +38,8 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 #grid small{font-size:13px;color:#c58a00;min-height:1em}
 #grid .cur{background:var(--water);color:#fff}
 #grid .cur small{color:var(--gold)}
-#bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
-#bar span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap}
+#bar{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
+#bar>span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap;flex:1 0 30%;text-align:center}
 #bar .h{color:#e04a5a;letter-spacing:.1em}
 .t{cursor:pointer}.t.block{cursor:default}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
@@ -52,6 +52,8 @@ image{image-rendering:pixelated}
 #ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}
 #ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:26px;font-weight:600;box-shadow:8px 8px 0 var(--ink)}
+.px{height:1em;width:auto;vertical-align:-.12em;margin-right:.1em;shape-rendering:crispEdges}
+#ov .s .px{filter:drop-shadow(3px 3px 0 rgba(59,42,32,.35))}
 #ov .s{font-size:42px;color:var(--gold);letter-spacing:.12em;text-shadow:3px 3px 0 #a86f00}
 #ov .b{display:flex;gap:12px;justify-content:center;font-size:18px;font-weight:400}
 #ov .b button:first-child{background:var(--water);color:#fff}
@@ -72,7 +74,7 @@ pre{padding:12px}
 [data-season="2"] .petal{background:#e0803a;box-shadow:6px 6px 0 #c9a24a}
 [data-season="3"] .petal{background:#ffffff;box-shadow:6px 6px 0 #e3eef5}
 #snd{position:fixed;top:10px;right:10px;padding:4px 10px;min-height:40px}
-@media(max-width:600px){#app{padding-top:58px}#bar{font-size:16px;row-gap:12px}#bar span{padding:5px 8px;flex:1 0 26%;text-align:center}} /* phones: sound button gets its own strip, bar wraps to two rows */
+@media(max-width:600px){#app{padding-top:58px}#bar{font-size:16px;row-gap:12px}#bar>span{padding:5px 8px}} /* phones: sound button gets its own strip, bar wraps to two rows */
 </style>
 </head>
 <body>
@@ -336,7 +338,19 @@ window.addEventListener('load', () => {
     if (parent) parent.appendChild(e);
     return e;
   };
-  const hearts = n => '♥'.repeat(n) + '♡'.repeat(3 - n);
+  // pixel icons drawn as tiny SVGs, so hearts, stars and fire match the pixel art (emoji fonts don't)
+  const ICON = {
+    heart: ['.dd.dd.', 'dhrdrrd', 'drrrrrd', 'drrrrrd', '.drrrd.', '..drd..', '...d...'],
+    empty: ['.ee.ee.', 'e..e..e', 'e.....e', 'e.....e', '.e...e.', '..e.e..', '...e...'],
+    star: ['...o...', '..oyo..', 'oooyooo', 'oyyhyyo', '.oyyyo.', '.oyoyo.', 'oo...oo'],
+    fire: ['...r...', '..rr..r', '..rrr.r', '.rrorrr', 'rrooorr', 'royyorr', 'royyyor', '.rrrrr.']
+  };
+  const ICOL = { d: '#7a1e2c', r: '#e04a3a', h: '#ffd0d6', e: '#b08a7a', o: '#b06a00', y: '#ffd65a' };
+  const icon = (name, n = 1) => { const p = ICON[name], w = p[0].length; let s = '';
+    p.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + (name === 'heart' && c === 'r' ? '#e04a5a' : ICOL[c]) + '"/>'; }));
+    return ('<svg class="px" aria-hidden="true" viewBox="0 0 ' + w + ' ' + p.length + '">' + s + '</svg>').repeat(n); };
+  const hearts = n => '<span role="img" aria-label="' + n + ' of 3 hearts">' + icon('heart', n) + icon('empty', 3 - n) + '</span>';
+  const stars = n => n ? '<span role="img" aria-label="' + n + ' stars">' + icon('star', n) + '</span>' : '';
   let progress = loadProgress(), level = 1, st = null, tiles = [], vis = [], fills = [], toastT;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const FRAMES = 8, TICK = 250; // 8 ripple steps, 1px each, a quarter second apart
@@ -596,13 +610,13 @@ window.addEventListener('load', () => {
     season = 0; document.body.dataset.season = 0;
     const today = dayKey(new Date()), done = store('riverbend.daily') === String(today), sk = streak();
     const alive = sk && (sk.day === today || sk.day === prevDay(today)) ? sk.n : 0; // a streak lives until a whole day is missed
-    $('daily').textContent = (done ? 'Daily river ✓' : 'Daily river') + (alive ? ' · 🔥' + alive : '');
+    $('daily').innerHTML = (done ? 'Daily river ✓' : 'Daily river') + (alive ? ' · ' + icon('fire') + alive : '');
     $('relax').textContent = 'Relax mode: ' + (relaxOn ? 'on' : 'off'); $('relax').setAttribute('aria-pressed', relaxOn);
     $('album').textContent = 'Flower album ' + album().length + '/15'; $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     const g = $('grid'); g.textContent = '';
     for (let l = 1; l <= progress.unlocked + 9; l++) {
       const b = document.createElement('button'), n = progress.stars[l] || 0;
-      b.innerHTML = l + '<small>' + '★'.repeat(Math.min(3, Math.max(0, n | 0))) + '</small>';
+      b.innerHTML = l + '<small>' + stars(Math.min(3, Math.max(0, n | 0))) + '</small>';
       if (l === progress.unlocked) b.className = 'cur';
       if (l > progress.unlocked) b.disabled = true;
       b.onclick = () => start(l);
@@ -666,7 +680,7 @@ window.addEventListener('load', () => {
     $('lvl').textContent = daily ? 'Daily river' : 'Level ' + level;
     $('undo').disabled = st.status !== 'play' || !st.hist.length;
     $('help').textContent = st.turnsLeft <= 3 ? '▶ +5 moves' : '▶ Tip'; $('help').disabled = st.status !== 'play';
-    $('hp').textContent = hearts(st.hearts);
+    $('hp').innerHTML = hearts(st.hearts);
     $('turns').textContent = 'turns: ' + (st.relax ? '∞' : st.turnsLeft);
     return fed;
   }
@@ -741,7 +755,7 @@ window.addEventListener('load', () => {
   }
 
   function toast(msg) {
-    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    const t = $('toast'); t.innerHTML = msg; // msg is always our own text t.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); // fade only, not gameplay
   }
 
@@ -768,17 +782,17 @@ window.addEventListener('load', () => {
     if (st.status === 'won') {
       sound(SND.win); buzz([20, 60, 40]);
       store('riverbend.album', JSON.stringify([...new Set(album().concat(st.lv.flowers.map(bloomKey)))]));
-      const stars = st.relax ? '' : '<div class="s">' + '★'.repeat(st.hearts) + '</div>';
+      const won = st.relax ? '' : '<div class="s">' + stars(st.hearts) + '</div>';
       if (daily) {
         const sk = nextStreak(streak(), daily); store('riverbend.daily', String(daily)); store('riverbend.streak', JSON.stringify(sk));
-        overlay('Daily river done!' + stars + '<div>🔥 ' + sk.n + (sk.n === 1 ? ' day' : ' days in a row') + '</div>', [['Map', showMap]]);
+        overlay('Daily river done!' + won + '<div>' + icon('fire') + sk.n + (sk.n === 1 ? ' day' : ' days in a row') + '</div>', [['Map', showMap]]);
       } else {
         progress = recordWin(loadProgress(), level, st.relax ? 0 : st.hearts); saveProgress(progress); // relax wins open the next level, no stars
-        overlay('Flowers are blooming!' + stars, [['Next', () => start(level + 1)], ['Map', showMap]]);
+        overlay('Flowers are blooming!' + won, [['Next', () => start(level + 1)], ['Map', showMap]]);
       }
     } else if (st.status === 'out') {
       sound(SND.lose); buzz(80); outOv();
-    } else if (st.hearts < prev) { sound(SND.lose); buzz(80); toast('Out of turns — ♥ −1'); }
+    } else if (st.hearts < prev) { sound(SND.lose); buzz(80); toast('Out of turns: ' + icon('heart') + '−1'); }
     else {
       sound(click); buzz(10);
       if (fed.length) sound(SND.trickle);
