@@ -251,14 +251,17 @@ window.addEventListener('load', () => {
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) v.push(chan(x, y) ? fd.get(y * T + x) + 5 - Math.min(depth(x, y), 5) : -1);
     v.max = Math.max(...v); return (g[key] = v);
   }
-  function drawFill(i) { // clip the dry frame to grass plus the channel that is dry right now
+  // water in a tile is the stretch between its tail and its head (in front-map units, see frontMap)
+  // head = how far the water has come since it started entering; tail = how far it has left since the supply was cut
+  const at = (s, now) => s === Infinity || now < s ? 0 : still.matches ? 1e9 : Math.floor((now - s) / TICK) * FRONT;
+  function drawFill(i, now) { // clip the dry frame to grass plus every channel pixel outside the water
     const g = tiles[i], f = fills[i], v = frontMap(g, f.side);
-    // filling: water covers pixels the front has passed; draining: the entry end empties first, like a cut-off stream
-    const c = Math.floor((f.to ? f.p : 1 - f.p) * (v.max + 1)), key = f.to + ':' + c;
+    const head = Math.min(v.max + 1, at(f.hs, now)), tail = Math.min(v.max + 1, at(f.ts, now)), key = f.side + ':' + head + ':' + tail;
+    f.wet = head > tail;
     if (f.drawn === key) return; f.drawn = key;
     g.cp.textContent = '';
     for (let y = 0; y < T; y++) for (let x = 0; x < T;) {
-      const dry = k => v[k] < 0 || (f.to ? v[k] >= c : v[k] < c);
+      const dry = k => v[k] < 0 || v[k] < tail || v[k] >= head;
       if (!dry(y * T + x)) { x++; continue; }
       let e = x; while (e < T && dry(y * T + e)) e++;
       el('rect', { x, y, width: e - x, height: 1 }, g.cp); x = e;
@@ -266,13 +269,9 @@ window.addEventListener('load', () => {
   }
   (function tick(now) {
     requestAnimationFrame(tick);
-    const k = still.matches ? 0 : Math.floor(now / TICK) % FRAMES;
-    if (k !== fk) { fk = k; heroTiles.concat(tiles.filter(g => g.classList.contains('w'))).forEach(showFlow); }
-    fills.forEach((f, i) => {
-      if (f.p === f.to) return;
-      const t = now - f.t0, k = still.matches ? 1 : Math.min(1, Math.max(0, Math.floor(t / TICK) * TICK / f.dur)); // fill and drain move in ripple-timed steps
-      f.p = f.from + (f.to - f.from) * k; drawFill(i);
-    });
+    const k = still.matches ? 0 : Math.floor(now / TICK) % FRAMES, step = k !== fk;
+    if (step) { fk = k; heroTiles.forEach(showFlow); }
+    fills.forEach((f, i) => { if (f.hs === Infinity) return; drawFill(i, now); if (step && f.wet) showFlow(tiles[i]); });
   })(0);
 
   // 24x24 pixel tiles painted on a canvas: a dry frame, and wet frames whose ripples travel away from the water's entry side
@@ -442,7 +441,7 @@ window.addEventListener('load', () => {
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
     tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, i === st.lv.spring ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : '', 1 + (i % size) * 25, 1 + Math.floor(i / size) * 25));
     addFlies(svg, size * 25 + 1);
-    fills = tiles.map((g, i) => ({ p: 0, from: 0, to: 0, t0: 0, dur: 0, side: 0 }));
+    fills = tiles.map(() => ({ fed: false, hs: Infinity, ts: Infinity, side: 0 })); // hs/ts: when water starts entering / stops entering
     render();
   }
 
@@ -466,16 +465,18 @@ window.addEventListener('load', () => {
       if (w.has(i) && i !== sp) g.side = ((entry.get(i) - vis[i] / 90) % 4 + 4) % 4; // board side -> tile side, undoing the turn
       if (w.has(i)) showFlow(g);
       const f = fills[i];
-      if (i === sp) { f.p = f.from = f.to = 1; f.t0 = -Infinity; drawFill(i); }
-      else if (!w.has(i) && f.to) drains.push(i); // cut off from the spring
+      if (i === sp) Object.assign(f, { fed: true, hs: -Infinity, side: g.side });
+      else if (!w.has(i) && f.fed) { f.fed = false; drains.push(i); } // cut off from the spring
     });
     const first = Math.min(...drains.map(i => fills[i].dist));
-    drains.forEach(i => { const f = fills[i]; Object.assign(f, { from: f.p, to: 0, t0: now + (f.dist - first) * STEP }); }); // upstream tiles empty first
-    for (const i of dist.keys()) { // in order from the spring, so the upstream tile's start time is known
+    drains.forEach(i => { fills[i].ts = now + (fills[i].dist - first) * STEP; }); // the water's tail leaves upstream tiles first
+    for (const i of dist.keys()) { // in order from the spring, so the upstream tile's times are known
       const f = fills[i];
-      if (i === sp || f.to) continue;
-      f.side = tiles[i].side;
-      Object.assign(f, { drawn: null, dist: dist.get(i), from: f.p, to: 1, t0: Math.max(now, fills[par.get(i)].t0 + STEP), dur: (frontMap(tiles[i], f.side).max + 1) / FRONT * TICK });
+      if (f.fed && f.side === tiles[i].side) continue;
+      if (f.fed) { Object.assign(f, { side: tiles[i].side, hs: now, drawn: null }); continue; } // turned while connected: water now comes in from a new edge
+      Object.assign(f, { fed: true, dist: dist.get(i) });
+      if (f.wet) f.ts = Infinity; // still holds water: the supply is back, so it stops emptying
+      else Object.assign(f, { side: tiles[i].side, hs: Math.max(now, fills[par.get(i)].hs + STEP), ts: Infinity, drawn: null });
     }
     $('lvl').textContent = 'Level ' + level;
     $('hp').textContent = hearts(st.hearts);
