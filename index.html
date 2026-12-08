@@ -35,7 +35,7 @@ button:disabled{opacity:.4;cursor:default}
 #ov div{background:var(--card);border-radius:22px;padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:20px}
 #ov .s{font-size:34px;color:#e0a92c;letter-spacing:.1em}
 #ov .b{display:flex;gap:10px;justify-content:center}
-#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--card);padding:10px 18px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.15);opacity:0;pointer-events:none;transition:opacity .4s}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);padding:10px 18px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.15);opacity:0;pointer-events:none;transition:opacity .4s}
 #toast.on{opacity:1}
 pre{padding:12px}
 </style>
@@ -66,7 +66,7 @@ function rng(seed) { // mulberry32
 }
 
 function levelParams(level) {
-  return { size: Math.min(7, 3 + Math.floor((level - 1) / 5)), slack: Math.max(2, 8 - Math.floor(level / 3)) };
+  return { size: Math.min(7, 3 + Math.floor((level - 1) / 5)), slack: Math.max(4, 10 - Math.floor(level / 3)) };
 }
 
 function turnsNeeded(from, to) {
@@ -165,7 +165,7 @@ function runTests() {
       assert(lv.flowers.length >= 1, 'has flower ' + L);
       assert(isWon(lv, lv.solved), 'solved board wins ' + L);
       assert(lv.minTurns > 0 && !isWon(lv, lv.tiles), 'scramble not already won ' + L);
-      assert(lv.turnLimit === lv.minTurns + p.slack && p.slack >= 2, 'limit ' + L);
+      assert(lv.turnLimit === lv.minTurns + p.slack && p.slack >= 4, 'limit ' + L);
     }
     // Task 2: state + progress
     const KEY = 'riverbend.v1', prev = localStorage.getItem(KEY);
@@ -198,7 +198,7 @@ function runTests() {
   return results;
 }
 window.addEventListener('load', () => {
-  if (!location.search.includes('test')) return;
+  if (!new URLSearchParams(location.search).has('test')) return;
   const res = runTests();
   const lines = res.map(r => (r.ok ? 'PASS ' : 'FAIL ') + r.name);
   lines.push(res.every(r => r.ok) ? 'ALL PASS' : 'SOME FAILED');
@@ -224,7 +224,7 @@ window.addEventListener('load', () => {
     const g = $('grid'); g.textContent = '';
     for (let l = 1; l <= progress.unlocked + 9; l++) {
       const b = document.createElement('button'), n = progress.stars[l] || 0;
-      b.innerHTML = l + '<small>' + (n ? '★'.repeat(n) : '') + '</small>';
+      b.innerHTML = l + '<small>' + '★'.repeat(Math.min(3, Math.max(0, n | 0))) + '</small>';
       if (l === progress.unlocked) b.className = 'cur';
       if (l > progress.unlocked) b.disabled = true;
       b.onclick = () => start(l);
@@ -259,8 +259,9 @@ window.addEventListener('load', () => {
   function render() {
     const w = watered(st.lv.size, st.tiles, st.lv.spring);
     tiles.forEach((g, i) => {
-      const k = (turnsNeeded(st.lv.tiles[i], st.tiles[i]) - vis[i] / 90) % 4; // forward steps only: never spins back
-      vis[i] += ((k + 4) % 4) * 90;
+      const m0 = st.lv.tiles[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
+      const k = (turnsNeeded(m0, st.tiles[i]) - vis[i] / 90) % p; // forward steps only: never spins back
+      vis[i] += ((k + p) % p) * 90;
       g.firstChild.style.transform = 'rotate(' + vis[i] + 'deg)';
       g.classList.toggle('w', w.has(i));
     });
@@ -290,7 +291,7 @@ window.addEventListener('load', () => {
     st = tap(st, +g.dataset.i);
     render();
     if (st.status === 'won') {
-      progress = recordWin(progress, level, st.hearts); saveProgress(progress);
+      progress = recordWin(loadProgress(), level, st.hearts); saveProgress(progress);
       overlay('Flowers are blooming!<div class="s">' + '★'.repeat(st.hearts) + '</div>', [['Next', () => start(level + 1)], ['Map', showMap]]);
     } else if (st.status === 'out') {
       overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [['Try again', () => start(level)], ['Map', showMap]]);

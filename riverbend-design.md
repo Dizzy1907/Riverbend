@@ -20,7 +20,7 @@ A calm but "one more level" puzzle game. Levels get harder each time. Failing co
 - Levels are generated from the level number (seed) → same level for everyone, endless.
 - Generator: build a random spanning tree on the grid from the spring, leaves = flowers, then scramble rotations.
 - Harder per level: grid 3×3 → 7×7, more flowers/splits, fewer spare turns
-  (turn limit = minimum turns needed + slack; slack shrinks as levels rise, floor of 2).
+  (turn limit = minimum turns needed + slack; slack shrinks as levels rise, floor of 4: one wrong clockwise tap can cost up to 4 turns).
 
 ## Look & feel
 - Flat 2D, soft palette (sage, sand, water blue), rounded shapes drawn in SVG/canvas. No image files.
