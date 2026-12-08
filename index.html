@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
 <meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
    IDEA a 16-pixel garden: every tile is a little pixel sprite
@@ -84,7 +84,7 @@ h1 span{display:inline-block;animation:hop 3s steps(1) infinite;animation-delay:
 #hp.low .px:first-child{animation:beat .7s steps(1) infinite}
 #hp.shake{animation:shake .4s steps(4)}
 @media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}button:not(:disabled):active{transform:translateY(4px);box-shadow:none}}
-body.still :is(h1 span,#grid button,#grid .cur,.modes button,#board .r,#ov.on>div,#ov .s .px,#ov .album>*,.px-fire,#hp.low .px,#hp.shake){animation:none}
+body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .album>*,body.still .px-fire,body.still #hp.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
 pre{padding:12px}
 .t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
 body.still .t.hint{animation:none;opacity:.55}
@@ -421,6 +421,7 @@ window.addEventListener('load', () => {
   }
   $('mot').onclick = () => { motionPref = still.matches ? 'on' : 'off'; store('riverbend.motion', motionPref); showMot(); };
   showMot();
+  sysStill.addEventListener('change', showMot); // system setting changed while open: keep CSS effects in step with the water
   const flowFrame = (g, k) => { const a = g.fr[g.side] || (g.fr[g.side] = []); return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k })); };
   const showFlow = g => g.wet.setAttribute('href', flowFrame(g, fk));
   function frontMap(g, side) { // per pixel: when the front reaches it (-1 = not channel); the middle leads, banks lag
