@@ -120,7 +120,7 @@ body.still .t.hint{animation:none;opacity:.55}
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 </div>
-<div id="critters" aria-hidden="true"></div><div id="ov"></div><div id="toast"></div><div id="corner"><span id="lives" role="status"></span><button id="mot"></button><button id="snd"></button></div>
+<div id="critters" aria-hidden="true"></div><div id="ov" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div><div id="corner"><span id="lives"></span><button id="mot"></button><button id="snd"></button></div>
 <script id="logic">
 const N = 1, E = 2, S = 4, W = 8;
 const rot = m => ((m << 1) | (m >> 3)) & 15;
@@ -861,7 +861,7 @@ window.addEventListener('load', () => {
     tiles.forEach((g, i) => { // tiles fade in one after another; each turnable tile is a focusable button for keyboards and screen readers
       g.style.setProperty('--k', i);
       const what = st.lv.springs.includes(i) ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : st.lv.blocks.includes(i) ? 'obstacle' : st.lv.locks.includes(i) ? 'locked tile' : 'tile';
-      g.setAttribute('aria-label', what + ', row ' + (Math.floor(i / size) + 1) + ', column ' + (i % size + 1));
+      g.base = what + ', row ' + (Math.floor(i / size) + 1) + ', column ' + (i % size + 1); g.setAttribute('aria-label', g.base); // render adds open sides and water
       if (what === 'obstacle' || what === 'locked tile') g.setAttribute('aria-disabled', 'true'); else { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); }
     });
     addFlies(svg, size * 25 + 1);
@@ -887,6 +887,7 @@ window.addEventListener('load', () => {
       const d = (k + p) % p; vis[i] += back && d === p - 1 ? -90 : d * 90;
       g.querySelector('.r').style.transform = 'rotate(' + vis[i] + 'deg)';
       g.classList.toggle('w', w.has(i));
+      if (g.base && !st.lv.blocks.includes(i)) g.setAttribute('aria-label', g.base + ', open ' + ['north', 'east', 'south', 'west'].filter((_, k) => st.tiles[i] & (1 << k)).join(' and ') + (w.has(i) ? ', has water' : ', dry'));
       if (w.has(i) && !sps.includes(i)) g.side = ((entry.get(i) - vis[i] / 90) % 4 + 4) % 4; // board side -> tile side, undoing the turn
       if (w.has(i)) showFlow(g);
       const f = fills[i];
@@ -938,6 +939,7 @@ window.addEventListener('load', () => {
   const AdMob = window.Capacitor && Capacitor.isNativePlatform() && Capacitor.registerPlugin('AdMob');
   let adInit = null, adDone = null, earned = false;
   async function nativeAd(onReward, onCancel) {
+    const hush = ac && ac.state === 'running'; if (hush) ac.suspend(); // the ad has its own sound
     try {
       adInit = adInit || (async () => { // once: start the SDK, ask for consent where the law needs it, listen for reward and close
         await AdMob.initialize();
@@ -953,6 +955,7 @@ window.addEventListener('load', () => {
       adDone = null;
       earned ? onReward() : onCancel();
     } catch (e) { adInit = null; adDone = null; onCancel(); toast('No ad right now. Try again soon.'); }
+    finally { if (hush) ac.resume(); }
   }
   const closeOv = () => $('ov').classList.remove('on');
   function showAd(what, onReward, onCancel = closeOv) {
@@ -968,7 +971,7 @@ window.addEventListener('load', () => {
     }, 1000);
   }
   function onHelp() { // the reward fits the moment: low on turns gets moves, otherwise a tip
-    if (st.status !== 'play') return;
+    if (st.status !== 'play' || $('ov').classList.contains('on')) return;
     if (st.turnsLeft <= 3) showAd('+5 moves', () => { st = reward(st, 'moves'); render(); });
     else showAd('a tip', () => {
       const i = hint(st); if (i < 0) return;
@@ -993,15 +996,18 @@ window.addEventListener('load', () => {
       o.querySelector('.b').appendChild(b);
     });
     o.classList.add('on');
+    const first = o.querySelector('button'); if (first) first.focus(); // keyboard and screen reader land in the pop-up
   }
 
+  const popupOpen = () => $('ov').classList.contains('on'); // nothing behind a pop-up reacts to keys
   function onTap(i) {
-    if (i < 0 || st.status !== 'play' || st.lv.blocks.includes(i) || st.lv.locks.includes(i)) return;
+    if (i < 0 || popupOpen() || st.status !== 'play' || st.lv.blocks.includes(i) || st.lv.locks.includes(i)) return;
     const prev = st.losses;
     st = tap(st, i);
     settle(render(), prev, SND.turn);
   }
   function onUndo() {
+    if (popupOpen()) return;
     const s = undo(st);
     if (s !== st) { st = s; settle(render(true), st.losses, SND.back); }
   }
