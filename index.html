@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
 <meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
    IDEA a 16-pixel garden: every tile is a little pixel sprite
@@ -15,7 +15,7 @@
 :root{--ink:#3b2a20;--card:#fff6e3;--water:#3f97de;--pink:#ff86a6;--gold:#ffd65a;--wood:#8a5d3b;--wood2:#5a3a25}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Pixelify Sans",ui-monospace,monospace;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+html,body{margin:0;min-height:100%;color:var(--ink);font-family:Silkscreen,"Pixelify Sans",ui-monospace,monospace; /* Silkscreen holds only digits, so letters fall through to Pixelify */ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 body{min-height:100vh;background:linear-gradient(180deg,#bfe3ee 0 26%,#cde8e8 26% 40%,#e2ead8 40% 54%,#f3e3c3 54%) fixed}
 #sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .cloud{position:absolute;left:var(--x);top:var(--y);width:var(--w);shape-rendering:crispEdges;animation:drift var(--t) linear var(--dl) infinite}
@@ -370,6 +370,8 @@ window.addEventListener('load', () => {
   const ICON = { // k outline, w sparkle, h shine, l light, m main, d shade; fire: r red, o orange, y yellow, w hot core
     heart: ['..kkk...kkk..', '.kwhhk.kmmmk.', 'khhllmkmmmmdk', 'khllmmmmmmmdk', 'klmmmmmmmmmdk', 'kmmmmmmmmmddk', '.kmmmmmmmmdk.', '..kmmmmmmdk..', '...kmmmmdk...', '....kmmdk....', '.....kdk.....', '......k......'],
     star: ['......k......', '.....kwk.....', '.....khk.....', '....khlmk....', 'kkkkkhlmkkkkk', 'khhhhllmmmmdk', '.khllmmmmmdk.', '..klmmmmmdk..', '...kmmmmmk...', '..kmmmkmmdk..', '..kmmk.kmdk..', '.kmdk...kddk.', '.kkk.....kkk.'],
+    note: ['...kk.', '...kkk', '...k.k', '...k..', '...k..', '.kkk..', 'kkkk..', 'kkkk..', '.kk...'],
+    play: ['kk....', 'kkk...', 'kkkk..', 'kkkkk.', 'kkkkkk', 'kkkkk.', 'kkkk..', 'kkk...', 'kk....'],
     fire: ['......k....', '.....kk....', '....krrk...', '...krook...', '...kroork..', '..krooook..', '..kooyoork.', '.krooyyook.', 'krooyyyoork', 'kroyyyyyook', '.koyywyyok.', '.koywwwyok.', '..kkkkkkk..']
   };
   ICON.empty = ICON.heart.map(r => r.replace(/k/g, 'e').replace(/[^.e]/g, 'f')); // lost heart: same shape, hollow
@@ -377,6 +379,7 @@ window.addEventListener('load', () => {
     heart: { k: '#5a1420', w: '#ffffff', h: '#ffb3bd', l: '#ff6f7e', m: '#e0344a', d: '#9a1a2c' },
     empty: { e: '#9c7e70', f: '#efe2c6' },
     star: { k: '#7a4300', w: '#ffffff', h: '#fff3b0', l: '#ffe27a', m: '#ffc425', d: '#d98a00' },
+    note: { k: 'currentColor' }, play: { k: 'currentColor' }, // take the button's text colour, so they grey out with it
     fire: { k: '#6a1a08', r: '#d8341a', o: '#ff7a1a', y: '#ffd03a', w: '#fff6c8' }
   };
   const icon = (name, n = 1) => { const p = ICON[name], w = p[0].length; let s = '';
@@ -405,7 +408,7 @@ window.addEventListener('load', () => {
   const buzz = p => { if (!muted && navigator.vibrate) navigator.vibrate(p); }; // phone buzz follows the sound switch
   const SND = { turn: [[520, 0, .07, 'triangle', .07, 360]], back: [[360, 0, .07, 'triangle', .07, 520]], trickle: [[300, 0, .2, 'sine', .08, 760], [420, .12, .2, 'sine', .05, 900]],
     bloom: at => [[784, at, .6, 'sine', .07], [1175, at + .08, .7, 'sine', .04]], win: [[523, 0, .4], [659, .15, .4], [784, .3, .6], [1047, .45, 1]], lose: [[330, 0, .4, 'triangle', .08, 220]] };
-  function showSnd() { $('snd').textContent = muted ? '♪ off' : '♪ on'; $('snd').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
+  function showSnd() { $('snd').innerHTML = icon('note') + (muted ? ' off' : ' on'); $('snd').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
   $('snd').onclick = () => { muted = !muted; store('riverbend.mute', muted ? '1' : '0'); showSnd(); };
   showSnd();
   const flowFrame = (g, k) => { const a = g.fr[g.side] || (g.fr[g.side] = []); return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k })); };
@@ -718,7 +721,7 @@ window.addEventListener('load', () => {
     }
     $('lvl').textContent = daily ? 'Daily river' : 'Level ' + level;
     $('undo').disabled = st.status !== 'play' || !st.hist.length;
-    $('help').textContent = st.turnsLeft <= 3 ? '▶ +5 moves' : '▶ Tip'; $('help').disabled = st.status !== 'play';
+    $('help').innerHTML = icon('play') + (st.turnsLeft <= 3 ? ' +5 moves' : ' Tip'); $('help').disabled = st.status !== 'play';
     $('hp').innerHTML = st.relax ? 'Relax' : hearts(st.hearts); $('hp').classList.toggle('low', st.hearts === 1 && !st.relax); // last heart beats
     $('turns').textContent = (st.relax ? 'No turn limit' : 'Turns: ' + st.turnsLeft);
     return fed;
@@ -735,7 +738,7 @@ window.addEventListener('load', () => {
     ['locks', () => st.lv.locks.length > 0, 'Locked tiles', 'Tiles with a padlock are already right and never turn. Use them as clues.'],
     ['springs', () => st.lv.springs.length > 1, 'Two springs', 'This board has two springs. Every flower needs water from one of them.'],
     ['relax', () => st.relax, 'Relax mode', 'No turn limit and no hearts to lose. Wins open the next level but give no stars.'],
-    ['help', () => level >= 5 || daily, 'Stuck?', 'Tap ▶ Tip to watch a short ad and see a tile to turn next. Low on turns? It gives +5 moves instead. Out of hearts? Watch one for an extra heart.'],
+    ['help', () => level >= 5 || daily, 'Stuck?', 'Tap ' + icon('play') + ' Tip to watch a short ad and see a tile to turn next. Low on turns? It gives +5 moves instead. Out of hearts? Watch one for an extra heart.'],
     ['daily', () => daily, 'Daily river', 'A new river every day, made from the date. Win it to get a ✓ on the map.']
   ];
   const seen = (() => { try { return JSON.parse(store('riverbend.tips')) || []; } catch (e) { return []; } })();
@@ -790,7 +793,7 @@ window.addEventListener('load', () => {
     });
   }
   function outOv() {
-    overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [['▶ +1 heart', () => showAd('+1 heart', () => { st = reward(st, 'life'); render(); }, outOv)], ['Try again', () => start(level, daily)], ['Map', showMap]]);
+    overlay('Out of hearts<div class="s">' + hearts(0) + '</div>', [[icon('play') + ' +1 heart', () => showAd('+1 heart', () => { st = reward(st, 'life'); render(); }, outOv)], ['Try again', () => start(level, daily)], ['Map', showMap]]);
   }
 
   function toast(msg) {
@@ -801,7 +804,7 @@ window.addEventListener('load', () => {
   function overlay(html, btns) {
     const o = $('ov'); o.innerHTML = '<div>' + html + '<span class="b"></span></div>';
     btns.forEach(([label, fn]) => {
-      const b = document.createElement('button'); b.textContent = label; b.onclick = fn;
+      const b = document.createElement('button'); b.innerHTML = label; b.onclick = fn; // labels are our own text, some with pixel icons
       o.querySelector('.b').appendChild(b);
     });
     o.classList.add('on');
