@@ -4,55 +4,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Flat 2D look with sandy tiles, a stone spring, sparkling blue water and pink blooming flowers, similar to pipe-connecting puzzles.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Cozy pond-garden look: meadow-green tiles, a teal stream in a stone channel, a mossy rock spring and lotus flowers on lily pads that bloom when watered, under a peach dusk sky.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#cfdcc8;--sand:#ecdfc0;--sand2:#d8c79f;--water:#4b9fd6;--ink:#3f5247;--card:#f6f1e2}
+/* VOICE calm, cozy, a pond garden at dusk
+   IDEA a little garden-pond board game you play by hand
+   PICTURE the board itself: meadow tiles, teal stream in a stone channel, lily pads and lotus
+   COLOUR peach dusk sky, meadow green, deep pond-green frame, teal water, lotus pink, gold accent
+   TYPE Fredoka (rounded) / LAYOUT one centred column, board under a small header */
+:root{--ink:#2f4a3e;--card:#fffaf2;--water:#22b3c6;--teal2:#138aa3;--pink:#ff7fa3;--gold:#ffc23d;--frame:#2e6b58}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
-#app{display:flex;flex-direction:column;align-items:center;padding:12px 4vw}
-h1{margin:8px 0 14px;font-weight:600;letter-spacing:.04em}
-button{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:0 2px 0 var(--sand2)}
-button:active{transform:translateY(1px)}
-button:disabled{opacity:.4;cursor:default}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;width:min(92vw,560px)}
-#grid button{display:flex;flex-direction:column;align-items:center;padding:8px 0;font-size:18px}
-#grid small{font-size:12px;color:#c79a2e;min-height:1em}
-#grid .cur{background:var(--water);color:#fff;box-shadow:0 2px 0 #3a7fae}
-#bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(92vw,calc(100vh - 90px),560px);margin-bottom:10px;font-size:18px}
-#bar .h{color:#d86a6a;letter-spacing:.1em}
-#board{width:min(92vw,calc(100vh - 90px),560px);height:auto;display:block;background:#b49b70;border-radius:18px;box-shadow:inset 0 3px 8px rgba(0,0,0,.25)}
+[hidden]{display:none!important}
+.hero{width:min(92vw,560px);height:auto;display:block;margin:0 0 18px;border-radius:22px;box-shadow:0 10px 24px rgba(46,107,88,.3)}
+html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Fredoka",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+body{min-height:100vh;background:linear-gradient(180deg,#ffe4c2 0%,#ffcab4 36%,#d3e8c6 76%,#a6d4bc 100%) fixed}
+#app{display:flex;flex-direction:column;align-items:center;padding:14px 4vw 28px}
+#map{display:flex;flex-direction:column;align-items:center}
+h1{margin:12px 0 2px;font-size:clamp(36px,9vw,52px);line-height:1.05;font-weight:600;color:var(--frame)}
+.sub{margin:0 0 20px;font-size:16px;opacity:.8;text-align:center}
+button{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:16px;padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 rgba(46,107,88,.28)}
+button:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(46,107,88,.28)}
+button:disabled{cursor:default;background:rgba(255,250,242,.4);color:rgba(47,74,62,.4);box-shadow:none}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:12px;width:min(92vw,560px)}
+#grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;padding:4px 0;font-size:20px;font-weight:600;border-radius:50%}
+#grid small{font-size:12px;color:#e8a20f;min-height:1em;letter-spacing:.05em}
+#grid .cur{background:linear-gradient(180deg,#46cbd9,var(--teal2));color:#fff;box-shadow:0 3px 0 #0e6e83,0 0 0 4px rgba(255,255,255,.7)}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 96px),560px);margin-bottom:12px;font-size:17px}
+#bar span{background:rgba(255,250,242,.85);padding:7px 14px;border-radius:999px;white-space:nowrap}
+#bar .h{color:#ff4f74;letter-spacing:.08em}
+#board{width:min(92vw,calc(100vh - 96px),560px);height:auto;display:block;background:var(--frame);border-radius:22px;box-shadow:0 12px 28px rgba(46,107,88,.4),inset 0 0 0 5px #3d8a6d}
 .t{cursor:pointer}
 .r{transition:transform .15s ease;transform-box:fill-box;transform-origin:center}
-.bg{fill:url(#tg)}.sh{fill:rgba(60,40,10,.18)}
-.peb{fill:#d3c193}
-.bank{stroke:#cdb98d;stroke-width:32;fill:none}.bh{fill:#cdb98d}
-.bed{stroke:#a98f62;stroke-width:18;fill:none;transition:stroke .3s}.dh{fill:#a98f62;transition:fill .3s}
+.bg{fill:url(#tg)}.sh{fill:rgba(10,45,30,.4)}.hl{fill:none;stroke:rgba(255,255,255,.4);stroke-width:2}
+.tuft{fill:none;stroke:#5aa04a;stroke-width:2.4;stroke-linecap:round}
+.edge{stroke:#a99f86;stroke-width:36;fill:none}.eh{fill:#a99f86}
+.bank{stroke:#e3dccb;stroke-width:30;fill:none}.bh{fill:#e3dccb}
+.bed{stroke:#8a7354;stroke-width:18;fill:none;transition:stroke .35s}.dh{fill:#8a7354;transition:fill .35s}
 .w .bed{stroke:var(--water)}.w .dh{fill:var(--water)}
-.flow{stroke:#e3f4ff;stroke-width:4;stroke-linecap:round;fill:none;stroke-dasharray:.1 22;opacity:0;transition:opacity .3s}
-.w .flow{opacity:.75;animation:flow 1.6s linear infinite}
+.flow{stroke:#eafcff;stroke-width:4;stroke-linecap:round;fill:none;stroke-dasharray:.1 22;opacity:0;transition:opacity .3s}
+.w .flow{opacity:.85;animation:flow 1.6s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-22}}
-.well{fill:#9ea79a;stroke:#7c877d;stroke-width:3}.pool{fill:var(--water)}
-.ripple{fill:none;stroke:#d4efff;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:ripple 2.6s ease-out infinite}
+.rock{fill:#8f9a91}.moss{fill:none;stroke:#6caa55;stroke-width:7;stroke-linecap:round;stroke-dasharray:28 18}
+.pool{fill:var(--water)}
+.ripple{fill:none;stroke:#eafcff;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:ripple 2.6s ease-out infinite}
 @keyframes ripple{from{transform:scale(.3);opacity:.9}to{transform:scale(1.5);opacity:0}}
-.leaf{fill:#7fae6a}
-.petals{transform:scale(.45);transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
-.w .petals{transform:scale(1)}
-.petals ellipse{fill:#c99aa6;transition:fill .4s}.w .petals ellipse{fill:#f28eab}
-.petals .c{fill:#e9c55a}
+.pad{fill:#4caf6a;stroke:#2f8a4f;stroke-width:2}
+.petals{transform:scale(.4);opacity:.85;transform-box:fill-box;transform-origin:center;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .4s}
+.w .petals{transform:scale(1);opacity:1}
+.p1{fill:url(#pg)}.p2{fill:#ffe1ea}.c{fill:var(--gold)}
 @media(prefers-reduced-motion:reduce){.w .flow,.ripple{animation:none}}
-#ov{position:fixed;inset:0;background:rgba(63,82,71,.35);display:none;align-items:center;justify-content:center}
+#ov{position:fixed;inset:0;background:rgba(30,70,55,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}
-#ov div{background:var(--card);border-radius:22px;padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:20px}
-#ov .s{font-size:34px;color:#e0a92c;letter-spacing:.1em}
-#ov .b{display:flex;gap:10px;justify-content:center}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);padding:10px 18px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.15);opacity:0;pointer-events:none;transition:opacity .4s}
+#ov>div{background:var(--card);border-radius:26px;padding:28px 32px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:24px;font-weight:600;box-shadow:0 16px 40px rgba(30,70,55,.35)}
+#ov .s{font-size:40px;color:var(--gold);letter-spacing:.12em;text-shadow:0 2px 0 #d99a12}
+#ov .b{display:flex;gap:10px;justify-content:center;font-size:18px;font-weight:400}
+#ov .b button:first-child{background:linear-gradient(180deg,#46cbd9,var(--teal2));color:#fff;box-shadow:0 3px 0 #0e6e83}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);padding:10px 18px;border-radius:999px;box-shadow:0 4px 14px rgba(30,70,55,.25);opacity:0;pointer-events:none;transition:opacity .4s;white-space:nowrap}
 #toast.on{opacity:1}
 pre{padding:12px}
 </style>
 </head>
 <body>
 <div id="app">
-<div id="map"><h1>Riverbend</h1><div id="grid"></div></div>
+<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero" viewBox="0 0 560 160" aria-hidden="true">
+<rect width="560" height="160" fill="#ffd9bf"/><circle cx="462" cy="46" r="24" fill="#ffe08a"/>
+<path d="M0 160V78Q150 34 290 70T560 58V160Z" fill="#a9de8f"/><path d="M0 160V104Q160 74 320 100T560 92V160Z" fill="#7fc266"/>
+<g class="w"><path d="M-10 136C110 96 200 150 300 118S470 82 570 108" fill="none" stroke="#e3dccb" stroke-width="34"/>
+<path class="bed" d="M-10 136C110 96 200 150 300 118S470 82 570 108" fill="none"/>
+<path class="flow" d="M-10 136C110 96 200 150 300 118S470 82 570 108"/></g>
+<path class="pad" d="M140 112L154.1 95.1A22 22 0 1 1 143.8 90.3Z" transform="translate(-10 22)"/>
+<g transform="translate(270 -20)"><path class="pad" d="M140 112L154.1 95.1A22 22 0 1 1 143.8 90.3Z"/>
+<g><ellipse cx="140" cy="99" rx="8" ry="14" fill="#ff86a8" transform="rotate(0 140 112)"/><ellipse cx="140" cy="99" rx="8" ry="14" fill="#ff86a8" transform="rotate(60 140 112)"/><ellipse cx="140" cy="99" rx="8" ry="14" fill="#ff86a8" transform="rotate(120 140 112)"/><ellipse cx="140" cy="99" rx="8" ry="14" fill="#ff86a8" transform="rotate(180 140 112)"/><ellipse cx="140" cy="99" rx="8" ry="14" fill="#ff86a8" transform="rotate(240 140 112)"/><ellipse cx="140" cy="99" rx="8" ry="14" fill="#ff86a8" transform="rotate(300 140 112)"/><ellipse cx="140" cy="104" rx="5.5" ry="9" fill="#ffe1ea" transform="rotate(36 140 112)"/><ellipse cx="140" cy="104" rx="5.5" ry="9" fill="#ffe1ea" transform="rotate(108 140 112)"/><ellipse cx="140" cy="104" rx="5.5" ry="9" fill="#ffe1ea" transform="rotate(180 140 112)"/><ellipse cx="140" cy="104" rx="5.5" ry="9" fill="#ffe1ea" transform="rotate(252 140 112)"/><ellipse cx="140" cy="104" rx="5.5" ry="9" fill="#ffe1ea" transform="rotate(324 140 112)"/><circle cx="140" cy="112" r="5.5" fill="#ffc23d"/></g></g>
+<path class="tuft" d="M40 96q1-7 3-9M45 96q0-8 1-12M50 96q-1-6 2-8M500 80q1-7 3-9M505 80q0-8 1-12M510 80q-1-6 2-8"/>
+</svg><div id="grid"></div></div>
 <div id="board-screen" hidden>
 <div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="maplink">Map</button></div>
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -247,33 +272,40 @@ window.addEventListener('load', () => {
     $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + size * 100 + ' ' + size * 100);
-    const gr = el('linearGradient', { id: 'tg', x1: 0, y1: 0, x2: 0, y2: 1 }, el('defs', {}, svg));
-    el('stop', { offset: 0, 'stop-color': '#f4e9cc' }, gr); el('stop', { offset: 1, 'stop-color': '#e2cfa3' }, gr);
+    const defs = el('defs', {}, svg);
+    [['tg', '#b2e396', '#79c062'], ['pg', '#ffe0e9', '#ff6f98']].forEach(([id, a, b]) => {
+      const gr = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      el('stop', { offset: 0, 'stop-color': a }, gr); el('stop', { offset: 1, 'stop-color': b }, gr);
+    });
     const ENDS = [[N, 50, 0], [E, 100, 50], [S, 50, 100], [W, 0, 50]];
     tiles = st.lv.tiles.map((m, i) => {
       const g = el('g', { class: 't', 'data-i': i, transform: 'translate(' + (i % size) * 100 + ',' + Math.floor(i / size) * 100 + ')' }, svg);
       // tile body stays outside the rotating group so its light and shadow never turn
       el('rect', { class: 'sh', x: 4, y: 7, width: 92, height: 92, rx: 16 }, g);
       el('rect', { class: 'bg', x: 4, y: 4, width: 92, height: 92, rx: 16 }, g);
+      el('rect', { class: 'hl', x: 5, y: 5, width: 90, height: 90, rx: 15 }, g);
       const r = el('g', { class: 'r' }, g);
       el('rect', { x: 0, y: 0, width: 100, height: 100, fill: 'transparent' }, r); // fixed bbox = stable rotation centre
-      [[20, 20], [80, 22], [78, 80], [22, 78]].forEach(([cx, cy], k) => { if ((i + k) % 3 === 0) el('circle', { class: 'peb', cx, cy, r: 3 + (i + k) % 2 }, r); });
+      [[18, 24], [82, 22], [80, 84], [20, 82]].forEach(([x, y], k) => {
+        if ((i + k) % 2 === 0) el('path', { class: 'tuft', d: 'M' + (x - 5) + ' ' + y + 'q1-7 3-9M' + x + ' ' + y + 'q0-8 1-12M' + (x + 5) + ' ' + y + 'q-1-6 2-8' }, r);
+      });
       const arms = ENDS.filter(([bit]) => m & bit);
-      [['bank', 'bh', 16], ['bed', 'dh', 9], ['flow', null, 0]].forEach(([cls, hub, hr]) => {
+      [['edge', 'eh', 18], ['bank', 'bh', 15], ['bed', 'dh', 9], ['flow', null, 0]].forEach(([cls, hub, hr]) => {
         arms.forEach(([, x2, y2]) => el('line', { class: cls, x1: 50, y1: 50, x2, y2 }, r));
         if (hub) el('circle', { class: hub, cx: 50, cy: 50, r: hr }, r);
       });
       if (i === st.lv.spring) {
-        el('circle', { class: 'well', cx: 50, cy: 50, r: 27 }, r);
+        el('circle', { class: 'rock', cx: 50, cy: 50, r: 30 }, r);
+        el('circle', { class: 'moss', cx: 50, cy: 50, r: 27 }, r);
         el('circle', { class: 'pool', cx: 50, cy: 50, r: 19 }, r);
         el('circle', { class: 'ripple', cx: 50, cy: 50, r: 12 }, r);
       }
       if (st.lv.flowers.includes(i)) {
-        el('ellipse', { class: 'leaf', cx: 36, cy: 60, rx: 13, ry: 7, transform: 'rotate(-30 36 60)' }, r);
-        el('ellipse', { class: 'leaf', cx: 64, cy: 60, rx: 13, ry: 7, transform: 'rotate(30 64 60)' }, r);
+        el('path', { class: 'pad', d: 'M50 50L64.1 33.1A22 22 0 1 1 53.8 28.3Z' }, r); // lily pad with its notch
         const p = el('g', { class: 'petals' }, r);
-        for (let k = 0; k < 5; k++) el('ellipse', { cx: 50, cy: 36, rx: 9, ry: 14, transform: 'rotate(' + k * 72 + ' 50 50)' }, p);
-        el('circle', { class: 'c', cx: 50, cy: 50, r: 7 }, p);
+        for (let k = 0; k < 6; k++) el('ellipse', { class: 'p1', cx: 50, cy: 37, rx: 8, ry: 14, transform: 'rotate(' + k * 60 + ' 50 50)' }, p);
+        for (let k = 0; k < 5; k++) el('ellipse', { class: 'p2', cx: 50, cy: 42, rx: 5.5, ry: 9, transform: 'rotate(' + (k * 72 + 36) + ' 50 50)' }, p);
+        el('circle', { class: 'c', cx: 50, cy: 50, r: 5.5 }, p);
       }
       return g;
     });
