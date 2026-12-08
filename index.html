@@ -680,15 +680,18 @@ window.addEventListener('load', () => {
   }
 
   // two pixel butterflies drifting over the board; they ignore taps
+  // butterfly sprites: k outline, a wing, b lower wing, w wing spot, x body; open and half-open frames swap to flap
+  const FLY = {
+    o: ['....k.k....', '.kkk.x.kkk.', 'kaaakxkaaak', 'kawaaxaawak', '.kaaaxaaak.', '.kbbkxkbbk.', 'kbwbkxkbwbk', '.kk.....kk.'],
+    c: ['....k.k....', '..kk.x.kk..', '.kaakxkaak.', '.kawaxawak.', '..kaaxaak..', '..kbkxkbk..', '..kk.x.kk..', '...........'] // half-open, so it still reads as a butterfly
+  };
   function addFlies(svg, s) {
-    [['#ffd65a', '#e8a400', 15, 0], ['#c9b3ff', '#8f78e0', 19, .45]].forEach(([a, b, dur, off]) => {
+    [[{ a: '#ffd65a', b: '#f0a020', w: '#fff6c8', k: '#6a4208' }, 15, 0], [{ a: '#c9b3ff', b: '#8f78e0', w: '#ffffff', k: '#3a2a6a' }, 19, .45]].forEach(([col, dur, off]) => {
       const f = el('g', { class: 'fly' }, svg), p = v => (v * s).toFixed(1);
       el('animateMotion', { dur: dur + 's', begin: -dur * off + 's', repeatCount: 'indefinite',
         path: 'M' + p(.15) + ' ' + p(.3) + 'C' + p(.5) + ' ' + p(.02) + ' ' + p(.98) + ' ' + p(.35) + ' ' + p(.75) + ' ' + p(.65) + 'S' + p(.1) + ' ' + p(.95) + ' ' + p(.15) + ' ' + p(.3) }, f);
-      const sp = el('g', { transform: 'scale(' + Math.max(1, s / 100).toFixed(2) + ')' }, f), o = el('g', { class: 'o' }, sp), c = el('g', { class: 'c' }, sp);
-      [[-3, -2, a], [1, -2, a], [-3, 0, b], [1, 0, b]].forEach(([x, y, col]) => el('rect', { x, y, width: 2, height: 2, fill: col }, o));
-      [[-1.6, -2, a], [.6, -2, a]].forEach(([x, y, col]) => el('rect', { x, y, width: 1, height: 3, fill: col }, c));
-      el('rect', { x: -.5, y: -2, width: 1, height: 4, fill: '#3b2a20' }, sp);
+      const sp = el('g', { transform: 'scale(' + (Math.max(1, s / 100) * .8).toFixed(2) + ') translate(-5.5 -4)' }, f); // 11x8 sprite, about the size of the old one
+      ['o', 'c'].forEach(fr => { const g = el('g', { class: fr }, sp); FLY[fr].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') el('rect', { x, y, width: 1, height: 1, fill: ch === 'x' ? '#3b2a20' : col[ch] }, g); })); });
     });
   }
 
