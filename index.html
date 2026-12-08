@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom,, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom,, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -41,7 +41,7 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 #bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(92vw,calc(100vh - 100px),560px);margin-bottom:20px;font-size:18px}
 #bar span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap}
 #bar .h{color:#e04a5a;letter-spacing:.1em}
-.t{cursor:pointer}
+.t{cursor:pointer}.t.block{cursor:default}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
 image{image-rendering:pixelated}
 .hero .fdry{opacity:0}
@@ -117,25 +117,27 @@ function isWon(lv, tiles) {
 function makeLevel(level) {
   const { size, slack } = levelParams(level), r = rng(level), n = size * size;
   const spring = Math.floor(r() * n), solved = new Array(n).fill(0), seen = new Set([spring]);
-  // randomized DFS spanning tree: every cell ends up connected to the spring
-  const stack = [spring];
-  while (stack.length) {
-    const i = stack[stack.length - 1], x = i % size, y = (i / size) | 0;
-    const opts = DIRS.filter(([, dx, dy]) => {
-      const nx = x + dx, ny = y + dy;
-      return nx >= 0 && ny >= 0 && nx < size && ny < size && !seen.has(ny * size + nx);
-    });
-    if (!opts.length) { stack.pop(); continue; }
-    const [bit, dx, dy, opp] = opts[Math.floor(r() * opts.length)], j = (y + dy) * size + x + dx;
-    solved[i] |= bit; solved[j] |= opp; seen.add(j); stack.push(j);
+  // grow a river tree from the spring over part of the board: usually 55-85% of squares, now and then all of them
+  const goal = r() < .15 ? n : Math.max(3, Math.round(n * (.55 + r() * .3)));
+  const edges = [], grow = i => { const x = i % size, y = (i / size) | 0; for (const d of DIRS) { const nx = x + d[1], ny = y + d[2]; if (nx >= 0 && ny >= 0 && nx < size && ny < size) edges.push([i, ...d]); } };
+  grow(spring);
+  while (seen.size < goal && edges.length) {
+    const pick = r() < .6 ? edges.length - 1 - Math.floor(r() * Math.min(4, edges.length)) : Math.floor(r() * edges.length); // mostly extend the newest bend: long rivers, some branches
+    const [i, bit, dx, dy, opp] = edges.splice(pick, 1)[0], j = i + dy * size + dx;
+    if (seen.has(j)) continue;
+    solved[i] |= bit; solved[j] |= opp; seen.add(j); grow(j);
   }
-  const flowers = [];
-  solved.forEach((m, i) => { if (i !== spring && (m & (m - 1)) === 0) flowers.push(i); }); // degree 1
-  const lv = { size, tiles: null, solved, spring, flowers, minTurns: 0, turnLimit: 0 };
+  const flowers = [], blocks = [];
+  solved.forEach((m, i) => { if (seen.has(i) && i !== spring && (m & (m - 1)) === 0) flowers.push(i); }); // degree 1
+  for (let i = 0; i < n; i++) if (!seen.has(i)) { // off the river: an obstacle, or a stray piece that leads nowhere
+    if (r() < .5) blocks.push(i);
+    else { let m = 0; while (!m || m === 15) m = Math.floor(r() * 16); solved[i] = m; }
+  }
+  const lv = { size, tiles: null, solved, spring, flowers, blocks, minTurns: 0, turnLimit: 0 };
   let tiles, minTurns;
   do {
     tiles = solved.map(m => { for (let k = Math.floor(r() * 4); k--;) m = rot(m); return m; });
-    minTurns = tiles.reduce((s, m, i) => s + turnsNeeded(m, solved[i]), 0);
+    minTurns = tiles.reduce((s, m, i) => s + (seen.has(i) ? turnsNeeded(m, solved[i]) : 0), 0); // stray pieces need no turns
   } while (minTurns === 0 || isWon(lv, tiles));
   return Object.assign(lv, { tiles, minTurns, turnLimit: minTurns + slack });
 }
@@ -146,7 +148,7 @@ function newAttempt(level) {
 }
 
 function tap(s, i) {
-  if (s.status !== 'play') return s;
+  if (s.status !== 'play' || s.lv.blocks.includes(i)) return s; // obstacles don't turn and cost nothing
   const tiles = s.tiles.slice(); tiles[i] = rot(tiles[i]);
   const n = Object.assign({}, s, { tiles, turnsLeft: s.turnsLeft - 1 });
   if (isWon(s.lv, tiles)) n.status = 'won';
@@ -188,6 +190,17 @@ function runTests() {
       assert(lv.minTurns > 0 && !isWon(lv, lv.tiles), 'scramble not already won ' + L);
       assert(lv.turnLimit === lv.minTurns + p.slack && p.slack >= 4, 'limit ' + L);
     }
+    // obstacles and partial rivers
+    let partial = 0;
+    for (let L = 1; L <= 60; L++) {
+      const lv = makeLevel(L), river = watered(lv.size, lv.solved, lv.spring);
+      assert(lv.blocks.every(b => lv.tiles[b] === 0 && b !== lv.spring && !lv.flowers.includes(b) && !river.has(b)), 'obstacles are empty and off the river ' + L);
+      if (river.size < lv.size * lv.size) partial++;
+    }
+    assert(partial >= 40, 'most levels leave squares out of the river: ' + partial + '/60');
+    const lb = [...Array(60)].map((_, k) => makeLevel(k + 1)).find(l => l.blocks.length);
+    const sb = { lv: lb, tiles: lb.tiles.slice(), turnsLeft: lb.turnLimit, hearts: 3, status: 'play' };
+    assert(tap(sb, lb.blocks[0]) === sb, 'tapping an obstacle does nothing');
     // Task 2: state + progress
     const KEY = 'riverbend.v1', prev = localStorage.getItem(KEY);
     try {
@@ -380,6 +393,29 @@ window.addEventListener('load', () => {
         }
       }
     }
+    if (kind === 'block') { // obstacles: boulder, tree stump, bush or fallen log, each casting a soft shadow on the grass
+      const o = hash(i, 4, 23) % 4, shade = (x, y) => { if (isGrass(get(x, y))) set(x, y, '#5a9a43'); };
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        const dx = x - cx, dy = y - cy, h = hash(x, y, i);
+        if (o === 0) { // boulder with moss
+          const e = (dx / 8) ** 2 + ((dy - 1) / 6.5) ** 2;
+          if (e < 1) set(x, y, dy < -2 && h % 5 === 0 ? '#6fae4f' : dy < -3 && dx < 1 && e < .55 ? '#e2ddd4' : dx + dy > 5 || e > .8 && dy > 0 ? '#7d776e' : h % 7 === 0 ? '#a49d91' : '#b9b2a6');
+          else if (((dx - 1.5) / 8.5) ** 2 + ((dy - 3) / 6) ** 2 < 1) shade(x, y);
+        } else if (o === 1) { // tree stump: rings on top, bark below
+          const r = Math.hypot(dx, dy + 1);
+          if (r < 6.2) set(x, y, r > 5.2 ? '#6b4428' : Math.abs(r - 3.6) < .5 || Math.abs(r - 1.6) < .5 ? '#b0763f' : '#e0b070');
+          else if (Math.abs(dx) < 6.6 && dy > -1 && dy < 6) set(x, y, h % 4 === 0 ? '#5a3820' : '#7a5232');
+          else if (Math.hypot(dx - 1.5, dy - 5) < 7.5) shade(x, y);
+        } else if (o === 2) { // round bush with berries
+          const r = Math.hypot(dx, dy);
+          if (r < 7.6) set(x, y, h % 13 === 0 && r < 6.5 ? '#e2445c' : dx + dy < -3 ? '#7fcf5e' : dx + dy > 4 ? '#3e7f34' : h % 3 === 0 ? '#4f9a3f' : '#5aae48');
+          else if (Math.hypot(dx - 1.5, dy - 2) < 8.2) shade(x, y);
+        } else { // fallen log, cut end on the right
+          if (x >= 3 && x <= 20 && y >= 8 && y <= 15) set(x, y, x >= 18 ? (Math.hypot(x - 19, y - 11.5) < 1.2 ? '#b0763f' : '#e0b070') : y === 8 ? '#9a6a40' : y >= 14 ? '#5a3820' : h % 5 === 0 ? '#6b4428' : '#7a5232');
+          else if (x >= 4 && x <= 21 && y >= 16 && y <= 17) shade(x, y);
+        }
+      }
+    }
     const Z = 8, cv = document.createElement('canvas'); cv.width = cv.height = T * Z; // painted 8x so browsers that smooth images still show crisp pixels
     const ctx = cv.getContext('2d');
     C.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect((k % T) * Z, ((k / T) | 0) * Z, Z, Z); });
@@ -387,7 +423,7 @@ window.addEventListener('load', () => {
   }
 
   function paintTile(svg, m, i, kind, tx, ty) {
-    const g = el('g', { class: 't', 'data-i': i, transform: 'translate(' + tx + ',' + ty + ')' }, svg);
+    const g = el('g', { class: kind === 'block' ? 't block' : 't', 'data-i': i, transform: 'translate(' + tx + ',' + ty + ')' }, svg);
     const r = el('g', { class: 'r' }, g);
     el('rect', { width: T, height: T, fill: 'transparent' }, r); // fixed bbox = stable rotation centre
     Object.assign(g, { m, i, kind, fr: {}, side: kind === 'spring' ? 4 : 0, wet: el('image', { class: 'fw', width: T, height: T }, r) });
@@ -449,7 +485,7 @@ window.addEventListener('load', () => {
     $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
-    tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, i === st.lv.spring ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : '', 1 + (i % size) * 25, 1 + Math.floor(i / size) * 25));
+    tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, i === st.lv.spring ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : st.lv.blocks.includes(i) ? 'block' : '', 1 + (i % size) * 25, 1 + Math.floor(i / size) * 25));
     addFlies(svg, size * 25 + 1);
     fills = tiles.map(() => ({ fed: false, hs: Infinity, ts: Infinity, side: 0 })); // hs/ts: when water starts entering / stops entering
     render();
