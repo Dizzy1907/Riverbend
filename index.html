@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom,, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, three hearts per level and star ratings. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -133,7 +133,7 @@ function makeLevel(level) {
     if (r() < .5) blocks.push(i);
     else { let m = 0; while (!m || m === 15) m = Math.floor(r() * 16); solved[i] = m; }
   }
-  const lv = { size, tiles: null, solved, spring, flowers, blocks, minTurns: 0, turnLimit: 0 };
+  const lv = { size, tiles: null, solved, spring, flowers, blocks, river: [...seen], minTurns: 0, turnLimit: 0 };
   let tiles, minTurns;
   do {
     tiles = solved.map(m => { for (let k = Math.floor(r() * 4); k--;) m = rot(m); return m; });
@@ -196,6 +196,8 @@ function runTests() {
       const lv = makeLevel(L), river = watered(lv.size, lv.solved, lv.spring);
       assert(lv.blocks.every(b => lv.tiles[b] === 0 && b !== lv.spring && !lv.flowers.includes(b) && !river.has(b)), 'obstacles are empty and off the river ' + L);
       if (river.size < lv.size * lv.size) partial++;
+      const board = lv.tiles.map((m, i) => lv.river.includes(i) ? lv.solved[i] : m); // strays and obstacles left as dealt
+      assert(isWon(lv, board) && lv.flowers.every(f => lv.river.includes(f)), 'river tiles alone win ' + L);
     }
     assert(partial >= 40, 'most levels leave squares out of the river: ' + partial + '/60');
     const lb = [...Array(60)].map((_, k) => makeLevel(k + 1)).find(l => l.blocks.length);
