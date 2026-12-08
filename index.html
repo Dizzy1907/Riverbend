@@ -245,6 +245,7 @@ function saveProgress(p) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(p)); } catch (e) { /* storage blocked: play on without saving */ }
 }
 function recordWin(p, level, hearts) {
+  if (hearts < 1) return p; // no star, no new level: relax wins count for nothing here
   return { unlocked: Math.max(p.unlocked, level + 1), stars: Object.assign({}, p.stars, { [level]: Math.max(p.stars[level] || 0, hearts) }) };
 }
 </script>
@@ -337,6 +338,8 @@ function runTests() {
       let p = recordWin({ unlocked: 1, stars: {} }, 1, 3);
       p = recordWin(p, 1, 1);
       assert(p.stars[1] === 3 && p.unlocked === 2, 'best stars kept');
+      const p0 = recordWin({ unlocked: 4, stars: { 4: 0 } }, 4, 0);
+      assert(p0.unlocked === 4 && !p0.stars[4], 'a win with no star (relax) opens no new level');
       saveProgress(p); assert(loadProgress().stars[1] === 3, 'save/load roundtrip');
       localStorage.setItem(KEY, '{bad'); assert(loadProgress().unlocked === 1, 'junk json');
     } finally {
@@ -748,7 +751,7 @@ window.addEventListener('load', () => {
     ['bigger', () => st.lv.size > 3 && !daily, 'Bigger board', 'The board has grown. From here on it grows slowly, and you get a little fewer spare turns.'],
     ['locks', () => st.lv.locks.length > 0, 'Locked tiles', 'Tiles with a padlock are already right and never turn. Use them as clues.'],
     ['springs', () => st.lv.springs.length > 1, 'Two springs', 'This board has two springs. Every flower needs water from one of them.'],
-    ['relax', () => st.relax, 'Relax mode', 'No turn limit and no hearts to lose. Wins open the next level but give no stars.'],
+    ['relax', () => st.relax, 'Relax mode', 'No turn limit and no hearts to lose. Wins give no stars, so they do not open new levels. Earn a star in normal mode for that.'],
     ['help', () => level >= 5 || daily, 'Stuck?', 'Tap ' + icon('play') + ' Tip to watch a short ad and see a tile to turn next. Low on turns? It gives +5 moves instead. Out of hearts? Watch one for an extra heart.'],
     ['daily', () => daily, 'Daily river', 'A new river every day, made from the date. Win it to get a ✓ on the map.']
   ];
@@ -840,8 +843,9 @@ window.addEventListener('load', () => {
         const sk = nextStreak(streak(), daily); store('riverbend.daily', String(daily)); store('riverbend.streak', JSON.stringify(sk));
         overlay('Daily river done!' + won + '<div>' + icon('fire') + sk.n + (sk.n === 1 ? ' day' : ' days in a row') + '</div>', [['Map', showMap]]);
       } else {
-        progress = recordWin(loadProgress(), level, st.relax ? 0 : st.hearts); saveProgress(progress); // relax wins open the next level, no stars
-        overlay('Flowers are blooming!' + won, [['Next', () => start(level + 1)], ['Map', showMap]]);
+        progress = recordWin(loadProgress(), level, st.relax ? 0 : st.hearts); saveProgress(progress); // relax wins earn no star, so open nothing
+        const open = level + 1 <= progress.unlocked; // the next level opens only after a star here
+        overlay('Flowers are blooming!' + won + (open ? '' : '<p class="tip">Win it in normal mode to earn a star and open the next level.</p>'), open ? [['Next', () => start(level + 1)], ['Map', showMap]] : [['Map', showMap]]);
       }
     } else if (st.status === 'out') {
       sound(SND.lose); buzz(80); outOv();
