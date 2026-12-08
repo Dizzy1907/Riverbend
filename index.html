@@ -625,9 +625,30 @@ window.addEventListener('load', () => {
     overlay('<p class="tip"><b>' + t[2] + '</b>' + t[3] + '</p>', [['Got it', () => { $('ov').classList.remove('on'); tips(); }]]);
   }
 
-  // shortcut: stand-in ad (5 s countdown); swap the inside for a real rewarded-ad call (e.g. AdMob or Google's H5 Ad Placement API) once the game ships as an app or on its own site
+  // ads: real AdMob rewarded ads inside the Android app, a 5 s stand-in ad on the web page
+  const REWARD_AD = 'ca-app-pub-3940256099942544/5224354917'; // Google's public TEST rewarded unit: put your own AdMob unit ID here before release
+  const AdMob = window.Capacitor && Capacitor.isNativePlatform() && Capacitor.registerPlugin('AdMob');
+  let adInit = null, adDone = null, earned = false;
+  async function nativeAd(onReward, onCancel) {
+    try {
+      adInit = adInit || (async () => { // once: start the SDK, ask for consent where the law needs it, listen for reward and close
+        await AdMob.initialize();
+        const c = await AdMob.requestConsentInfo();
+        if (c.isConsentFormAvailable && c.status === 'REQUIRED') await AdMob.showConsentForm();
+        await AdMob.addListener('onRewardedVideoAdReward', () => { earned = true; });
+        await AdMob.addListener('onRewardedVideoAdDismissed', () => adDone && adDone());
+      })();
+      await adInit;
+      earned = false;
+      await AdMob.prepareRewardVideoAd({ adId: REWARD_AD });
+      await new Promise(done => { adDone = done; AdMob.showRewardVideoAd().catch(done); }); // wait until the ad is closed
+      adDone = null;
+      earned ? onReward() : onCancel();
+    } catch (e) { adInit = null; adDone = null; onCancel(); toast('No ad right now. Try again soon.'); }
+  }
   const closeOv = () => $('ov').classList.remove('on');
   function showAd(what, onReward, onCancel = closeOv) {
+    if (AdMob) { closeOv(); nativeAd(onReward, onCancel); return; }
     let n = 5, tm;
     overlay('<p class="tip"><b>Ad</b>Watch to get ' + what + '.</p><div class="ad">5</div>', [['Wait…', null], ['No thanks', () => { clearInterval(tm); onCancel(); }]]);
     const claim = $('ov').querySelector('button'); claim.disabled = true;

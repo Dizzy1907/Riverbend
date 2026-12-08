@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Riverbend</string>
+    <string name="title_activity_main">Riverbend</string>
+    <string name="package_name">com.riverbend.game</string>
+    <string name="custom_url_scheme">com.riverbend.game</string>
+    <!-- Google's public TEST AdMob app ID: put your own from AdMob before release -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>
