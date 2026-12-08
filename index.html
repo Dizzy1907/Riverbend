@@ -59,10 +59,9 @@ image{image-rendering:pixelated}
 #ov .b button:first-child{background:var(--water);color:#fff}
 #toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 body.relax{background:linear-gradient(180deg,#d6d0f0 0 26%,#dcdcf2 26% 40%,#e4ebea 40% 54%,#ece4d8 54%) fixed}
-body.relax #grid small{display:none} /* relax mode keeps no score: no stars on the map */
+body.relax #grid small{visibility:hidden} /* relax mode keeps no score: stars hidden, their row kept so buttons line up the same */
 body.relax #grid .cur{background:#8f7fd6}
 body.relax #bar .h{color:#6a5ac0;letter-spacing:0}
-body.relax .sub::after{content:' Relax mode: no limits, no stars.'}
 #toast.on{opacity:1;transform:translate(-50%,-6px)}
 /* life: pixel-style motion, stepped so it moves like a sprite, never smooth-tweened */
 @keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}
@@ -91,6 +90,7 @@ pre{padding:12px}
 #ov .tip{margin:0;max-width:20em;font-size:19px;font-weight:400;line-height:1.4}
 #ov .tip b{display:block;margin-bottom:6px;font-size:24px;font-weight:600}
 .modes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:18px}
+#relax{min-width:10em} /* same width for on and off, so the row never shifts */
 .t.locked{cursor:default}
 .album{display:grid;grid-template-columns:repeat(5,48px);gap:8px;justify-content:center}
 .album img,.album span{width:48px;height:48px;image-rendering:pixelated}
@@ -645,6 +645,7 @@ window.addEventListener('load', () => {
     const alive = sk && (sk.day === today || sk.day === prevDay(today)) ? sk.n : 0; // a streak lives until a whole day is missed
     $('daily').innerHTML = (done ? 'Daily river ✓' : 'Daily river') + (alive ? ' · ' + icon('fire') + alive : '');
     document.body.classList.toggle('relax', relaxOn);
+    $('map').querySelector('.sub').textContent = relaxOn ? 'Relax mode: no turn limit, no stars, no hurry.' : 'Turn the tiles so the water reaches every flower.';
     $('relax').textContent = 'Relax mode: ' + (relaxOn ? 'on' : 'off'); $('relax').setAttribute('aria-pressed', relaxOn);
     $('album').textContent = 'Flower album ' + album().length + '/15'; $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     const g = $('grid'); g.textContent = '';
