@@ -75,6 +75,38 @@ function makeLevel(level) {
   } while (minTurns === 0 || isWon(lv, tiles));
   return Object.assign(lv, { tiles, minTurns, turnLimit: minTurns + slack });
 }
+
+function newAttempt(level) {
+  const lv = makeLevel(level);
+  return { lv, tiles: lv.tiles.slice(), turnsLeft: lv.turnLimit, hearts: 3, status: 'play' };
+}
+
+function tap(s, i) {
+  if (s.status !== 'play') return s;
+  const tiles = s.tiles.slice(); tiles[i] = rot(tiles[i]);
+  const n = Object.assign({}, s, { tiles, turnsLeft: s.turnsLeft - 1 });
+  if (isWon(s.lv, tiles)) n.status = 'won';
+  else if (n.turnsLeft === 0) {
+    n.hearts--; n.tiles = s.lv.tiles.slice(); n.turnsLeft = s.lv.turnLimit;
+    n.status = n.hearts === 0 ? 'out' : 'play';
+  }
+  return n;
+}
+
+const SAVE_KEY = 'riverbend.v1';
+function loadProgress() {
+  try {
+    const p = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (p && Number.isInteger(p.unlocked) && p.unlocked >= 1 && p.stars && typeof p.stars === 'object') return p;
+  } catch (e) { /* missing, blocked or bad JSON: start fresh */ }
+  return { unlocked: 1, stars: {} };
+}
+function saveProgress(p) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(p)); } catch (e) { /* storage blocked: play on without saving */ }
+}
+function recordWin(p, level, hearts) {
+  return { unlocked: Math.max(p.unlocked, level + 1), stars: Object.assign({}, p.stars, { [level]: Math.max(p.stars[level] || 0, hearts) }) };
+}
 </script>
 <script id="tests">
 function runTests() {
@@ -91,6 +123,31 @@ function runTests() {
       assert(isWon(lv, lv.solved), 'solved board wins ' + L);
       assert(lv.minTurns > 0 && !isWon(lv, lv.tiles), 'scramble not already won ' + L);
       assert(lv.turnLimit === lv.minTurns + p.slack && p.slack >= 2, 'limit ' + L);
+    }
+    // Task 2: state + progress
+    const KEY = 'riverbend.v1', prev = localStorage.getItem(KEY);
+    try {
+      const tapNoWin = s => { const i = s.tiles.findIndex((m, k) => m === s.lv.solved[k]); return tap(s, i < 0 ? 0 : i); };
+      let s = newAttempt(1);
+      const lim = s.lv.turnLimit;
+      assert(s.hearts === 3 && s.status === 'play' && s.turnsLeft === lim, 'new attempt');
+      s.status = 'won'; assert(tap(s, 0).turnsLeft === lim, 'no taps after end');
+      s = newAttempt(1); const orig = s.lv.tiles.slice();
+      for (let k = 0; k < lim; k++) { assert(s.status === 'play', 'play before limit'); s = tapNoWin(s); }
+      assert(s.hearts === 2 && s.turnsLeft === lim && s.status === 'play', 'heart lost, reset');
+      assert(s.tiles.join() === orig.join() && s.lv.tiles.join() === orig.join(), 'reset tiles, lv untouched');
+      s = newAttempt(1); s.hearts = 1; for (let k = 0; k < lim; k++) s = tapNoWin(s);
+      assert(s.hearts === 0 && s.status === 'out', 'out at 0 hearts');
+      s = newAttempt(1);
+      let q = s; for (let k = 0; k < q.tiles.length; k++) { while (q.tiles[k] !== q.lv.solved[k] && q.status === 'play') q = tap(q, k); }
+      assert(q.status === 'won', 'win detected');
+      let p = recordWin({ unlocked: 1, stars: {} }, 1, 3);
+      p = recordWin(p, 1, 1);
+      assert(p.stars[1] === 3 && p.unlocked === 2, 'best stars kept');
+      saveProgress(p); assert(loadProgress().stars[1] === 3, 'save/load roundtrip');
+      localStorage.setItem(KEY, '{bad'); assert(loadProgress().unlocked === 1, 'junk json');
+    } finally {
+      prev === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, prev);
     }
   } catch (e) {
     assert(false, 'threw: ' + e.message);
