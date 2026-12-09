@@ -104,7 +104,7 @@ body.still .t.hint{animation:none;opacity:.55}
 .modes{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px}
 #settings{position:absolute;right:0;top:54px;display:flex;flex-direction:column;gap:10px;background:var(--card);border:3px solid var(--ink);padding:12px;box-shadow:4px 4px 0 var(--ink)}#settings button{text-align:left;white-space:nowrap}
 .t.locked{cursor:default}
-.pond{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:manipulation;background:#3f8fae}
+.pond{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:manipulation;background:#5fae5c}
 .pond canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .pond .fl,.pond .an{position:absolute;left:0;top:0;line-height:0;pointer-events:none} /* placed each frame by the pond loop */
 .pond .fl{width:56px;height:56px;overflow:hidden}.pond .fl img{width:98px;height:98px;margin:-21px;image-rendering:pixelated;animation:bob 3s steps(2) infinite;animation-delay:calc(var(--k) * -.4s)}
@@ -112,7 +112,7 @@ body.still .t.hint{animation:none;opacity:.55}
 .an.koi{opacity:.85}
 #pond-screen{position:fixed;inset:0}
 #pondempty{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);margin:0;background:var(--card);border:3px solid var(--ink);padding:10px 16px;width:max-content;max-width:90vw;text-align:center;box-shadow:0 4px 0 var(--ink)}
-.pbar{position:fixed;top:14px;left:14px;display:flex;gap:10px;align-items:center}#wallet{display:flex;gap:8px;align-items:center;background:var(--card);border:3px solid var(--ink);padding:4px 12px;min-height:40px;box-shadow:0 4px 0 var(--ink);font-size:20px}
+.pbar{position:fixed;top:14px;left:14px;display:flex;gap:10px;align-items:center}@media(max-width:600px){.pbar{top:auto;bottom:14px;left:50%;transform:translateX(-50%)}#pondempty{bottom:74px}} /* phones: the top is taken by lives and settings */#wallet{white-space:nowrap;display:flex;gap:8px;align-items:center;background:var(--card);border:3px solid var(--ink);padding:4px 12px;min-height:40px;box-shadow:0 4px 0 var(--ink);font-size:20px}
 .shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shop button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:15px}.shop svg{height:24px;width:auto}
 .wave{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:6px;background:#62afcb;box-shadow:6px 6px 0 #33768f;animation:sway var(--t) steps(12) var(--dl) infinite alternate}@keyframes sway{to{transform:translateX(48px)}}
 body:not(.menu) .wave{display:none} /* board ponds change with the season; these are the menu's spring water */
@@ -1203,78 +1203,110 @@ window.addEventListener('load', () => {
       x2.putImageData(d, 0, 0); done(c.toDataURL());
     }; img.src = paintFrame(N, i, 'flower', { side: 0, k: 0 });
   }));
-  let pondRun = 0, pondFl = []; // pondRun: id of the running pond loop, so a rebuilt page stops the old one
-  function openPond() { // the pond page: the whole screen is a pond with a stream running through it, round and round forever
-    const have = album(), mine = owned(), p = $('bigpond'), W = innerWidth, H = innerHeight, PX = 6, run = ++pondRun;
+  const PONDPX = 6; // one pond pixel is this many screen pixels
+  let pondRun = 0, pondFl = [], pondAt = () => 0; // pondRun: id of the running pond loop; pondAt(x, y): what is at a screen point: 0 land, 2 calm water, 3 stream
+  function openPond() { // the pond page: a pond in a meadow, a river flowing in on the left and out on the right, round and round forever
+    const have = album(), mine = owned(), p = $('bigpond'), W = innerWidth, H = innerHeight, PX = PONDPX, run = ++pondRun;
     $('wallet').innerHTML = icon('coin') + say('tokensN', tokens()); $('storebtn').textContent = say('store');
     $('pondempty').textContent = say('pondEmpty'); $('pondempty').hidden = !!have.length;
     p.setAttribute('role', 'img'); p.setAttribute('aria-label', say('myPond') + ': ' + have.length + '/15 ' + say('flower') + (mine.length ? ', ' + mine.map(id => say('i_' + id)).join(', ') : ''));
     p.textContent = '';
-    const water = document.createElement('canvas'); water.width = Math.ceil(W / PX); water.height = Math.ceil(H / PX); p.appendChild(water);
-    const lane = H * .56, laneW = H * .15; // the stream: a band across the pond where the water runs fast
-    const flow = y => 10 + 40 * Math.exp(-(((y - lane) / laneW) ** 2)); // px a second, fastest mid-stream
+    const water = document.createElement('canvas'), w = water.width = Math.ceil(W / PX), ht = water.height = Math.ceil(H / PX); p.appendChild(water);
+    // the shape, in pond pixels: a round pond with a wobbly shore, and a river whose current runs through its middle
+    const cx = w * .52, cy = ht * .56, rx = w * .4, ry = ht * .32, rw = Math.max(3, ht * .045), yc = x => cy + Math.sin(x / w * Math.PI * 2) * rw * .5; // yc: the river's middle; the same at both ends, so it loops
+    const mask = new Uint8Array(w * ht);
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
+      const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry, th = Math.atan2(dy, dx), d = Math.abs(y + .5 - yc(x + .5));
+      const inP = Math.hypot(dx, dy) < 1 + .07 * Math.sin(3 * th + 1) + .05 * Math.sin(5 * th + 2) + .03 * Math.sin(9 * th);
+      mask[y * w + x] = (inP ? d < rw * 1.5 : d < rw) ? 3 : inP ? 2 : 0;
+    }
+    const m = (x, y) => x < 0 || y < 0 || x >= w || y >= ht ? -1 : mask[y * w + x];
+    pondAt = (sx, sy) => { const v = m(Math.floor(sx / PX), Math.floor(sy / PX)); return v >= 0 ? v : Math.abs(sy / PX - yc(sx / PX)) < rw ? 3 : 0; }; // off screen only the river goes on
+    const col = c => (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0, Wc = POND[0];
+    // the meadow and shore, painted once: grass with tufts and tiny flowers, sand and pebbles at the water, reeds with cattails
+    const G = ['#5fae5c', '#57a454', '#68b864'].map(col), GD = col('#4a9a4c'), SAND = col('#e0c890'), SAND2 = col('#c9aa70'), REED = col('#4f8a34'), CAT = col('#8a5a2a'), PEB = col('#a49d91'), DOTS = ['#ffd65a', '#ff9ab3', '#ffffff'].map(col);
+    const land = new Uint32Array(w * ht), near = new Uint8Array(w * ht);
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (mask[i]) continue;
+      let n = 9; for (let r = 1; r <= 3 && n > 3; r++) for (let a = -r; a <= r; a++) if (m(x + a, y - r) > 0 || m(x + a, y + r) > 0 || m(x - r, y + a) > 0 || m(x + r, y + a) > 0) { n = r; break; }
+      const hh = hash(x, y, 21); near[i] = n;
+      land[i] = n === 1 ? (hh % 7 === 0 ? PEB : hh % 4 ? SAND : SAND2) : n === 2 ? (hh % 3 ? SAND2 : GD) : n === 3 ? GD : hh % 67 === 0 ? DOTS[hh % 3] : hh % 13 === 0 ? GD : G[hh % 3];
+    }
+    for (let y = 3; y < ht; y++) for (let x = 0; x < w; x++) if (near[y * w + x] === 2 && hash(x, y, 22) % 7 === 0 && !mask[(y - 1) * w + x] && !mask[(y - 2) * w + x]) { land[y * w + x] = REED; land[(y - 1) * w + x] = REED; land[(y - 2) * w + x] = CAT; } // reeds
+    const edge = new Uint8Array(w * ht); // 1: the stream's edge, 2: the bank's shadow on the water
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const v = mask[y * w + x]; if (!v) continue; if (m(x, y - 1) === 0) edge[y * w + x] = 2; else if (v === 3 && (m(x, y - 1) === 2 || m(x, y + 1) === 2)) edge[y * w + x] = 1; }
     const add = (cls, html) => { const el = document.createElement('span'); el.className = cls; el.innerHTML = html; p.appendChild(el); return el; };
-    pondFl = have.map(k => { const hh = hash(k, 5, 3), el = add('fl', '<img alt="" data-i="' + BLOOM_TILE[k] + '">'); el.style.setProperty('--k', k);
-      return { el, x: ((k % 5) + .5) / 5 * W + hh % 61 - 30, y: H * (.28 + Math.floor(k / 5) * .25) + (hh >>> 4) % 41 - 20, vx: 0, vy: 0, ph: hh % 628 / 100 }; });
+    const wet = (x, y) => pondAt(x, y) >= 2, fits = (x, y) => wet(x, y) && wet(x - 18, y) && wet(x + 18, y) && wet(x, y - 16) && wet(x, y + 16); // a flower's pad all in water
+    pondFl = [];
+    have.forEach(k => { let x = cx * PX, y = (cy - ry * .55) * PX; // each kind starts on calm water, apart from the others
+      for (let a = 0; a < 80; a++) { const hh = hash(k, a, 9), tx = (cx + ((hh % 1000) / 500 - 1) * rx * .85) * PX, ty = (cy + (((hh >>> 10) % 1000) / 500 - 1) * ry * .85) * PX;
+        if (fits(tx, ty) && pondAt(tx, ty) === 2 && pondFl.every(f => Math.hypot(f.x - tx, f.y - ty) > 64)) { x = tx; y = ty; break; } }
+      const el = add('fl', '<img alt="" data-i="' + BLOOM_TILE[k] + '">'); el.style.setProperty('--k', k);
+      pondFl.push({ el, x, y, vx: 0, vy: 0, ph: hash(k, 5, 3) % 628 / 100 }); });
     p.querySelectorAll('img[data-i]').forEach(im => padOnly(+im.dataset.i).then(u => { im.src = u; }));
     const pets = {};
     ['koi', 'turtle', 'duck', 'frog', 'dragonfly', 'bridge'].filter(id => mine.includes(id)).forEach(id => { // drawn bottom to top: the koi under, the bridge over all
       const el = add('an ' + id, PETS[id][0].map((fr, k) => art(fr, PETS[id][1], id === 'bridge' ? 6 : 5, 'f' + k)).join(''));
-      pets[id] = { el, x: W * { koi: .2, turtle: .7, duck: .4, frog: .5, dragonfly: .3, bridge: .62 }[id], y: H * { koi: .4, turtle: .86, duck: .72, frog: .6, dragonfly: .3, bridge: .16 }[id], f: -1, dir: 1, on: 0, js: -1, next: 0 };
+      pets[id] = { el, x: cx * PX, y: (cy + ry * .9) * PX, a: hash(id.length, 3, 7) % 628 / 100, f: -1, dir: 1, on: 0, js: -1, next: 0 };
     });
     [...pondFl, ...Object.values(pets)].forEach(o => { o.w2 = o.el.offsetWidth / 2; o.h2 = o.el.offsetHeight / 2; });
     const put = (o, flip, dy = 0) => { o.el.style.transform = 'translate(' + Math.round(o.x - o.w2) + 'px,' + Math.round(o.y - o.h2 + dy) + 'px)' + (flip ? ' scaleX(-1)' : ''); };
     const show = (o, k) => { if (o.f !== k) { o.f = k; o.el.dataset.f = k; } };
-    // the water, in pond pixels: bands and streaks that run with the current, a fast lane with foam, every row at its own speed
-    const wx = water.getContext('2d'), img = wx.createImageData(water.width, water.height), px = new Uint32Array(img.data.buffer), Wc = POND[0];
-    const col = c => (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0;
+    // the water, each frame: calm water drifts slowly, the stream runs fast, both with streaks that travel with them
+    const wx = water.getContext('2d'), img = wx.createImageData(w, ht), px = new Uint32Array(img.data.buffer);
     const A = col(Wc.a), B = col(Wc.b), RIP = col(Wc.rip), DARK = col(Wc.dark), LA = col('#4fa3c4'), LB = col('#4a9dbd'), FOAM = col('#e0f4ff'), LRIP = col('#7cc4dc');
+    const FAST = 50, CALM = 6; // screen px a second
     const paintWater = t => {
-      const w = water.width, ht = water.height, ly = lane / PX, lw = laneW / PX;
-      for (let y = 0; y < ht; y++) {
-        const sh = Math.floor(t * flow(y * PX) / PX), sh1 = Math.floor(t * flow((y - 1) * PX) / PX), dl = Math.abs(y - ly), inLane = dl < lw, every = inLane ? 19 : 41; // sh: how far this row has run, in pond pixels
-        for (let x = 0; x < w; x++) {
-          const xs = x - sh, xa = x - sh1, band = ((y + Math.round(Math.sin(xs * .13) * 1.5)) >> 2) & 1;
-          let c = inLane ? (band ? LB : LA) : band ? B : A;
-          if (inLane && dl > lw - 1) { if ((x + y) & 1) c = DARK; } // the stream's edge, dithered
-          else if ((xs & 3) < 3 && hash(xs >> 2, y, 11) % every === 0) c = inLane ? (hash(xs >> 2, y, 12) % 4 ? LRIP : FOAM) : RIP; // streaks: more of them in the stream, a few white with foam
-          else if ((xa & 3) < 3 && hash(xa >> 2, y - 1, 11) % every === 0) c = DARK; // each streak's trough, one row below it
-          px[y * w + x] = c;
-        }
+      const sf = Math.floor(t * FAST / PX), sc = Math.floor(t * CALM / PX);
+      for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x, v = mask[i];
+        if (!v) { px[i] = land[i]; continue; }
+        const lane = v === 3, xs = x - (lane ? sf : sc), every = lane ? 19 : 41, band = ((y + Math.round(Math.sin(xs * .13) * 1.5)) >> 2) & 1;
+        let c = lane ? (band ? LB : LA) : band ? B : A;
+        if (edge[i] === 2) c = DARK; // the bank's shadow
+        else if (edge[i] === 1) { if ((x + y) & 1) c = DARK; } // the stream's edge, dithered
+        else if ((xs & 3) < 3 && hash(xs >> 2, y, 11) % every === 0) c = lane ? (hash(xs >> 2, y, 12) % 4 ? LRIP : FOAM) : RIP; // streaks, a few white with foam in the stream
+        else if (m(x, y - 1) === v && (xs & 3) < 3 && hash(xs >> 2, y - 1, 11) % every === 0) c = DARK; // each streak's trough, one row below it
+        px[i] = c;
       }
       wx.putImageData(img, 0, 0);
     };
-    const near = (o, n) => pondFl.map((f, k) => [Math.hypot(f.x - o.x, f.y - o.y), k]).filter(([, k]) => k !== n).sort((a, b) => a[0] - b[0]).slice(0, 3); // the frog's next pads: the closest few
+    const near3 = (o, n) => pondFl.map((f, k) => [Math.hypot(f.x - o.x, f.y - o.y), k]).filter(([, k]) => k !== n).sort((a, b) => a[0] - b[0]).slice(0, 3); // the frog's next pads: the closest few
+    const ring = (o, k, sp, flipWhen) => { o.a += sp; o.x = (cx + Math.cos(o.a) * rx * k) * PX; o.y = (cy + Math.sin(o.a) * ry * k) * PX; return flipWhen(Math.sin(o.a)); }; // a swim round the pond
     let last = performance.now(), wt = -1e9;
     (function frame(now) {
       if (run !== pondRun || $('pond-screen').hidden) return; // page rebuilt or left
       const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
       if (now - wt > 90) { wt = now; paintWater(t); } // the water moves in steps, like the tiles' water
-      pondFl.forEach(f => {
+      pondFl.forEach(f => { // in the stream: carried along it; on calm water: a slow swirl round the pond; never onto the shore
         const damp = Math.exp(-dt * 1.6); f.vx *= damp; f.vy *= damp;
-        f.x += (flow(f.y) + f.vx) * dt; f.y = Math.min(H - 40, Math.max(70, f.y + (Math.sin(t * .5 + f.ph) * 5 + f.vy) * dt));
-        if (f.x > W + 40) f.x -= W + 80; else if (f.x < -40) f.x += W + 80; // out one side, back in the other
+        let bx, by;
+        if (pondAt(f.x, f.y) === 3) { bx = FAST; by = (yc(f.x / PX) * PX - f.y) * .6; }
+        else { const ex = -(f.y - cy * PX), ey = f.x - cx * PX, e = Math.hypot(ex, ey) || 1; bx = ex / e * 9; by = ey / e * 9 + Math.sin(t * .5 + f.ph) * 4; }
+        const nx = f.x + (bx + f.vx) * dt, ny = f.y + (by + f.vy) * dt;
+        if (fits(nx, ny)) { f.x = nx; f.y = ny; } else if (fits(nx, f.y)) { f.x = nx; f.vy *= -.4; } else if (fits(f.x, ny)) { f.y = ny; f.vx *= -.4; } else { f.vx *= -.4; f.vy *= -.4; }
+        if (f.x > W + 40) f.x -= W + 80; else if (f.x < -40) f.x += W + 80; // out with the river on the right, back in on the left
         put(f);
       });
-      const q = pets, wrap = o => { if (o.x > W + 50) o.x = -50; else if (o.x < -50) o.x = W + 50; };
-      if (q.koi) { const o = q.koi; o.x += (46 + flow(o.y) * .6) * dt; wrap(o); show(o, [0, 1, 0, 2][Math.floor(t * 8) % 4]); put(o, false, Math.round(Math.sin(t * 1.4) * 5) * 5); }
-      if (q.turtle) { const o = q.turtle; o.x -= (12 - flow(o.y) * .1) * dt; wrap(o); show(o, Math.floor(t * 2.5) % 2); put(o, true); } // swims upstream, slowly
-      if (q.duck) { const o = q.duck; o.x += (22 + flow(o.y) * .4) * dt; wrap(o); show(o, Math.floor(t * 3) % 2); put(o, false, o.f * 5); }
-      if (q.dragonfly) { const o = q.dragonfly; // darts to a spot, hovers, darts on
-        if (o.tx === undefined || (o.hold && t > o.hold)) { o.tx = W * (.1 + Math.random() * .8); o.ty = H * (.15 + Math.random() * .4); o.hold = 0; }
+      const q = pets;
+      if (q.koi) { const o = q.koi; o.x += 70 * dt; if (o.x > W + 50) o.x -= W + 100; o.y = yc(o.x / PX) * PX; show(o, [0, 1, 0, 2][Math.floor(t * 8) % 4]); put(o, false, Math.round(Math.sin(t * 2)) * 5); } // swims the river round and round
+      if (q.turtle) { const o = q.turtle; show(o, Math.floor(t * 2.5) % 2); put(o, ring(o, .42, -dt * .06, s => s < 0)); } // slow, small circles
+      if (q.duck) { const o = q.duck; show(o, Math.floor(t * 3) % 2); put(o, ring(o, .66, dt * .11, s => s > 0), o.f * 5); } // round the pond, bobbing
+      if (q.dragonfly) { const o = q.dragonfly; // darts to a spot over the pond, hovers, darts on
+        if (o.tx === undefined || (o.hold && t > o.hold)) { o.tx = (cx + (Math.random() * 2 - 1) * rx * .9) * PX; o.ty = (cy + (Math.random() * 2 - 1) * ry * .9) * PX; o.hold = 0; }
         const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
         if (d > 3) { const s = Math.min(d, 110 * dt); o.x += dx / d * s; o.y += dy / d * s; if (Math.abs(dx) > 2) o.dir = dx < 0 ? -1 : 1; } else if (!o.hold) o.hold = t + .8 + Math.random() * 2;
         show(o, Math.floor(t * 18) % 2); put(o, o.dir < 0, Math.round(Math.sin(t * 3)) * 5);
       }
-      if (q.frog) { const o = q.frog, pad = k => pondFl[k] ? [pondFl[k].x, pondFl[k].y - 12] : [o.x, o.y]; // rides a flower downstream, hops to a nearby one now and then
+      if (q.frog) { const o = q.frog, pad = k => pondFl[k] ? [pondFl[k].x, pondFl[k].y - 12] : [cx * PX, (cy + ry * 1.02) * PX]; // rides a flower, hops to a nearby one now and then; no flowers: waits on the shore
         if (!o.next) o.next = t + 2;
         if (o.js >= 0) { const u = (t - o.js) / .7, [ax, ay] = o.from, [bx, by] = pad(o.to);
           if (u >= 1) { o.on = o.to; o.js = -1; o.next = t + 2 + Math.random() * 4; } else { o.x = ax + (bx - ax) * u; o.y = ay + (by - ay) * u - Math.sin(Math.PI * u) * 50; o.dir = bx < ax ? -1 : 1; show(o, 2); } }
         if (o.js < 0) { [o.x, o.y] = pad(o.on); show(o, t % 3.4 < .4 ? 1 : 0);
-          const c = near(o, o.on); if (c.length && t > o.next && c[0][0] < 400) { o.from = [o.x, o.y]; o.to = c[Math.floor(Math.random() * c.length)][1]; o.js = t; } }
+          const c = near3(o, o.on); if (c.length && t > o.next && c[0][0] < 400) { o.from = [o.x, o.y]; o.to = c[Math.floor(Math.random() * c.length)][1]; o.js = t; } }
         put(o, o.dir < 0);
       }
-      if (q.bridge) { const o = q.bridge; o.x = o.w2; show(o, 0); put(o); } // a little pier from the left bank
+      if (q.bridge) { const o = q.bridge; o.x = Math.max(o.w2, (cx - rx) * PX * .5); o.y = yc(o.x / PX) * PX - 8; show(o, 0); put(o); } // over the river where it comes in
       if (!still.matches) requestAnimationFrame(frame); // motion off: one still picture
     })(performance.now());
   }
@@ -1308,7 +1340,7 @@ window.addEventListener('load', () => {
         [[step + 1, '#e8f7ff'], [step - 3, '#9fd6ea']].forEach(([rad, col]) => {
           if (rad < 1) return;
           for (let dy = -Math.ceil(rad * .6); dy <= rad * .6 + 1; dy++) for (let dx = -rad - 1; dx <= rad + 1; dx++) {
-            if (Math.abs(Math.hypot(dx, dy / .6) - rad) >= .55 || hash(dx, dy, step) % 15 < step) continue; // an oval ring, fading pixel by pixel
+            if (Math.abs(Math.hypot(dx, dy / .6) - rad) >= .55 || hash(dx, dy, step) % 15 < step || pondAt((Math.round(q.x) + dx + .5) * PONDPX, (Math.round(q.y) + dy + .5) * PONDPX) < 2) continue; // an oval ring, fading pixel by pixel
             ctx.fillStyle = col; ctx.fillRect(Math.round(q.x) + dx, Math.round(q.y) + dy, 1, 1);
             if (dy > 0) { ctx.fillStyle = POND[0].dark; ctx.fillRect(Math.round(q.x) + dx, Math.round(q.y) + dy + 1, 1, 1); }
           }
@@ -1319,6 +1351,7 @@ window.addEventListener('load', () => {
   }
   $('bigpond').addEventListener('pointerdown', e => { // a tap drops a ring of waves that pushes nearby flowers away
     const p = $('bigpond'), r = p.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (pondAt(x, y) < 2) return; // the meadow doesn't splash
     ripple(p, x / r.width, y / r.height);
     pondFl.forEach(f => { const dx = f.x - x, dy = f.y - y, d = Math.max(1, Math.hypot(dx, dy)); if (d < 180) { const k = 240 * (1 - d / 180) / d; f.vx += dx * k; f.vy += dy * k; } }); // closer flowers get a harder kick
     sound(SND.trickle);
