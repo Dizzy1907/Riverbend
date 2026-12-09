@@ -54,7 +54,7 @@ image{image-rendering:pixelated}
 .bl{fill:rgba(255,240,200,.32)}.bd{fill:rgba(60,30,10,.32)}
 body.still .r{transition:none}body.still .fly,body.still .petal{display:none}body.still .cloud{animation:none}
 #ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
-#ov.on{display:flex}
+#ov.on{display:flex}#ov>div{max-height:calc(100vh - 32px);overflow:auto}
 #ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:26px;font-weight:600;box-shadow:8px 8px 0 var(--ink)}
 .px{height:1em;width:auto;vertical-align:-.12em;margin-right:.1em;shape-rendering:crispEdges}
 #ov .s .px{filter:drop-shadow(3px 3px 0 rgba(59,42,32,.35))}
@@ -88,12 +88,12 @@ h1 span{display:inline-block;animation:hop 3s steps(1) infinite;animation-delay:
 #board .r{animation:fade .3s steps(3) both;animation-delay:calc(var(--k,0) * 16ms)}
 #ov.on>div{animation:pop .3s steps(4) backwards}
 #ov .s .px{animation:pop .4s steps(4) backwards .25s}#ov .s .px:nth-child(2){animation-delay:.5s}#ov .s .px:nth-child(3){animation-delay:.75s}
-#ov .album>*{animation:pop .3s steps(4) backwards;animation-delay:calc(var(--k,0) * 40ms)}
+#ov .shop>*{animation:pop .3s steps(4) backwards;animation-delay:calc(var(--k,0) * 40ms)}
 .px-fire{transform-origin:50% 100%;animation:flick .5s steps(1) infinite}
 #lives.low .px{animation:beat .7s steps(1) infinite} /* last life beats */
 #hp.shake{animation:shake .4s steps(4)}
 @media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}button:not(:disabled):active{transform:translateY(4px);box-shadow:none}}
-body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .album>*,body.still .px-fire,body.still #lives.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
+body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .shop>*,body.still .px-fire,body.still #lives.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
 pre{padding:12px}
 .t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
 .t.pop .fw,.t.pop .fdry{transform-box:fill-box;transform-origin:center;animation:bloompop .45s steps(3)}@keyframes bloompop{40%{transform:scale(1.14)}} /* the flower bursts open */
@@ -104,10 +104,20 @@ body.still .t.hint{animation:none;opacity:.55}
 .modes{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px}
 #settings{position:absolute;right:0;top:54px;display:flex;flex-direction:column;gap:10px;background:var(--card);border:3px solid var(--ink);padding:12px;box-shadow:4px 4px 0 var(--ink)}#settings button{text-align:left;white-space:nowrap}
 .t.locked{cursor:default}
-.album{display:grid;grid-template-columns:repeat(5,48px);gap:8px;justify-content:center}
-.album span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#efe2c6;border:2px dashed #ab9776;font-size:22px;color:#ab9776}
-.album .pic{overflow:hidden;border:2px solid #3b2a20;background:none}
-.album .pic img{flex:none;width:84px;height:84px;image-rendering:pixelated} /* zoom in on the bloom: the 48px cell shows the middle of the tile */
+.pond{position:relative;width:min(340px,78vw);height:200px;margin:0 auto;border:4px solid var(--ink);overflow:hidden}
+.pond canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.pond .fl{position:absolute;width:36px;height:36px;margin:-18px;border-radius:50%;overflow:hidden;animation:bob 3s steps(2) infinite;animation-delay:calc(var(--k) * -.4s)}
+.pond .fl img{width:63px;height:63px;margin:-13.5px;image-rendering:pixelated} /* the middle of the flower tile: pad and bloom */
+.pond .an{position:absolute;line-height:0}.pond .an svg{display:block}
+.an.frog{left:62%;top:54%;animation:frog 4s steps(1) infinite}@keyframes frog{0%,84%{transform:none}88%,96%{transform:translateY(-10px)}}
+.an.dragonfly{animation:dfly 16s steps(48) infinite}@keyframes dfly{0%{left:8%;top:22%}25%{left:72%;top:8%}50%{left:84%;top:46%}75%{left:34%;top:36%}100%{left:8%;top:22%}}
+.an.duck{top:68%;animation:swim 26s linear infinite}@keyframes swim{from{left:-14%}to{left:104%}}
+.an.turtle{top:84%;animation:swim 48s linear -20s infinite reverse}.an.turtle svg{transform:scaleX(-1)}
+.an.koi{top:38%;opacity:.8;animation:swim 14s linear -6s infinite}
+.an.bridge{left:4%;top:2%}
+.wallet{font-size:22px}.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shop button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:15px}.shop svg{height:24px;width:auto}
+.spark{position:absolute;left:var(--x);top:var(--y);width:6px;height:2px;background:#d8f1ff;opacity:0;animation:tw var(--t) steps(1) var(--dl) infinite}@keyframes tw{0%,70%{opacity:0}72%,90%{opacity:.9}}
+body.still .pond *,body.still .spark{animation:none}
 [data-season="1"] .petal{background:#ffd65a;box-shadow:6px 6px 0 #fff3b0}
 [data-season="2"] .petal{background:#e0803a;box-shadow:6px 6px 0 #c9a24a}
 [data-season="3"] .petal{background:#ffffff;box-shadow:6px 6px 0 #e3eef5}
@@ -279,7 +289,7 @@ const LANGS = { en: 'English', tr: 'Türkçe', es: 'Español', de: 'Deutsch', fr
 const STR = {
   en: {
     sub: 'Turn the tiles so the water reaches every flower.', subRelax: 'Relax mode: no turn limit, no stars, no hurry.',
-    daily: 'Daily river', dailyDone: 'Daily river ✓', album: 'Flower album {0}/15', page: 'Page {0}', prevPage: 'Previous page', nextPage: 'Next page',
+    daily: 'Daily river', dailyDone: 'Daily river ✓', page: 'Page {0}', prevPage: 'Previous page', nextPage: 'Next page',
     settings: 'Settings', undo: 'Undo', map: 'Map', sound: 'Sound', animation: 'Animation', relaxMode: 'Relax mode', on: 'on', off: 'off', language: 'Language',
     level: 'Level {0}', turns: 'Turns: {0}', noLimit: 'No turn limit', relax: 'Relax', tip: 'Tip', plus5: '+5 moves', plusLife: '+1 life', aTip: 'a tip',
     starsOffer: '{0} of 3 stars still on offer', starsN: '{0} stars', lives: '{0} of {1} lives', nextIn: ', next in {0}', nextLife: 'Next life in {0}',
@@ -299,11 +309,12 @@ const STR = {
     t_springs: 'Two springs', b_springs: 'This board has two springs. Every flower needs water from one of them.',
     t_relax: 'Relax mode', b_relax: 'No turn limit and no lives to lose. Wins give no stars, so they do not open new levels. Earn a star in normal mode for that.',
     t_help: 'Stuck?', b_help: 'Tap {0} Tip to watch a short ad and see a tile to turn next. Low on turns? It gives +5 moves instead. Out of lives? Watch one for an extra life.',
-    t_daily: 'Daily river', b_daily: 'A new river every day, made from the date. Win it to get a ✓ on the map.'
+    t_daily: 'Daily river', b_daily: 'A new river every day, made from the date. Win it to get a ✓ on the map.',
+    myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge"
   },
   tr: {
     sub: 'Taşları çevir, su her çiçeğe ulaşsın.', subRelax: 'Rahat mod: hamle sınırı yok, yıldız yok, acele yok.',
-    daily: 'Günlük nehir', dailyDone: 'Günlük nehir ✓', album: 'Çiçek albümü {0}/15', page: 'Sayfa {0}', prevPage: 'Önceki sayfa', nextPage: 'Sonraki sayfa',
+    daily: 'Günlük nehir', dailyDone: 'Günlük nehir ✓', page: 'Sayfa {0}', prevPage: 'Önceki sayfa', nextPage: 'Sonraki sayfa',
     settings: 'Ayarlar', undo: 'Geri al', map: 'Harita', sound: 'Ses', animation: 'Animasyon', relaxMode: 'Rahat mod', on: 'açık', off: 'kapalı', language: 'Dil',
     level: 'Bölüm {0}', turns: 'Hamle: {0}', noLimit: 'Hamle sınırı yok', relax: 'Rahat', tip: 'İpucu', plus5: '+5 hamle', plusLife: '+1 can', aTip: 'bir ipucu',
     starsOffer: '3 yıldızdan {0} tanesi hâlâ alınabilir', starsN: '{0} yıldız', lives: '{1} candan {0}', nextIn: ', sonraki {0} içinde', nextLife: 'Sonraki can: {0}',
@@ -323,11 +334,12 @@ const STR = {
     t_springs: 'İki kaynak', b_springs: 'Bu tahtada iki kaynak var. Her çiçeğe birinden su gelmeli.',
     t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, kaybedecek can yok. Kazanmak yıldız vermez, bu yüzden yeni bölüm açmaz. Bunun için normal modda yıldız kazan.',
     t_help: 'Takıldın mı?', b_help: '{0} İpucu düğmesine dokun, kısa bir reklam izle ve çevrilecek taşı gör. Hamlen azsa yerine +5 hamle verir. Canın bittiyse bir reklamla fazladan can al.',
-    t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir. Kazanırsan haritada ✓ çıkar.'
+    t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir. Kazanırsan haritada ✓ çıkar.',
+    myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü"
   },
   es: {
     sub: 'Gira las piezas para que el agua llegue a cada flor.', subRelax: 'Modo relax: sin límite de movimientos, sin estrellas, sin prisa.',
-    daily: 'Río del día', dailyDone: 'Río del día ✓', album: 'Álbum de flores {0}/15', page: 'Página {0}', prevPage: 'Página anterior', nextPage: 'Página siguiente',
+    daily: 'Río del día', dailyDone: 'Río del día ✓', page: 'Página {0}', prevPage: 'Página anterior', nextPage: 'Página siguiente',
     settings: 'Ajustes', undo: 'Deshacer', map: 'Mapa', sound: 'Sonido', animation: 'Animación', relaxMode: 'Modo relax', on: 'sí', off: 'no', language: 'Idioma',
     level: 'Nivel {0}', turns: 'Movimientos: {0}', noLimit: 'Sin límite', relax: 'Relax', tip: 'Pista', plus5: '+5 movimientos', plusLife: '+1 vida', aTip: 'una pista',
     starsOffer: 'Aún puedes lograr {0} de 3 estrellas', starsN: '{0} estrellas', lives: '{0} de {1} vidas', nextIn: ', la siguiente en {0}', nextLife: 'Siguiente vida en {0}',
@@ -347,11 +359,12 @@ const STR = {
     t_springs: 'Dos manantiales', b_springs: 'Este tablero tiene dos manantiales. Cada flor necesita agua de uno de ellos.',
     t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos y sin vidas que perder. Las victorias no dan estrellas, así que no abren niveles nuevos. Para eso, gana una estrella en modo normal.',
     t_help: '¿Atascado?', b_help: 'Toca {0} Pista para ver un anuncio corto y saber qué pieza girar. ¿Pocos movimientos? Te da +5 en su lugar. ¿Sin vidas? Mira uno para una vida extra.',
-    t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha. Gánalo para ver un ✓ en el mapa.'
+    t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha. Gánalo para ver un ✓ en el mapa.',
+    myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera"
   },
   de: {
     sub: 'Dreh die Teile, bis das Wasser jede Blume erreicht.', subRelax: 'Entspannt: kein Zuglimit, keine Sterne, keine Eile.',
-    daily: 'Tagesfluss', dailyDone: 'Tagesfluss ✓', album: 'Blumenalbum {0}/15', page: 'Seite {0}', prevPage: 'Vorige Seite', nextPage: 'Nächste Seite',
+    daily: 'Tagesfluss', dailyDone: 'Tagesfluss ✓', page: 'Seite {0}', prevPage: 'Vorige Seite', nextPage: 'Nächste Seite',
     settings: 'Einstellungen', undo: 'Rückgängig', map: 'Karte', sound: 'Ton', animation: 'Animation', relaxMode: 'Entspannt', on: 'an', off: 'aus', language: 'Sprache',
     level: 'Level {0}', turns: 'Züge: {0}', noLimit: 'Kein Zuglimit', relax: 'Entspannt', tip: 'Tipp', plus5: '+5 Züge', plusLife: '+1 Leben', aTip: 'einen Tipp',
     starsOffer: 'Noch {0} von 3 Sternen möglich', starsN: '{0} Sterne', lives: '{0} von {1} Leben', nextIn: ', nächstes in {0}', nextLife: 'Nächstes Leben in {0}',
@@ -371,11 +384,12 @@ const STR = {
     t_springs: 'Zwei Quellen', b_springs: 'Dieses Brett hat zwei Quellen. Jede Blume braucht Wasser aus einer davon.',
     t_relax: 'Entspannt', b_relax: 'Kein Zuglimit und keine Leben zu verlieren. Siege geben keine Sterne und öffnen daher keine neuen Level. Dafür brauchst du einen Stern im normalen Modus.',
     t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp, sieh eine kurze Werbung und erfahre, welches Teil du drehen sollst. Wenig Züge? Dann gibt es stattdessen +5 Züge. Keine Leben mehr? Sieh eine für ein Extra-Leben.',
-    t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut. Gewinne ihn für ein ✓ auf der Karte.'
+    t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut. Gewinne ihn für ein ✓ auf der Karte.',
+    myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke"
   },
   fr: {
     sub: 'Tourne les tuiles pour que l’eau atteigne chaque fleur.', subRelax: 'Mode zen : pas de limite, pas d’étoiles, pas de stress.',
-    daily: 'Rivière du jour', dailyDone: 'Rivière du jour ✓', album: 'Album de fleurs {0}/15', page: 'Page {0}', prevPage: 'Page précédente', nextPage: 'Page suivante',
+    daily: 'Rivière du jour', dailyDone: 'Rivière du jour ✓', page: 'Page {0}', prevPage: 'Page précédente', nextPage: 'Page suivante',
     settings: 'Réglages', undo: 'Annuler', map: 'Carte', sound: 'Son', animation: 'Animation', relaxMode: 'Mode zen', on: 'oui', off: 'non', language: 'Langue',
     level: 'Niveau {0}', turns: 'Coups : {0}', noLimit: 'Sans limite', relax: 'Zen', tip: 'Indice', plus5: '+5 coups', plusLife: '+1 vie', aTip: 'un indice',
     starsOffer: 'Encore {0} étoiles sur 3 possibles', starsN: '{0} étoiles', lives: '{0} vies sur {1}', nextIn: ', la suivante dans {0}', nextLife: 'Prochaine vie dans {0}',
@@ -395,11 +409,12 @@ const STR = {
     t_springs: 'Deux sources', b_springs: 'Ce plateau a deux sources. Chaque fleur a besoin de l’eau de l’une d’elles.',
     t_relax: 'Mode zen', b_relax: 'Pas de limite de coups ni de vies à perdre. Les victoires ne donnent pas d’étoiles, donc n’ouvrent pas de nouveaux niveaux. Pour cela, gagne une étoile en mode normal.',
     t_help: 'Bloqué ?', b_help: 'Touche {0} Indice pour regarder une courte pub et voir quelle tuile tourner. Peu de coups ? Tu reçois +5 coups à la place. Plus de vies ? Regarde-en une pour une vie en plus.',
-    t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date. Gagne-la pour avoir un ✓ sur la carte.'
+    t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date. Gagne-la pour avoir un ✓ sur la carte.',
+    myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois"
   },
   pt: {
     sub: 'Gire as peças para a água chegar a cada flor.', subRelax: 'Modo relax: sem limite de jogadas, sem estrelas, sem pressa.',
-    daily: 'Rio do dia', dailyDone: 'Rio do dia ✓', album: 'Álbum de flores {0}/15', page: 'Página {0}', prevPage: 'Página anterior', nextPage: 'Próxima página',
+    daily: 'Rio do dia', dailyDone: 'Rio do dia ✓', page: 'Página {0}', prevPage: 'Página anterior', nextPage: 'Próxima página',
     settings: 'Ajustes', undo: 'Desfazer', map: 'Mapa', sound: 'Som', animation: 'Animação', relaxMode: 'Modo relax', on: 'sim', off: 'não', language: 'Idioma',
     level: 'Nível {0}', turns: 'Jogadas: {0}', noLimit: 'Sem limite', relax: 'Relax', tip: 'Dica', plus5: '+5 jogadas', plusLife: '+1 vida', aTip: 'uma dica',
     starsOffer: 'Ainda dá para ter {0} de 3 estrelas', starsN: '{0} estrelas', lives: '{0} de {1} vidas', nextIn: ', a próxima em {0}', nextLife: 'Próxima vida em {0}',
@@ -419,9 +434,24 @@ const STR = {
     t_springs: 'Duas nascentes', b_springs: 'Este tabuleiro tem duas nascentes. Cada flor precisa de água de uma delas.',
     t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas e sem vidas a perder. Vitórias não dão estrelas, então não abrem novos níveis. Para isso, ganhe uma estrela no modo normal.',
     t_help: 'Travou?', b_help: 'Toque em {0} Dica para ver um anúncio curto e saber qual peça girar. Poucas jogadas? Você ganha +5 jogadas. Sem vidas? Assista um para ganhar uma vida extra.',
-    t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data. Vença para ganhar um ✓ no mapa.'
+    t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data. Vença para ganhar um ✓ no mapa.',
+    myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira"
   }
 };
+
+// tokens: earned for new stars and the daily river, a daily gift that grows with a visit streak, spent in the pond store
+const GIFT = [3, 4, 5, 6, 7, 8, 15]; // tokens for day 1..7 of a visit streak
+function dailyGift(g, today) { // g: { day, n } as saved; the new state and its tokens, or null if today's gift is given
+  if (g && g.day === today) return null;
+  const n = g && Number.isInteger(g.n) && g.n >= 1 && g.day === prevDay(today) ? g.n % 7 + 1 : 1;
+  return { gift: { day: today, n }, tokens: GIFT[n - 1] };
+}
+const starTokens = (before, after) => 2 * Math.max(0, after - (before || 0)); // replays only pay for stars above the best
+const SHOP = [['frog', 15], ['dragonfly', 20], ['duck', 30], ['turtle', 40], ['koi', 50], ['bridge', 80]];
+function buy(tokens, owned, id) { // the wallet after buying, or null when it cannot be bought
+  const it = SHOP.find(s => s[0] === id);
+  return !it || owned.includes(id) || tokens < it[1] ? null : { tokens: tokens - it[1], owned: owned.concat(id) };
+}
 
 const SAVE_KEY = 'riverbend.v1';
 function loadProgress() {
@@ -510,6 +540,16 @@ function runTests() {
     assert(resume(snap, 16, undefined, true, 4) === null && resume(null, 16, undefined, false, 4) === null, 'no resume across relax mode or without a save');
     assert(resume(Object.assign({}, snap, { tiles: snap.tiles.map(m => (m + 1) % 16) }), 16, undefined, false, 4) === null && resume(Object.assign({}, snap, { turnsLeft: 0 }), 16, undefined, false, 4) === null, 'a save that does not fit the level is ignored');
     let rr = resume(JSON.parse(JSON.stringify(snapshot(newAttempt(16, undefined, true)))), 16, undefined, true, 5); assert(rr && rr.turnsLeft === Infinity, 'relax attempts resume with no turn limit');
+    // tokens: daily gift streak, star tokens, the pond store
+    let gg = dailyGift(null, 20261209); assert(gg.tokens === 3 && gg.gift.n === 1, 'first gift');
+    assert(dailyGift(gg.gift, 20261209) === null, 'one gift a day');
+    let gs = gg.gift; const days = [20261210, 20261211, 20261212, 20261213, 20261214, 20261215, 20261216];
+    const got = days.map(d => { const r = dailyGift(gs, d); gs = r.gift; return r.tokens; });
+    assert(got.join() === '4,5,6,7,8,15,3', 'gift grows each day in a row, day 7 is big, then it starts over: ' + got);
+    assert(dailyGift({ day: 20261210, n: 4 }, 20261213).gift.n === 1, 'a missed day restarts the gift streak');
+    assert(starTokens(undefined, 3) === 6 && starTokens(2, 3) === 2 && starTokens(3, 2) === 0, 'tokens only for new stars');
+    let wal = buy(20, [], 'frog'); assert(wal && wal.tokens === 5 && wal.owned.join() === 'frog', 'buy a frog');
+    assert(buy(wal.tokens, wal.owned, 'frog') === null && buy(5, [], 'duck') === null && buy(99, [], 'dragon') === null, 'no double buys, no debt, no made-up items');
     // translations: every language has every English text, with the same {n} blanks
     const blanks = s => (s.match(/\{\d\}/g) || []).sort().join();
     for (const l of Object.keys(LANGS)) for (const k of Object.keys(STR.en))
@@ -609,6 +649,7 @@ window.addEventListener('load', () => {
     home: ['....k....', '...kkk...', '..kkkkk..', '.kkkkkkk.', 'kkkkkkkkk', '.k.....k.', '.k.kkk.k.', '.k.k.k.k.', '.kkk.kkk.'],
     gear: ['....k....', '.k.kkk.k.', '..kkkkk..', '.kkk.kkk.', 'kkk...kkk', '.kkk.kkk.', '..kkkkk..', '.k.kkk.k.', '....k....'],
     play: ['kk....', 'kkk...', 'kkkk..', 'kkkkk.', 'kkkkkk', 'kkkkk.', 'kkkk..', 'kkk...', 'kk....'],
+    coin: ['..kkkkk..', '.kwyyyyk.', 'kwyyoyyok', 'kyyyoyyok', 'kyyyoyyok', 'kyyyyyook', '.kyyyook.', '..kkkkk..'],
     fire: ['......k....', '.....kk....', '....krrk...', '...krook...', '...kroork..', '..krooook..', '..kooyoork.', '.krooyyook.', 'krooyyyoork', 'kroyyyyyook', '.koyywyyok.', '.koywwwyok.', '..kkkkkkk..']
   };
   ICON.nostar = ICON.star.map(r => r.replace(/k/g, 'e').replace(/[^.e]/g, 'f')); // a star this attempt can no longer earn
@@ -618,6 +659,7 @@ window.addEventListener('load', () => {
     empty: { e: '#9c7e70', f: '#efe2c6' }, nostar: { e: '#b5a283', f: '#efe2c6' },
     star: { k: '#7a4300', w: '#ffffff', h: '#fff3b0', l: '#ffe27a', m: '#ffc425', d: '#d98a00' },
     note: { k: 'currentColor' }, play: { k: 'currentColor' }, wave: { k: 'currentColor' }, undo: { k: 'currentColor' }, home: { k: 'currentColor' }, gear: { k: 'currentColor' }, // take the button's text colour, so they grey out with it
+    coin: { k: '#7a4300', w: '#fffbe0', y: '#ffd03a', o: '#d98a00' },
     fire: { k: '#6a1a08', r: '#d8341a', o: '#ff7a1a', y: '#ffd03a', w: '#fff6c8' }
   };
   const icon = (name, n = 1) => { const p = ICON[name], w = p[0].length; let s = '';
@@ -928,9 +970,11 @@ window.addEventListener('load', () => {
     return '<svg class="' + cls + '" width="' + rows[0].length * u + '" height="' + rows.length * u + '" viewBox="0 0 ' + rows[0].length + ' ' + rows.length + '" shape-rendering="crispEdges">' + r + '</svg>'; };
   const rand = (a, b) => a + Math.random() * (b - a), nap = ms => new Promise(r => setTimeout(r, ms));
   const onBoard = () => !$('board-screen').hidden && !still.matches && !$('ov').classList.contains('on') && st.status === 'play';
+  const onMap = () => !$('map').hidden && !still.matches && !$('ov').classList.contains('on'), birdOk = () => onBoard() || onMap();
   async function birdVisit() {
-    const U = 3, W = 11 * U, H = 8 * U, board = $('board').getBoundingClientRect();
-    const spots = [[board, 8]].concat([...$('bar').querySelectorAll(':scope > span')].map(e => [e.getBoundingClientRect(), 0])); // [box, frame thickness above it]
+    const U = 3, W = 11 * U, H = 8 * U, map = onMap();
+    const spots = map ? [[$('hero').getBoundingClientRect(), 0]].concat([...document.querySelectorAll('.modes button')].map(e => [e.getBoundingClientRect(), 0])) // [box, frame thickness above it]
+      : [[$('board').getBoundingClientRect(), 8]].concat([...$('bar').querySelectorAll(':scope > span')].map(e => [e.getBoundingClientRect(), 0]));
     const [r, top] = spots[Math.floor(Math.random() * spots.length)];
     const x = rand(r.left + W / 2, r.right - W / 2), y = r.top - top - H + 1; // feet on the top edge
     const fromLeft = Math.random() < .5, sx = fromLeft ? -W : innerWidth + W, sy = rand(-H, innerHeight * .25);
@@ -940,7 +984,7 @@ window.addEventListener('load', () => {
     face(fromLeft ? 1 : -1); $('critters').appendChild(b);
     await b.animate([{ transform: at(sx, sy) }, { transform: at((sx + x) / 2, Math.min(sy, y) - 50) }, { transform: at(x, y) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' }).finished;
     b.classList.remove('flying');
-    for (let t = rand(4000, 9000); t > 0 && onBoard(); t -= 600) { // sit: peck now and then, sometimes turn round
+    for (let t = rand(4000, 9000); t > 0 && (map ? onMap() : onBoard()); t -= 600) { // sit: peck now and then, sometimes turn round
       b.classList.toggle('peck', Math.random() < .3);
       if (Math.random() < .12) face(b.style.getPropertyValue('--f') === '1' ? -1 : 1);
       await nap(600);
@@ -992,8 +1036,8 @@ window.addEventListener('load', () => {
     await run(-12, back(0) + a + 10, t => parts.forEach((el, k) => place(el, t - back(k), P2, fd, inward, flat, dive))); // over the edge and down behind it
     win.remove();
   }
-  const visit = (fn, min, max) => (async () => { for (;;) { await nap(rand(min, max)); if (onBoard()) await fn().catch(e => console.warn('visitor', e)); } })(); // each visitor comes back now and then, never on a fixed path
-  visit(birdVisit, 10000, 30000); visit(catVisit, 6000, 18000);
+  const visit = (fn, min, max, ok = onBoard) => (async () => { for (;;) { await nap(rand(min, max)); if (ok()) await fn().catch(e => console.warn('visitor', e)); } })(); // each visitor comes back now and then, never on a fixed path
+  visit(birdVisit, 10000, 30000, birdOk); visit(catVisit, 6000, 18000);
 
   function addFlies(svg, s) {
     const p = v => (v * s).toFixed(1), u = Math.max(1, s / 100);
@@ -1067,6 +1111,11 @@ window.addEventListener('load', () => {
     c.style.cssText = '--x:' + x + 'vw;--y:' + y + 'vh;--w:' + w + 'px;--t:' + t + 's;--dl:' + (-t * (k + 1) / 5) + 's';
     CLOUD.forEach((row, ry) => [...row].forEach((ch, rx) => { if (ch !== '.') el('rect', { x: rx, y: ry, width: 1, height: 1, fill: ch === 'w' ? '#ffffff' : '#dcedf2' }, c); }));
   });
+  for (let k = 0; k < 16; k++) { // sparkles that wink on the water
+    const s = document.createElement('div'); s.className = 'spark';
+    s.style.cssText = '--x:' + (hash(k, 1, 9) % 96) + 'vw;--y:' + (40 + hash(k, 2, 9) % 56) + 'vh;--t:' + (3 + k % 4) + 's;--dl:' + (-k * .7) + 's';
+    $('sky').appendChild(s);
+  }
   for (let k = 0; k < 7; k++) {
     const p = document.createElement('div'); p.className = 'petal';
     p.style.cssText = '--x:' + (6 + k * 14) + 'vw;--t:' + (18 + (k * 7) % 11) + 's;--dl:' + (-k * 3.1) + 's';
@@ -1108,22 +1157,59 @@ window.addEventListener('load', () => {
     overlay(say('language'), Object.entries(LANGS).map(([k, name]) => [name + (k === lang ? ' ✓' : ''), () => { if (k === lang) return closeOv(); store('riverbend.lang', k); location.reload(); }]).concat([[say('close'), closeOv]]));
     $('ov').querySelector('.b').classList.add('list');
   };
-  $('album').onclick = () => { // one cell per bloom kind: the real pixel flower once collected, a ? until then
-    const have = album(), sample = [];
-    for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
-    const cells = sample.map((i, k) => have.includes(k) ? '<span class="pic" style="--k:' + k + '"><img alt="flower" src="' + paintFrame(N, i, 'flower', { side: 0, k: 0 }) + '"></span>' : '<span style="--k:' + k + '">?</span>').join('');
-    overlay(say('album', have.length) + '<div class="album">' + cells + '</div>', [[say('close'), closeOv]]);
+  // tokens and the pond: flowers come only from levels; animals and the bridge are bought with tokens
+  const tokens = () => { const t = readJSON('riverbend.tokens', 0); return Number.isInteger(t) && t > 0 ? t : 0; };
+  const addTokens = n => store('riverbend.tokens', String(tokens() + n));
+  const owned = () => { const o = readJSON('riverbend.owned', []); return Array.isArray(o) ? o.filter(id => SHOP.some(s => s[0] === id)) : []; };
+  const PETS = { // pixel art, facing right: k outline, then each animal's own colours
+    frog: [['.kk...kk.', 'kwek.kwek', 'kgggggggk', 'kgggggggk', '.kgdddgk.', 'kgk.k.kgk', 'kk.....kk'], { k: '#1f4a1a', g: '#6cbf4a', d: '#4f8f3c', w: '#ffffff', e: '#1a1010' }],
+    dragonfly: [['.ww...ww...', 'wwww.wwww..', 'bbbbbbbbbkk', 'wwww.wwww..', '.ww...ww...'], { w: '#dff4ff', b: '#3a8fd0', k: '#1a3a6a' }],
+    duck: [['.......kkk..', '......kgggk.', '......kgekoo', '.......kwk..', 'kk...kkwwk..', 'kwwkkwwwwwk.', 'kwwwwbbwwwk.', '.kwwwwwwwk..', '..kkkkkkk...'], { k: '#3b2a20', g: '#2f8a4a', e: '#1a1010', o: '#f0a020', w: '#f3ece0', b: '#a8885a' }],
+    turtle: [['...kkkkk....', '..kSsSsSk...', '.kSsSsSsSkk.', '.kSsSsSsSkek', '.kkkkkkkkhk.', '..hk..kh....'], { k: '#2f3a1a', S: '#6a8a3a', s: '#8fae4a', h: '#9ac86a', e: '#1a1010' }],
+    koi: [['...ooo....', 'o.owwoooo.', 'ooowwwoooe', 'o.oooowwo.', '...ooo....'], { o: '#ff7a2a', w: '#fffaf0', e: '#1a1010' }],
+    bridge: [['..k' + '.'.repeat(18) + 'k..', '..' + 'k'.repeat(20) + '..', '..k..k...k...k...k...k..', 'k'.repeat(24), 'k' + 'p'.repeat(22) + 'k', 'k' + 'd'.repeat(22) + 'k', '.kk' + '.'.repeat(18) + 'kk.', '.kk' + '.'.repeat(18) + 'kk.'], { k: '#5a3a20', p: '#c49060', d: '#8a5a30' }]
   };
+  function pondWater(w, ht) { // the pond's own small pixel picture: water bands, ripples, a grassy rim with reeds
+    const c = document.createElement('canvas'); c.width = w; c.height = ht;
+    const ctx = c.getContext('2d'), W = POND[0];
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
+      const rim = Math.min(x, y, w - 1 - x, ht - 1 - y), hh = hash(x, y, 77);
+      ctx.fillStyle = rim < 2 ? (hh % 3 ? '#4fae5c' : '#3d9548') : rim === 2 ? W.dark : hh % 97 === 0 ? W.rip : ((y + Math.round(Math.sin(x * .2) * 1.5)) >> 2) % 2 ? W.b : W.a;
+      ctx.fillRect(x, y, 1, 1);
+    }
+    return c;
+  }
+  function openPond() {
+    const have = album(), mine = owned(), t = tokens(), sample = []; // sample: a tile number for each bloom kind, so its real pixel flower can be painted
+    for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
+    const fl = have.map(k => { const hh = hash(k, 5, 3); // each kind has its own spot: a 5 x 3 grid, a little shaken
+      return '<span class="fl" style="--k:' + k + ';left:' + (12 + (k % 5) * 19 + hh % 7 - 3) + '%;top:' + (34 + Math.floor(k / 5) * 24 + (hh >>> 4) % 7 - 3) + '%"><img alt="" src="' + paintFrame(N, sample[k], 'flower', { side: 0, k: 0 }) + '"></span>'; }).join('');
+    const pets = mine.filter(id => id !== 'bridge').map(id => '<span class="an ' + id + '">' + art(PETS[id][0], PETS[id][1], id === 'bridge' ? 4 : 3, '') + '</span>').join('');
+    const shop = SHOP.map(([id, price]) => '<button data-buy="' + id + '"' + (mine.includes(id) || t < price ? ' disabled' : '') + '>' + art(PETS[id][0], PETS[id][1], 1, '') + say('i_' + id) + '<span>' + (mine.includes(id) ? '✓' : icon('coin') + price) + '</span></button>').join('');
+    overlay(say('myPond') + '<div class="pond" role="img" aria-label="' + say('myPond') + ': ' + have.length + '/15 ' + say('flower') + (mine.length ? ', ' + mine.map(id => say('i_' + id)).join(', ') : '') + '">' + fl + pets + (mine.includes('bridge') ? '<span class="an bridge">' + art(PETS.bridge[0], PETS.bridge[1], 4, '') + '</span>' : '') + '</div>' +
+      (have.length ? '' : '<p class="tip">' + say('pondEmpty') + '</p>') + '<div class="wallet">' + icon('coin') + ' ' + say('tokensN', t) + '</div><b>' + say('store') + '</b><div class="shop">' + shop + '</div><p class="tip">' + say('storeHint') + '</p>', [[say('close'), closeOv]]);
+    $('ov').querySelector('.pond').prepend(pondWater(85, 50));
+    $('ov').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const w = buy(tokens(), owned(), b.dataset.buy); if (!w) return;
+      store('riverbend.tokens', String(w.tokens)); store('riverbend.owned', JSON.stringify(w.owned)); sound(SND.bloom(0)); openPond(); showMap(true);
+    });
+  }
+  $('album').onclick = openPond;
+  function giftCheck() { // the first visit of a day brings a gift of tokens; it grows with each day in a row
+    const g = dailyGift(readJSON('riverbend.gift', null), dayKey(new Date())); if (!g) return;
+    overlay(say('giftTitle') + '<div class="s">' + icon('coin') + '</div><p class="tip">' + say('giftBody', g.gift.n, g.tokens) + '</p>', [[say('collect'), () => {
+      store('riverbend.gift', JSON.stringify(g.gift)); addTokens(g.tokens); sound(SND.bloom(0)); closeOv(); showMap(true); }]]);
+  }
 
   const h1 = $('map').querySelector('h1'); // title letters hop in a wave
   h1.setAttribute('aria-label', h1.textContent); h1.innerHTML = [...h1.textContent].map((c, k) => '<span aria-hidden="true" style="--k:' + k + '">' + c + '</span>').join('');
 
-  function showMap() {
+  function showMap(keepOv) {
     showLives(); $('critters').textContent = ''; // visitors leave with the board
     const hero = $('hero');
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
     heroTiles.forEach((g, k) => { if (k) g.side = 3; g.open = true; showFlow(g); }); // water enters each strip tile from the west
-    $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
+    $('board-screen').hidden = true; if (!keepOv) $('ov').classList.remove('on'); $('map').hidden = false;
     season = 0; document.body.dataset.season = 0;
     document.body.classList.toggle('relax', relaxOn); paintBackdrop(); // map: spring
     const today = dayKey(new Date()), done = store('riverbend.daily') === String(today), sk = streak();
@@ -1132,7 +1218,7 @@ window.addEventListener('load', () => {
     document.body.classList.toggle('relax', relaxOn);
     $('map').querySelector('.sub').textContent = say(relaxOn ? 'subRelax' : 'sub');
     showRelax();
-    $('album').textContent = say('album', album().length); $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
+    $('album').innerHTML = say('myPond') + ' · ' + icon('coin') + tokens(); $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     page = -1; mapLevel = st ? level : 0; scrollTo(0, 0); // open on the page of the level just played, or the current one
     showLevels();
   }
@@ -1345,7 +1431,9 @@ window.addEventListener('load', () => {
     if (st.status === 'won') {
       sound(SND.win); buzz([20, 60, 40]);
       store('riverbend.album', JSON.stringify([...new Set(album().concat(st.lv.flowers.map(bloomKey)))]));
-      const won = st.relax ? '' : '<div class="s">' + stars(starsOf(st)) + '</div>';
+      const got = daily ? (store('riverbend.daily') === String(daily) ? 0 : 5) : st.relax ? 0 : starTokens(loadProgress().stars[level], starsOf(st));
+      if (got) addTokens(got);
+      const won = (st.relax ? '' : '<div class="s">' + stars(starsOf(st)) + '</div>') + (got ? '<div>' + icon('coin') + ' ' + say('earned', got) + '</div>' : '');
       if (!daily) { progress = recordWin(loadProgress(), level, st.relax ? 0 : starsOf(st)); saveProgress(progress); } // saved now; relax wins earn no star, so open nothing
       else { const sk = nextStreak(streak(), daily); store('riverbend.daily', String(daily)); store('riverbend.streak', JSON.stringify(sk)); }
       $('critters').textContent = '';
@@ -1369,7 +1457,7 @@ window.addEventListener('load', () => {
   $('maplink').onclick = showMap;
   $('undo').onclick = onUndo;
   $('help').onclick = onHelp;
-  showMap();
+  showMap(); giftCheck();
 })();
 </script>
 </body>
