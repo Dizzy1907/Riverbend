@@ -106,7 +106,7 @@ body.still .t.hint{animation:none;opacity:.55}
 .t.locked{cursor:default}
 .pond{position:relative;width:min(340px,78vw);height:200px;margin:0 auto;border:4px solid var(--ink);overflow:hidden}
 .pond canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.pond .fl{position:absolute;width:36px;height:36px;margin:-18px;border-radius:50%;overflow:hidden;animation:bob 3s steps(2) infinite;animation-delay:calc(var(--k) * -.4s)}
+.pond .fl{position:absolute;width:36px;height:36px;margin:-18px;overflow:hidden;animation:bob 3s steps(2) infinite;animation-delay:calc(var(--k) * -.4s)}
 .pond .fl img{width:63px;height:63px;margin:-13.5px;image-rendering:pixelated} /* the middle of the flower tile: pad and bloom */
 .pond .an{position:absolute;line-height:0}.pond .an svg{display:block}
 .an.frog{left:62%;top:54%;animation:frog 4s steps(1) infinite}@keyframes frog{0%,84%{transform:none}88%,96%{transform:translateY(-10px)}}
@@ -124,7 +124,7 @@ body:not(.menu) .wave{display:none} /* board ponds change with the season; these
 .spark{position:absolute;left:var(--x);top:var(--y);width:6px;height:2px;background:#d8f1ff;opacity:0;animation:tw var(--t) steps(1) var(--dl) infinite}@keyframes tw{0%,70%{opacity:0}72%,90%{opacity:.9}}
 .lily{position:absolute;image-rendering:pixelated;animation:lily var(--t) steps(3) var(--dl) infinite alternate}@keyframes lily{to{transform:translate(var(--dx),var(--dy))}}
 .pond.big{cursor:pointer;touch-action:manipulation}.pond .fl{transition:left 1.2s ease-out,top 1.2s ease-out}
-.ring{position:absolute;width:10px;height:10px;margin:-8px;border:3px solid #dcf2ff;border-radius:50%;pointer-events:none;animation:ring 1.2s steps(8) forwards}.ring+.ring{animation-delay:.25s;opacity:0}@keyframes ring{0%{opacity:1}to{width:170px;height:170px;margin:-88px;opacity:0}}
+.pond canvas.ripples{pointer-events:none}
 body.still .pond *,body.still .spark,body.still .wave,body.still .lily{animation:none}
 [data-season="1"] .petal{background:#ffd65a;box-shadow:6px 6px 0 #fff3b0}
 [data-season="2"] .petal{background:#e0803a;box-shadow:6px 6px 0 #c9a24a}
@@ -1197,15 +1197,26 @@ window.addEventListener('load', () => {
     }
     return c;
   }
+  const padCache = {};
+  const padOnly = i => padCache[i] || (padCache[i] = new Promise(done => { // the flower tile with everything but the pad made see-through
+    const img = new Image(); img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = T; const x2 = c.getContext('2d'); x2.imageSmoothingEnabled = false; x2.drawImage(img, 0, 0, T, T); // the tile is painted 8x: back to one pixel per tile pixel
+      const d = x2.getImageData(0, 0, T, T), v = hash(i, 9, 41), Rp = (v >>> 8) % 3 ? 6.9 : 5.6, [nx, ny] = [[1, -1], [1, 1], [-1, 1], [-1, -1]][(v >>> 10) % 4]; // as paintFrame shapes the pad
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const dx = x - 11.5, dy = y - 11.5;
+        if (Math.hypot(dx, dy) >= Rp || (dx * nx > 0 && dy * ny > 0 && Math.abs(dx * nx - dy * ny) < 1.6)) d.data[(y * T + x) * 4 + 3] = 0; }
+      x2.putImageData(d, 0, 0); done(c.toDataURL());
+    }; img.src = paintFrame(N, i, 'flower', { side: 0, k: 0 });
+  }));
   function openPond() { // the pond page: watch the pond, buy for it below
     const have = album(), mine = owned(), t = tokens(), sample = []; // sample: a tile number for each bloom kind, so its real pixel flower can be painted
     for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
     const fl = have.map(k => { const hh = hash(k, 5, 3); // each kind has its own spot: a 5 x 3 grid, a little shaken
-      return '<span class="fl" style="--k:' + k + ';left:' + (12 + (k % 5) * 19 + hh % 7 - 3) + '%;top:' + (34 + Math.floor(k / 5) * 24 + (hh >>> 4) % 7 - 3) + '%"><img alt="" src="' + paintFrame(N, sample[k], 'flower', { side: 0, k: 0 }) + '"></span>'; }).join('');
+      return '<span class="fl" style="--k:' + k + ';left:' + (12 + (k % 5) * 19 + hh % 7 - 3) + '%;top:' + (34 + Math.floor(k / 5) * 24 + (hh >>> 4) % 7 - 3) + '%"><img alt="" data-i="' + sample[k] + '"></span>'; }).join('');
     const pet = id => '<span class="an ' + id + '">' + art(PETS[id][0], PETS[id][1], id === 'bridge' ? 6 : 5, '') + '</span>';
     const p = $('bigpond'); // animals over the flowers, the bridge over all
     p.innerHTML = fl + mine.filter(id => id !== 'bridge').map(pet).join('') + (mine.includes('bridge') ? pet('bridge') : '');
     p.setAttribute('role', 'img'); p.setAttribute('aria-label', say('myPond') + ': ' + have.length + '/15 ' + say('flower') + (mine.length ? ', ' + mine.map(id => say('i_' + id)).join(', ') : ''));
+    p.querySelectorAll('img[data-i]').forEach(im => padOnly(+im.dataset.i).then(u => { im.src = u; }));
     const r = p.getBoundingClientRect(); p.prepend(pondWater(Math.round(r.width / 6) || 85, Math.round(r.height / 6) || 50)); // pond pixels about the size of the tiles'
     $('pondtitle').textContent = say('myPond'); $('storetitle').textContent = say('store'); $('storehint').textContent = say('storeHint');
     $('pondempty').textContent = have.length ? '' : say('pondEmpty'); $('pondempty').hidden = !!have.length;
@@ -1218,9 +1229,32 @@ window.addEventListener('load', () => {
   }
   $('album').onclick = () => { $('map').hidden = true; $('pond-screen').hidden = false; $('critters').textContent = ''; scrollTo(0, 0); openPond(); paintBackdrop(); $('pondback').focus(); };
   $('pondback').onclick = () => showMap();
+  const ripples = [];
+  function ripple(p, fx, fy) { // pixel rings on the pond's own pixel grid: a bright crest with a dark trough, two rings, breaking up as they spread
+    const water = p.querySelector('canvas'); let rc = p.querySelector('canvas.ripples');
+    if (!rc) { rc = document.createElement('canvas'); rc.className = 'ripples'; rc.width = water.width; rc.height = water.height; water.after(rc); }
+    ripples.push({ x: fx * rc.width, y: fy * rc.height, t0: performance.now(), rc });
+    if (ripples.length > 1) return; // the loop is already running
+    (function frame(now) {
+      const cvs = new Set(ripples.map(q => q.rc)); cvs.forEach(c => c.getContext('2d').clearRect(0, 0, c.width, c.height));
+      for (let n = ripples.length - 1; n >= 0; n--) {
+        const q = ripples[n], step = Math.floor((now - q.t0) / 90), ctx = q.rc.getContext('2d'); // one pond pixel per step
+        if (step > 14 || !q.rc.isConnected) { ripples.splice(n, 1); continue; }
+        [[step + 1, '#e8f7ff'], [step - 3, '#9fd6ea']].forEach(([rad, col]) => {
+          if (rad < 1) return;
+          for (let dy = -Math.ceil(rad * .6); dy <= rad * .6 + 1; dy++) for (let dx = -rad - 1; dx <= rad + 1; dx++) {
+            if (Math.abs(Math.hypot(dx, dy / .6) - rad) >= .55 || hash(dx, dy, step) % 15 < step) continue; // an oval ring, fading pixel by pixel
+            ctx.fillStyle = col; ctx.fillRect(Math.round(q.x) + dx, Math.round(q.y) + dy, 1, 1);
+            if (dy > 0) { ctx.fillStyle = POND[0].dark; ctx.fillRect(Math.round(q.x) + dx, Math.round(q.y) + dy + 1, 1, 1); }
+          }
+        });
+      }
+      if (ripples.length) requestAnimationFrame(frame); else cvs.forEach(c => c.getContext('2d').clearRect(0, 0, c.width, c.height));
+    })(performance.now());
+  }
   $('bigpond').addEventListener('pointerdown', e => { // a tap drops a ring of waves that pushes nearby flowers away
     const p = $('bigpond'), r = p.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    for (let k = 0; k < 2; k++) { const w = document.createElement('span'); w.className = 'ring'; w.style.left = x + 'px'; w.style.top = y + 'px'; p.appendChild(w); setTimeout(() => w.remove(), 1600); }
+    ripple(p, x / r.width, y / r.height);
     p.querySelectorAll('.fl').forEach(f => {
       const fx = parseFloat(f.style.left) / 100 * r.width, fy = parseFloat(f.style.top) / 100 * r.height, d = Math.max(1, Math.hypot(fx - x, fy - y));
       if (d > 160) return;
