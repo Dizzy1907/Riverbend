@@ -37,6 +37,7 @@ button:active{transform:translateY(4px);box-shadow:none}
 button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab9776;box-shadow:0 4px 0 #ab9776}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:18px;width:min(92vw,560px)}
 #grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;padding:2px 0;font-size:22px;font-weight:600}
+#pager{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:24px}#pageno{background:var(--card);border:3px solid var(--ink);padding:6px 14px;min-width:6.5em;text-align:center}#prevp .px{transform:scaleX(-1)}
 #grid small{font-size:13px;color:#c58a00;min-height:1em}
 #grid .cur{background:var(--water);color:#fff}
 #grid .cur small{color:var(--gold)}
@@ -117,7 +118,7 @@ body.still .t.hint{animation:none;opacity:.55}
 <body>
 <div id="sky" aria-hidden="true"><canvas id="backdrop"></canvas></div>
 <div id="app">
-<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="album"></button></div><div id="grid"></div></div>
+<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="album"></button></div><div id="grid"></div><div id="pager"><button id="prevp" aria-label="Previous page"></button><span id="pageno"></span><button id="nextp" aria-label="Next page"></button></div></div>
 <div id="board-screen" hidden>
 <div id="bar"><span id="info"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span></span><button id="undo" aria-label="Undo"></button><button id="help"></button><button id="maplink" aria-label="Map"></button></div>
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -883,7 +884,7 @@ window.addEventListener('load', () => {
     ctx.putImageData(img, 0, 0);
   }
 
-  let backT; addEventListener('resize', () => { clearTimeout(backT); backT = setTimeout(paintBackdrop, 150); });
+  let backT; addEventListener('resize', () => { clearTimeout(backT); backT = setTimeout(() => { paintBackdrop(); if (!$('map').hidden) { const first = $('grid').firstChild; mapLevel = first ? +first.firstChild.textContent : 0; page = -1; showLevels(); } }, 150); }); // a new screen size can change the page size
 
   // background: drifting pixel clouds and a few falling petals
   const CLOUD = ['....wwww......', '..wwwwwwww.ww.', '.wwwwwwwwwwwww', 'wwwwwwwwwwwwww', '.ssssssssssss.'];
@@ -951,16 +952,35 @@ window.addEventListener('load', () => {
     $('map').querySelector('.sub').textContent = relaxOn ? 'Relax mode: no turn limit, no stars, no hurry.' : 'Turn the tiles so the water reaches every flower.';
     showRelax();
     $('album').textContent = 'Flower album ' + album().length + '/15'; $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
+    page = -1; mapLevel = st ? level : 0; scrollTo(0, 0); // open on the page of the level just played, or the current one
+    showLevels();
+  }
+
+  // the level map is paged: each page is as many full rows as fit on screen, and the next page opens once this one is beaten
+  let page = -1, mapLevel = 0;
+  function pageSize() { // full rows that fit under the strip without scrolling, at least two
+    const g = $('grid'), cs = getComputedStyle(g), cols = cs.gridTemplateColumns.split(' ').length, gap = parseFloat(cs.rowGap) || 0;
+    const cell = (g.clientWidth - gap * (cols - 1)) / cols + 4, room = innerHeight - g.getBoundingClientRect().top - 110; // 4: button shadow; 110: page arrows and margin
+    return cols * Math.max(2, Math.floor((room + gap) / (cell + gap)));
+  }
+  function showLevels() {
     const g = $('grid'); g.textContent = '';
-    for (let l = 1; l <= progress.unlocked + 9; l++) {
+    const size = pageSize(), last = Math.floor((progress.unlocked - 1) / size); // pages up to the current level's are open
+    if (page < 0) page = Math.floor(((mapLevel || progress.unlocked) - 1) / size);
+    page = Math.min(Math.max(0, page), last);
+    for (let l = page * size + 1; l <= (page + 1) * size; l++) {
       const b = document.createElement('button'), n = progress.stars[l] || 0;
       b.innerHTML = l + '<small>' + stars(Math.min(3, Math.max(0, n | 0))) + '</small>';
       if (l === progress.unlocked) b.className = 'cur';
       if (l > progress.unlocked) b.disabled = true;
-      b.onclick = () => start(l); b.style.setProperty('--k', Math.min(l, 40)); // pop in one after another
+      b.onclick = () => start(l); b.style.setProperty('--k', l - page * size); // pop in one after another
       g.appendChild(b);
     }
+    $('pageno').textContent = 'Page ' + (page + 1);
+    $('prevp').disabled = page === 0; $('nextp').disabled = page >= last; // the next page stays shut until every level here is beaten
   }
+  $('prevp').innerHTML = icon('play'); $('nextp').innerHTML = icon('play');
+  $('prevp').onclick = () => { page--; showLevels(); }; $('nextp').onclick = () => { page++; showLevels(); };
 
   const runKey = () => daily ? 'd' + daily : 'L' + level; // which saved attempt belongs to the open level
   function start(l, seed) {
