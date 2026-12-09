@@ -94,6 +94,7 @@ h1 span{display:inline-block;animation:hop 3s steps(1) infinite;animation-delay:
 body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .album>*,body.still .px-fire,body.still #lives.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
 pre{padding:12px}
 .t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
+.t.pop .fw,.t.pop .fdry{transform-box:fill-box;transform-origin:center;animation:bloompop .45s steps(3)}@keyframes bloompop{40%{transform:scale(1.14)}} /* the flower bursts open */
 body.still .t.hint{animation:none;opacity:.55}
 #ov .ad{font-size:48px;color:var(--water)}
 #ov .tip{margin:0;max-width:20em;font-size:19px;font-weight:400;line-height:1.4}
@@ -519,12 +520,16 @@ window.addEventListener('load', () => {
   $('mot').onclick = () => { motionPref = still.matches ? 'on' : 'off'; store('riverbend.motion', motionPref); showMot(); };
   showMot();
   sysStill.addEventListener('change', showMot); // system setting changed while open: keep CSS effects in step with the water
-  const flowFrame = (g, k) => { const a = g.fr[g.side] || (g.fr[g.side] = []); return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k })); };
+  const flowFrame = (g, k) => { // wet frames by entry side; a flower whose centre is still dry keeps its bud closed
+    const bud = g.kind === 'flower' && !g.open, key = g.side + (bud ? 'b' : ''), a = g.fr[key] || (g.fr[key] = []);
+    return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k, bud }));
+  };
   const showFlow = g => g.wet.setAttribute('href', flowFrame(g, fk));
   function frontMap(g, side) { // per pixel: when the front reaches it (-1 = not channel); the middle leads, banks lag
     const key = 'v' + side; if (g[key]) return g[key];
     const chan = chanOf(g.m), depth = depthOf(chan), fd = flowDist(chan, side), v = [];
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) v.push(chan(x, y) ? fd.get(y * T + x) + 5 - Math.min(depth(x, y), 5) : -1);
+    if (g.kind === 'flower') { const vc = v[11 * T + 11]; for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (v[y * T + x] < 0 && Math.hypot(x - 11.5, y - 11.5) < 7.6) v[y * T + x] = vc; } // the pad's rim greens when the centre gets water
     v.max = Math.max(...v); return (g[key] = v);
   }
   // water in a tile is the stretch between its tail and its head (in front-map units, see frontMap)
@@ -534,6 +539,10 @@ window.addEventListener('load', () => {
     const g = tiles[i], f = fills[i], v = frontMap(g, f.side);
     const head = Math.min(v.max + 1, at(f.hs, now)), tail = Math.min(v.max + 1, at(f.ts, now)), key = f.side + ':' + head + ':' + tail;
     f.wet = head > tail;
+    if (g.kind === 'flower') {
+      const vc = v[11 * T + 11], open = head > vc && tail <= vc;
+      if (open !== !!g.open) { g.open = open; showFlow(g); if (open && !still.matches) { g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); } }
+    }
     if (f.drawn === key) return; f.drawn = key;
     g.cp.textContent = '';
     for (let y = 0; y < T; y++) for (let x = 0; x < T;) {
@@ -657,6 +666,10 @@ window.addEventListener('load', () => {
           const bud = Math.abs(dx) < (dy < -1.5 ? 1 : 1.6) && dy > -3.6 && dy < 1;
           if (bud) set(x, y, dy < -2.5 ? '#e0cbb0' : dx < 0 ? '#c4a07e' : '#9a7a5a'); // a faded, closed bud waiting for water
           if (dy >= 1 && dy < 2.6 && Math.abs(dx) < 2.6) set(x, y, Math.abs(dx) < 1 ? '#a8884e' : '#7a5a2a');
+        } else if (frame.bud) { // watered pad, centre not reached yet: a fresh closed bud
+          const bud = Math.abs(dx) < (dy < -1.5 ? 1 : 1.6) && dy > -3.6 && dy < 1;
+          if (bud) set(x, y, dy < -2.5 ? bloom[0] : dx < 0 ? bloom[1] : bloom[2]);
+          if (dy >= 1 && dy < 2.6 && Math.abs(dx) < 2.6) set(x, y, Math.abs(dx) < 1 ? '#86c95e' : '#4f8f3c');
         } else if (r < 4.6) {
           const th = Math.atan2(dy, dx), petal = Math.cos(petals * th) > -.35;
           if (r < 1.8) set(x, y, bi === 3 ? (dx + dy > 0 ? '#c8601a' : '#f08a2a') : dx + dy > 0 ? '#e8a400' : '#ffd65a');
@@ -929,7 +942,7 @@ window.addEventListener('load', () => {
     showLives(); $('critters').textContent = ''; // visitors leave with the board
     const hero = $('hero');
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
-    heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
+    heroTiles.forEach((g, k) => { if (k) g.side = 3; g.open = true; showFlow(g); }); // water enters each strip tile from the west
     $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
     season = 0; document.body.dataset.season = 0;
     document.body.classList.toggle('relax', relaxOn); paintBackdrop(); // map: spring
