@@ -541,7 +541,7 @@ window.addEventListener('load', () => {
     f.wet = head > tail;
     if (g.kind === 'flower') {
       const vc = v[11 * T + 11], open = head > vc && tail <= vc;
-      if (open !== !!g.open) { g.open = open; showFlow(g); if (open && !still.matches) { g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); } }
+      if (open !== !!g.open) { g.open = open; showFlow(g); if (open) { sound(SND.bloom(0)); if (!still.matches) { g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); } } } // chime and pop together, only when it really opens
     }
     if (f.drawn === key) return; f.drawn = key;
     g.cp.textContent = '';
@@ -817,9 +817,6 @@ window.addEventListener('load', () => {
     await run(-12, back(0) + a + 10, t => parts.forEach((el, k) => place(el, t - back(k), P2, fd, inward, flat, dive))); // over the edge and down behind it
     win.remove();
   }
-
-
-
   const visit = (fn, min, max) => (async () => { for (;;) { await nap(rand(min, max)); if (onBoard()) await fn().catch(e => console.warn('visitor', e)); } })(); // each visitor comes back now and then, never on a fixed path
   visit(birdVisit, 10000, 30000); visit(catVisit, 6000, 18000);
 
@@ -927,6 +924,7 @@ window.addEventListener('load', () => {
   const openSettings = on => { $('settings').hidden = !on; $('gear').setAttribute('aria-expanded', on); };
   $('gear').innerHTML = icon('gear'); $('gear').onclick = () => openSettings($('settings').hidden);
   document.addEventListener('click', e => { if (!$('settings').hidden && !$('corner').contains(e.target)) openSettings(false); }); // a tap elsewhere closes it
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) { openSettings(false); $('gear').focus(); } });
   $('undo').innerHTML = icon('undo'); $('maplink').innerHTML = icon('home');
   $('album').onclick = () => { // one cell per bloom kind: the real pixel flower once collected, a ? until then
     const have = album(), sample = [];
@@ -1163,7 +1161,6 @@ window.addEventListener('load', () => {
     else {
       sound(click); buzz(10);
       if (fed.length) sound(SND.trickle);
-      fed.filter(([i]) => st.lv.flowers.includes(i)).forEach(([, ms]) => sound(SND.bloom((ms + STEP / 2) / 1000))); // chime as the water reaches the flower
     }
   }
   $('board').addEventListener('click', e => { const g = e.target.closest('[data-i]'); if (g) onTap(+g.dataset.i); });
