@@ -88,12 +88,13 @@ h1 span{display:inline-block;animation:hop 3s steps(1) infinite;animation-delay:
 #board .r{animation:fade .3s steps(3) both;animation-delay:calc(var(--k,0) * 16ms)}
 #ov.on>div{animation:pop .3s steps(4) backwards}
 #ov .s .px{animation:pop .4s steps(4) backwards .25s}#ov .s .px:nth-child(2){animation-delay:.5s}#ov .s .px:nth-child(3){animation-delay:.75s}
+#ov .book>*{animation:pop .3s steps(4) backwards;animation-delay:calc(var(--k,0) * 40ms)}
 #ov .shop>*{animation:pop .3s steps(4) backwards;animation-delay:calc(var(--k,0) * 40ms)}
 .px-fire{transform-origin:50% 100%;animation:flick .5s steps(1) infinite}
 #lives.low .px{animation:beat .7s steps(1) infinite} /* last life beats */
 #hp.shake{animation:shake .4s steps(4)}
 @media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}button:not(:disabled):active{transform:translateY(4px);box-shadow:none}}
-body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .shop>*,body.still .px-fire,body.still #lives.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
+body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .shop>*,body.still #ov .book>*,body.still .px-fire,body.still #lives.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
 pre{padding:12px}
 .t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
 .t.pop .fw,.t.pop .fdry{transform-box:fill-box;transform-origin:center;animation:bloompop .45s steps(3)}@keyframes bloompop{40%{transform:scale(1.14)}} /* the flower bursts open */
@@ -122,9 +123,10 @@ body.still .t.hint{animation:none;opacity:.55}
 .wave{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:6px;background:#62afcb;box-shadow:6px 6px 0 #33768f;animation:sway var(--t) steps(12) var(--dl) infinite alternate}@keyframes sway{to{transform:translateX(48px)}}
 body:not(.menu) .wave{display:none} /* board ponds change with the season; these are the menu's spring water */
 .spark{position:absolute;left:var(--x);top:var(--y);width:6px;height:2px;background:#d8f1ff;opacity:0;animation:tw var(--t) steps(1) var(--dl) infinite}@keyframes tw{0%,70%{opacity:0}72%,90%{opacity:.9}}
-.lily{position:absolute;image-rendering:pixelated;animation:lily var(--t) steps(3) var(--dl) infinite alternate}@keyframes lily{to{transform:translate(var(--dx),var(--dy))}}
+.lily{position:absolute;z-index:1;image-rendering:pixelated;animation:lily var(--t) steps(var(--n)) var(--dl) infinite alternate} /* over the water lines and sparkles */@keyframes lily{to{transform:translate(var(--dx),var(--dy))}}
 .pond.big{cursor:pointer;touch-action:manipulation}.pond .fl{transition:left 1.2s ease-out,top 1.2s ease-out}
 .pond canvas.ripples{pointer-events:none}
+.book{display:grid;grid-template-columns:repeat(5,52px);gap:8px;justify-content:center}.book span{display:flex;align-items:center;justify-content:center;width:52px;height:52px;background:#efe2c6;border:2px dashed #ab9776;font-size:22px;color:#ab9776}.book .pic{border:2px solid #3b2a20;background:#3f8fae}.book img{width:72px;height:72px;flex:none;image-rendering:pixelated}
 body.still .pond *,body.still .spark,body.still .wave,body.still .lily{animation:none}
 [data-season="1"] .petal{background:#ffd65a;box-shadow:6px 6px 0 #fff3b0}
 [data-season="2"] .petal{background:#e0803a;box-shadow:6px 6px 0 #c9a24a}
@@ -137,7 +139,7 @@ body.still .pond *,body.still .spark,body.still .wave,body.still .lily{animation
 <body>
 <div id="sky" aria-hidden="true"><canvas id="backdrop"></canvas></div>
 <div id="app">
-<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="album"></button></div><div id="grid"></div><div id="pager"><button id="prevp" aria-label="Previous page"></button><span id="pageno"></span><button id="nextp" aria-label="Next page"></button></div></div>
+<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="album"></button><button id="book"></button></div><div id="grid"></div><div id="pager"><button id="prevp" aria-label="Previous page"></button><span id="pageno"></span><button id="nextp" aria-label="Next page"></button></div></div>
 <div id="pond-screen" hidden><h1 id="pondtitle"></h1><div class="pbar"><button id="pondback"></button><span id="wallet"></span></div><div class="pond big" id="bigpond"></div><p class="tip" id="pondempty"></p><h2 id="storetitle"></h2><div class="shop" id="shop"></div><p class="tip" id="storehint"></p></div>
 <div id="board-screen" hidden>
 <div id="bar"><span id="info"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span></span><button id="undo" aria-label="Undo"></button><button id="help"></button><button id="maplink" aria-label="Map"></button></div>
@@ -319,7 +321,7 @@ const STR = {
     t_relax: 'Relax mode', b_relax: 'No turn limit and no lives to lose. Wins give no stars, so they do not open new levels. Earn a star in normal mode for that.',
     t_help: 'Stuck?', b_help: 'Tap {0} Tip to watch a short ad and see a tile to turn next. Low on turns? It gives +5 moves instead. Out of lives? Watch one for an extra life.',
     t_daily: 'Daily river', b_daily: 'A new river every day, made from the date. Win it to get a ✓ on the map.',
-    myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge"
+    myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15"
   },
   tr: {
     sub: 'Taşları çevir, su her çiçeğe ulaşsın.', subRelax: 'Rahat mod: hamle sınırı yok, yıldız yok, acele yok.',
@@ -344,7 +346,7 @@ const STR = {
     t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, kaybedecek can yok. Kazanmak yıldız vermez, bu yüzden yeni bölüm açmaz. Bunun için normal modda yıldız kazan.',
     t_help: 'Takıldın mı?', b_help: '{0} İpucu düğmesine dokun, kısa bir reklam izle ve çevrilecek taşı gör. Hamlen azsa yerine +5 hamle verir. Canın bittiyse bir reklamla fazladan can al.',
     t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir. Kazanırsan haritada ✓ çıkar.',
-    myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü"
+    myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15"
   },
   es: {
     sub: 'Gira las piezas para que el agua llegue a cada flor.', subRelax: 'Modo relax: sin límite de movimientos, sin estrellas, sin prisa.',
@@ -369,7 +371,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos y sin vidas que perder. Las victorias no dan estrellas, así que no abren niveles nuevos. Para eso, gana una estrella en modo normal.',
     t_help: '¿Atascado?', b_help: 'Toca {0} Pista para ver un anuncio corto y saber qué pieza girar. ¿Pocos movimientos? Te da +5 en su lugar. ¿Sin vidas? Mira uno para una vida extra.',
     t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha. Gánalo para ver un ✓ en el mapa.',
-    myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera"
+    myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15"
   },
   de: {
     sub: 'Dreh die Teile, bis das Wasser jede Blume erreicht.', subRelax: 'Entspannt: kein Zuglimit, keine Sterne, keine Eile.',
@@ -394,7 +396,7 @@ const STR = {
     t_relax: 'Entspannt', b_relax: 'Kein Zuglimit und keine Leben zu verlieren. Siege geben keine Sterne und öffnen daher keine neuen Level. Dafür brauchst du einen Stern im normalen Modus.',
     t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp, sieh eine kurze Werbung und erfahre, welches Teil du drehen sollst. Wenig Züge? Dann gibt es stattdessen +5 Züge. Keine Leben mehr? Sieh eine für ein Extra-Leben.',
     t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut. Gewinne ihn für ein ✓ auf der Karte.',
-    myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke"
+    myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15"
   },
   fr: {
     sub: 'Tourne les tuiles pour que l’eau atteigne chaque fleur.', subRelax: 'Mode zen : pas de limite, pas d’étoiles, pas de stress.',
@@ -419,7 +421,7 @@ const STR = {
     t_relax: 'Mode zen', b_relax: 'Pas de limite de coups ni de vies à perdre. Les victoires ne donnent pas d’étoiles, donc n’ouvrent pas de nouveaux niveaux. Pour cela, gagne une étoile en mode normal.',
     t_help: 'Bloqué ?', b_help: 'Touche {0} Indice pour regarder une courte pub et voir quelle tuile tourner. Peu de coups ? Tu reçois +5 coups à la place. Plus de vies ? Regarde-en une pour une vie en plus.',
     t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date. Gagne-la pour avoir un ✓ sur la carte.',
-    myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois"
+    myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15"
   },
   pt: {
     sub: 'Gire as peças para a água chegar a cada flor.', subRelax: 'Modo relax: sem limite de jogadas, sem estrelas, sem pressa.',
@@ -444,7 +446,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas e sem vidas a perder. Vitórias não dão estrelas, então não abrem novos níveis. Para isso, ganhe uma estrela no modo normal.',
     t_help: 'Travou?', b_help: 'Toque em {0} Dica para ver um anúncio curto e saber qual peça girar. Poucas jogadas? Você ganha +5 jogadas. Sem vidas? Assista um para ganhar uma vida extra.',
     t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data. Vença para ganhar um ✓ no mapa.',
-    myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira"
+    myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15"
   }
 };
 
@@ -1090,7 +1092,8 @@ window.addEventListener('load', () => {
         let pp = (a, b, c) => put(x + a, y + b, c);
         if (!onBoard) { const lc = document.createElement('canvas'), lx = lc.getContext('2d'); lc.width = lc.height = 15; lc.className = 'lily';
           Object.assign(lc.style, { left: parseFloat(cv.style.left) + (x - 7) * P + 'px', top: parseFloat(cv.style.top) + (y - 7) * P + 'px', width: 15 * P + 'px', height: 15 * P + 'px' });
-          lc.style.cssText += ';--dx:' + (hh % 2 ? 3 : -3) * P + 'px;--dy:' + ((hh >>> 3) % 3 - 1) * P + 'px;--t:' + (5 + hh % 5) + 's;--dl:' + (-(hh % 7)) + 's';
+          const mx = 6 + hh % 5, my = (hh >>> 3) % 7 - 3; // drift a whole number of pond pixels, one per step, so pads stay crisp
+          lc.style.cssText += ';--dx:' + (hh % 2 ? mx : -mx) * P + 'px;--dy:' + my * P + 'px;--n:' + Math.max(mx, Math.abs(my)) + ';--t:' + (7 + hh % 6) + 's;--dl:' + (-(hh % 9)) + 's';
           pp = (a, b, c) => { lx.fillStyle = c; lx.fillRect(a + 7, b + 7, 1, 1); }; $('sky').insertBefore(lc, cv.nextSibling); }
         const R = 3.4 + (hh >>> 12) % 3, pad = season === 2 ? ['#6a6a2a', '#9a9a3a', '#b8b85a'] : ['#2f7a3a', '#4fae5c', '#7fd07a'];
         for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const r = Math.hypot(dx, dy); if (r <= R && !(dx > 0 && dy < 0 && Math.abs(dx + dy) < 1.2)) pp(dx, dy, r > R - 1 ? pad[0] : dx + dy < -2 ? pad[2] : pad[1]); else if (r <= R + 1 && dx + dy > 0) pp(dx, dy, W.dark); }
@@ -1229,6 +1232,12 @@ window.addEventListener('load', () => {
   }
   $('album').onclick = () => { $('map').hidden = true; $('pond-screen').hidden = false; $('critters').textContent = ''; scrollTo(0, 0); openPond(); paintBackdrop(); $('pondback').focus(); };
   $('pondback').onclick = () => showMap();
+  $('book').onclick = () => { // one page cell per bloom kind: the flower on water once collected, a ? until then
+    const have = album(), sample = [];
+    for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
+    overlay(say('book', have.length) + '<div class="book">' + sample.map((i, k) => have.includes(k) ? '<span class="pic" style="--k:' + k + '"><img alt="' + say('flower') + '" data-i="' + i + '"></span>' : '<span style="--k:' + k + '">?</span>').join('') + '</div>', [[say('close'), closeOv]]);
+    $('ov').querySelectorAll('img[data-i]').forEach(im => padOnly(+im.dataset.i).then(u => { im.src = u; }));
+  };
   const ripples = [];
   function ripple(p, fx, fy) { // pixel rings on the pond's own pixel grid: a bright crest with a dark trough, two rings, breaking up as they spread
     const water = p.querySelector('canvas'); let rc = p.querySelector('canvas.ripples');
@@ -1286,7 +1295,7 @@ window.addEventListener('load', () => {
     document.body.classList.toggle('relax', relaxOn);
     $('map').querySelector('.sub').textContent = say(relaxOn ? 'subRelax' : 'sub');
     showRelax();
-    $('album').innerHTML = say('myPond') + ' · ' + icon('coin') + tokens(); $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
+    $('album').innerHTML = say('myPond') + ' · ' + icon('coin') + tokens(); $('book').textContent = say('book', album().length); $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     page = -1; mapLevel = st ? level : 0; scrollTo(0, 0); // open on the page of the level just played, or the current one
     showLevels();
   }
