@@ -751,10 +751,11 @@ window.addEventListener('load', () => {
     const L = r.left - o, T = r.top - o, RR = r.right + o, Bv = r.bottom + 20; // outer frame edges (the bottom has a thicker shadow)
     // side: start corner, walking direction d, outward normal n, angle that puts the feet toward the board, clip window
     const sides = [
-      { O: [L, T + 1], d: [1, 0], n: [0, -1], ang: 0, len: RR - L, box: [L, T + 1 - room, RR - L, room] },
-      { O: [RR - 1, T], d: [0, 1], n: [1, 0], ang: 90, len: Bv - T, box: [RR - 1, T, room, Bv - T] },
-      { O: [RR, Bv - 1], d: [-1, 0], n: [0, 1], ang: 180, len: RR - L, box: [L, Bv - 1, RR - L, room] },
-      { O: [L + 1, Bv], d: [0, -1], n: [-1, 0], ang: 270, len: Bv - T, box: [L + 1 - room, T, room, Bv - T] }];
+      // windows reach in to the tiles, so a segment tilting at the bend is drawn over the wooden frame, not cut at its outer edge
+      { O: [L, T + 1], d: [1, 0], n: [0, -1], ang: 0, len: RR - L, box: [L, T + 1 - room, RR - L, r.top - (T + 1 - room)] },
+      { O: [RR - 1, T], d: [0, 1], n: [1, 0], ang: 90, len: Bv - T, box: [r.right, T, RR - 1 + room - r.right, Bv - T] },
+      { O: [RR, Bv - 1], d: [-1, 0], n: [0, 1], ang: 180, len: RR - L, box: [L, r.bottom, RR - L, Bv - 1 + room - r.bottom] },
+      { O: [L + 1, Bv], d: [0, -1], n: [-1, 0], ang: 270, len: Bv - T, box: [L + 1 - room, T, r.left - (L + 1 - room), Bv - T] }];
     const wide = r.left > room + o && innerWidth - r.right > room + o; // narrow screens: no room beside the board, so top and bottom only
     const pick = wide ? sides : [sides[0], sides[2]], sd = pick[Math.floor(Math.random() * pick.length)], f = Math.random() < .5 ? 1 : -1;
     const dist = rand(40, Math.max(41, Math.min(220, sd.len - W - 40)));
