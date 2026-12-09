@@ -30,6 +30,7 @@ A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs
 - Behind everything: a sky over a tree-lined far shore (for the clouds and the sparrow), and a calm pixel pond the board floats on (lily pads, fish shadows, ripples; autumn leaves, winter ice), a different one per level.
 - Stepped, sprite-like motion. A settings menu (gear, top corner) holds sound, animation (starts from the system reduced-motion setting) and relax mode.
 - Soft browser-made sounds and phone buzz, one switch.
+- Languages: English, Türkçe, Español, Deutsch, Français, Português. Picked from the device, changeable in settings; all text lives in one table (STR) in index.html.
 
 ## Constraints
 - Single `index.html`, plain JS, no build step for the web page.
