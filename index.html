@@ -44,7 +44,7 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 #bar{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;gap:10px;width:min(92vw,calc(100vh - 270px),560px);margin-bottom:34px;font-size:18px}
 #info{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:3px solid var(--ink);padding:6px 12px;min-height:44px;white-space:nowrap}
 #bar>button{padding-left:12px;padding-right:12px}
-#board .t:focus-visible{outline:3px dashed var(--water);outline-offset:-3px}
+#board .t:focus{outline:none}#board .t:focus-visible{outline:3px dashed var(--water);outline-offset:-3px} /* no ring on tap; a square pixel ring only for keyboard players */
 .t{cursor:pointer}.t.block{cursor:default}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
 image{image-rendering:pixelated}
