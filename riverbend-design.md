@@ -13,6 +13,7 @@ A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs
 - **No time limit inside a level.** The only limit is turns per level.
 - **Shared lives.** 5 lives across all levels. Running out of turns costs 1 life and resets the level. One life comes back every 20 minutes (device clock); a rewarded ad gives +1. At 0 lives, normal levels and the daily river wait.
 - **Stars by moves:** the fewest moves (or up to 2 more) = 3, up to max(4, 60% of the spare turns) extra = 2, more = 1. Undo does not give a move back; losing a life deals the board again and restarts the count.
+- **Map:** pages of full rows that fit the screen (no scrolling, no gaps); the next page opens once every level on this one is beaten.
 - **The next level opens only with a star.** A beaten level stays beaten; best stars per level are kept.
 - **Relax mode:** no turn limit, no lives used, no stars, opens no new levels. Its own lavender look.
 - **Daily river:** one 5×5 river per day from the local date; always scored; win streak counted (🔥).
