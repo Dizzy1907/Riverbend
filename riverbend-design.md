@@ -17,7 +17,7 @@ A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs
 - **Tokens:** 2 per new star above the level's best, 5 for the first daily-river win of a day, and a daily gift for the first visit of each day (3,4,5,6,7,8, then 15 on day 7 in a row; a missed day starts over). Flowers are never sold or gifted: they come only from levels.
 - **Motion:** on by default, even when the device asks for reduced motion; the player turns it off in settings.
 - **Flower book:** a menu button showing the 15 bloom kinds, collected ones as flowers on water, the rest as ?.
-- **My pond:** the map button opens the player's pond page (its own screen, a big pond to watch, the store below): every collected bloom on a pad, plus what they bought in the store (frog 15, dragonfly 20, duck 30, turtle 40, koi 50, bridge 80; each bought once).
+- **My pond:** the map button opens the player's pond page (the whole screen is the pond: a stream runs across it and carries the flowers round and round; animals are frame-animated and each behaves its own way; the store is a pop-up): every collected bloom on a pad, plus what they bought in the store (frog 15, dragonfly 20, duck 30, turtle 40, koi 50, bridge 80; each bought once).
 - **The next level opens only with a star.** A beaten level stays beaten; best stars per level are kept.
 - **Relax mode:** no turn limit, no lives used, no stars, opens no new levels. Its own lavender look.
 - **Daily river:** one 5×5 river per day from the local date; always scored; win streak counted (🔥).
