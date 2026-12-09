@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off Behind it all: a pixel landscape of hills, trees, a meadow and a winding river that changes with the seasons.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off Behind it all: the same top-down pixel meadow as the tiles, with a river, trees and rocks; a won board melts into it.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -18,6 +18,7 @@
 html,body{margin:0;min-height:100%;color:var(--ink);font-family:Silkscreen,Tiny5,"Pixelify Sans",ui-monospace,monospace; /* Silkscreen holds only digits; letters come from Tiny5, the clearest small pixel font */ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 body{min-height:100vh;background:#cbebf3} /* the painted backdrop covers this */
 #backdrop{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+body.relax #backdrop{filter:saturate(.55) brightness(1.06)} /* relax: a softer, calmer meadow */
 #sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .cloud{position:absolute;left:var(--x);top:var(--y);width:var(--w);shape-rendering:crispEdges;animation:drift var(--t) linear var(--dl) infinite}
 @keyframes drift{from{transform:translateX(calc(-1 * var(--x) - var(--w)))}to{transform:translateX(calc(100vw - var(--x)))}}
@@ -26,9 +27,11 @@ body{min-height:100vh;background:#cbebf3} /* the painted backdrop covers this */
 #app{display:flex;flex-direction:column;align-items:center;padding:78px 4vw 36px} /* top strip kept clear for the corner: lives, motion, sound */
 #map{display:flex;flex-direction:column;align-items:center}
 h1{font-family:"Pixelify Sans",ui-monospace,monospace;margin:4px 0 12px;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:600;text-shadow:4px 4px 0 #f0c987}
-.sub{margin:0 0 28px;font-size:17px;text-align:center}
+.sub{margin:0 0 28px;font-size:17px;text-align:center;text-shadow:2px 0 #fff6e3,-2px 0 #fff6e3,0 2px #fff6e3,0 -2px #fff6e3,2px 2px #fff6e3,-2px -2px #fff6e3,2px -2px #fff6e3,-2px 2px #fff6e3} /* cream pixel outline: readable over the meadow */
 .hero,#board{display:block;width:min(92vw,560px);height:auto;background:var(--wood2);shape-rendering:crispEdges;box-shadow:0 0 0 5px var(--wood),0 0 0 8px var(--ink),0 12px 0 8px #2e1d12}
 .hero{margin:8px 0 46px}
+#board{transition:box-shadow 1.2s steps(6),background-color 1.2s steps(6)}#board .bl,#board .bd{transition:opacity 1.2s steps(6)}
+body.won #board{background-color:transparent;box-shadow:0 0 0 0 transparent,0 0 0 0 transparent,0 0 0 0 transparent}body.won #board .bl,body.won #board .bd{opacity:0} /* a won board melts into the meadow */
 #board{width:min(92vw,calc(100vh - 270px),560px)} /* the bar and board fit on one screen together */
 button{font:inherit;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:0;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
 button:focus-visible{outline:3px dashed var(--water);outline-offset:3px}
@@ -39,9 +42,9 @@ button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab
 #grid small{font-size:13px;color:#c58a00;min-height:1em}
 #grid .cur{background:var(--water);color:#fff}
 #grid .cur small{color:var(--gold)}
-#bar{display:flex;flex-wrap:wrap;row-gap:16px;align-items:center;justify-content:space-between;gap:14px;width:min(92vw,calc(100vh - 270px),560px);margin-bottom:34px;font-size:18px}
-#bar>button{flex:1 0 30%;padding-left:4px;padding-right:4px}
-#bar>span{background:var(--card);border:3px solid var(--ink);padding:6px 10px;white-space:nowrap;flex:1 0 30%;text-align:center}
+#bar{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;gap:10px;width:min(92vw,calc(100vh - 270px),560px);margin-bottom:34px;font-size:18px}
+#info{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:3px solid var(--ink);padding:6px 12px;min-height:44px;white-space:nowrap}
+#bar>button{padding-left:12px;padding-right:12px}
 #board .t:focus-visible{outline:3px dashed var(--water);outline-offset:-3px}
 .t{cursor:pointer}.t.block{cursor:default}
 .r{transition:transform .15s steps(3);transform-box:fill-box;transform-origin:center}
@@ -98,7 +101,7 @@ body.still .t.hint{animation:none;opacity:.55}
 #ov .tip{margin:0;max-width:20em;font-size:19px;font-weight:400;line-height:1.4}
 #ov .tip b{display:block;margin-bottom:6px;font-size:24px;font-weight:600}
 .modes{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px}
-#relax{min-width:10em} /* same width for on and off, so the row never shifts */
+#settings{position:absolute;right:0;top:54px;display:flex;flex-direction:column;gap:10px;background:var(--card);border:3px solid var(--ink);padding:12px;box-shadow:4px 4px 0 var(--ink)}#settings button{text-align:left;white-space:nowrap}
 .t.locked{cursor:default}
 .album{display:grid;grid-template-columns:repeat(5,48px);gap:8px;justify-content:center}
 .album span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#efe2c6;border:2px dashed #ab9776;font-size:22px;color:#ab9776}
@@ -109,19 +112,19 @@ body.still .t.hint{animation:none;opacity:.55}
 [data-season="3"] .petal{background:#ffffff;box-shadow:6px 6px 0 #e3eef5}
 #lives{display:flex;align-items:center;gap:6px;background:var(--card);border:3px solid var(--ink);padding:4px 10px;min-height:40px;box-shadow:0 4px 0 var(--ink)}#lives small{color:#8a6a4a}
 #corner{position:fixed;top:14px;right:14px;display:flex;gap:10px}#corner button{padding:4px 10px;min-height:40px}
-@media(max-width:600px){.modes button{flex:1 1 40%}#grid{gap:12px}#bar{font-size:16px;row-gap:14px;gap:10px}#bar>span{padding:5px 8px}} /* phones: sound button gets its own strip, bar wraps to two rows */
+@media(max-width:600px){.modes button{flex:1 1 40%}#grid{gap:12px}#bar{font-size:16px}#info{flex:1 0 100%;padding:5px 10px}#bar>button{flex:1}} /* phones: the info strip on top, the three buttons share the row below */
 </style>
 </head>
 <body>
 <div id="sky" aria-hidden="true"><canvas id="backdrop"></canvas></div>
 <div id="app">
-<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="relax"></button><button id="album"></button></div><div id="grid"></div></div>
+<div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="album"></button></div><div id="grid"></div></div>
 <div id="board-screen" hidden>
-<div id="bar"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span><button id="undo">Undo</button><button id="help"></button><button id="maplink">Map</button></div>
+<div id="bar"><span id="info"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span></span><button id="undo" aria-label="Undo"></button><button id="help"></button><button id="maplink" aria-label="Map"></button></div>
 <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 </div>
-<div id="critters" aria-hidden="true"></div><div id="ov" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div><div id="corner"><span id="lives"></span><button id="mot"></button><button id="snd"></button></div>
+<div id="critters" aria-hidden="true"></div><div id="ov" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div><div id="corner"><span id="lives"></span><button id="gear" aria-label="Settings" aria-expanded="false"></button><div id="settings" hidden><button id="snd"></button><button id="mot"></button><button id="relax"></button></div></div>
 <script id="logic">
 const N = 1, E = 2, S = 4, W = 8;
 const rot = m => ((m << 1) | (m >> 3)) & 15;
@@ -428,6 +431,9 @@ window.addEventListener('load', () => {
     star: ['......k......', '.....kwk.....', '.....khk.....', '....khlmk....', 'kkkkkhlmkkkkk', 'khhhhllmmmmdk', '.khllmmmmmdk.', '..klmmmmmdk..', '...kmmmmmk...', '..kmmmkmmdk..', '..kmmk.kmdk..', '.kmdk...kddk.', '.kkk.....kkk.'],
     note: ['...kk.', '...kkk', '...k.k', '...k..', '...k..', '.kkk..', 'kkkk..', 'kkkk..', '.kk...'],
     wave: ['.kk....kk..', 'k..k..k..k.', '....kk....k', '...........', '.kk....kk..', 'k..k..k..k.', '....kk....k'],
+    undo: ['..k......', '.kk......', 'kkkkkkk..', '.kk....k.', '..k.....k', '........k', '.....kkk.'],
+    home: ['....k....', '...kkk...', '..kkkkk..', '.kkkkkkk.', 'kkkkkkkkk', '.k.....k.', '.k.kkk.k.', '.k.k.k.k.', '.kkk.kkk.'],
+    gear: ['....k....', '.k.kkk.k.', '..kkkkk..', '.kkk.kkk.', 'kkk...kkk', '.kkk.kkk.', '..kkkkk..', '.k.kkk.k.', '....k....'],
     play: ['kk....', 'kkk...', 'kkkk..', 'kkkkk.', 'kkkkkk', 'kkkkk.', 'kkkk..', 'kkk...', 'kk....'],
     fire: ['......k....', '.....kk....', '....krrk...', '...krook...', '...kroork..', '..krooook..', '..kooyoork.', '.krooyyook.', 'krooyyyoork', 'kroyyyyyook', '.koyywyyok.', '.koywwwyok.', '..kkkkkkk..']
   };
@@ -437,7 +443,7 @@ window.addEventListener('load', () => {
     heart: { k: '#5a1420', w: '#ffffff', h: '#ffb3bd', l: '#ff6f7e', m: '#e0344a', d: '#9a1a2c' },
     empty: { e: '#9c7e70', f: '#efe2c6' }, nostar: { e: '#b5a283', f: '#efe2c6' },
     star: { k: '#7a4300', w: '#ffffff', h: '#fff3b0', l: '#ffe27a', m: '#ffc425', d: '#d98a00' },
-    note: { k: 'currentColor' }, play: { k: 'currentColor' }, wave: { k: 'currentColor' }, // take the button's text colour, so they grey out with it
+    note: { k: 'currentColor' }, play: { k: 'currentColor' }, wave: { k: 'currentColor' }, undo: { k: 'currentColor' }, home: { k: 'currentColor' }, gear: { k: 'currentColor' }, // take the button's text colour, so they grey out with it
     fire: { k: '#6a1a08', r: '#d8341a', o: '#ff7a1a', y: '#ffd03a', w: '#fff6c8' }
   };
   const icon = (name, n = 1) => { const p = ICON[name], w = p[0].length; let s = '';
@@ -469,7 +475,7 @@ window.addEventListener('load', () => {
   const buzz = p => { if (!muted && navigator.vibrate) navigator.vibrate(p); }; // phone buzz follows the sound switch
   const SND = { turn: [[520, 0, .07, 'triangle', .07, 360]], back: [[360, 0, .07, 'triangle', .07, 520]], trickle: [[300, 0, .2, 'sine', .08, 760], [420, .12, .2, 'sine', .05, 900]],
     bloom: at => [[784, at, .6, 'sine', .07], [1175, at + .08, .7, 'sine', .04]], win: [[523, 0, .4], [659, .15, .4], [784, .3, .6], [1047, .45, 1]], lose: [[330, 0, .4, 'triangle', .08, 220]] };
-  function showSnd() { $('snd').innerHTML = icon('note') + (muted ? ' off' : ' on'); $('snd').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
+  function showSnd() { $('snd').innerHTML = icon('note') + ' Sound: ' + (muted ? 'off' : 'on'); $('snd').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
   // background music: a quiet stream, a slow chord every 7 s and soft notes from that chord, all made by the browser
   let music = null;
   function startMusic() {
@@ -510,7 +516,7 @@ window.addEventListener('load', () => {
   showSnd();
   function showMot() {
     document.body.classList.toggle('still', still.matches);
-    $('mot').innerHTML = icon('wave') + (still.matches ? ' off' : ' on'); $('mot').setAttribute('aria-label', still.matches ? 'Animation off' : 'Animation on');
+    $('mot').innerHTML = icon('wave') + ' Animation: ' + (still.matches ? 'off' : 'on'); $('mot').setAttribute('aria-label', still.matches ? 'Animation off' : 'Animation on');
   }
   $('mot').onclick = () => { motionPref = still.matches ? 'on' : 'off'; store('riverbend.motion', motionPref); showMot(); };
   showMot();
@@ -813,44 +819,31 @@ window.addEventListener('load', () => {
   }
 
 
-  // backdrop: a pixel landscape painted at 1/5 size and scaled up crisp: sky, far hills, near hills with trees, meadow, a winding river
-  const BACK = [ // by season: far hills, near hills, their sunny edge, tree leaves, meadow, meadow shade, river, river bank
-    { far: '#a9cfc0', hill: '#86c95e', shine: '#a6dc7c', tree: '#4f9a4a', meadow: '#9ad46c', shade: '#7cc35a', river: '#5aaeea', bank: '#d6a865' },
-    { far: '#9cc4a8', hill: '#8cbf4a', shine: '#acd660', tree: '#4a8a34', meadow: '#a8cf5a', shade: '#93c44a', river: '#4fa3e0', bank: '#d6a865' },
-    { far: '#c9b48a', hill: '#d9a441', shine: '#ebc060', tree: '#c9702a', meadow: '#cfae58', shade: '#b8913c', river: '#5a9fd0', bank: '#a8834a' },
-    { far: '#dfe8f0', hill: '#eef4f8', shine: '#ffffff', tree: '#5a7a6a', meadow: '#f4f8fb', shade: '#dbe7ee', river: '#8fc4e8', bank: '#c9d8e2' }];
-  const SKY = ['#a8dcf0', '#b9e3f2', '#cbebf3', '#dcf2f4'], SKY_RELAX = ['#cfc6ee', '#d8d0f1', '#e1dbf4', '#ebe6f6'];
+  // backdrop: the same top-down meadow as the tiles (grass, blades, flowerlets, season colours) at the tiles' own pixel size,
+  // with a winding river, round trees and a few rocks, so a won board can melt into it
+  const TREES = [['#4f9a4a', '#7cc35a'], ['#3f8a3a', '#6aae48'], ['#c9702a', '#e8a040'], ['#cfdbe2', '#ffffff']]; // by season: leaves, sunlit side
   function paintBackdrop() {
-    const P = 5, w = Math.ceil(innerWidth / P), ht = Math.ceil(innerHeight / P), cv = $('backdrop'), k = ht / 90; // k: hill heights grow with the screen
-    cv.width = w; cv.height = ht;
-    const ctx = cv.getContext('2d'), pal = BACK[season] || BACK[0], sky = document.body.classList.contains('relax') ? SKY_RELAX : SKY;
-    const fill = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, ww, hh); };
-    const H0 = Math.round(ht * .5), band = H0 / 4;
-    sky.forEach((c, i) => fill(0, Math.round(i * band), w, Math.ceil(band) + 1, c)); // sky bands, dithered where they meet
-    for (let i = 1; i < 4; i++) for (let x = 0; x < w; x += 2) fill(x + (i % 2), Math.round(i * band) - 1, 1, 1, sky[i]);
-    for (let x = 0; x < w; x++) { // far hills
-      const top = H0 - Math.round((4 + 3 * Math.sin(x * .045 + 1) + 2 * Math.sin(x * .11 + 2)) * k);
-      fill(x, top, 1, ht - top, pal.far);
+    const onBoard = !$('board-screen').hidden && st, ref = onBoard ? $('board') : $('hero'); // one backdrop pixel = one tile pixel on screen
+    const P = ref.getBoundingClientRect().width / (onBoard ? st.lv.size * 25 + 1 : 126) || 5;
+    const w = Math.ceil(innerWidth / P), ht = Math.ceil(innerHeight / P), cv = $('backdrop'); cv.width = w; cv.height = ht;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, ht), px = new Uint32Array(img.data.buffer), cache = {}, sea = SEASON[season];
+    const col = c => { c = sea && sea[c] || c; return cache[c] || (cache[c] = (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0); };
+    const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < ht) px[y * w + x] = col(c); };
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const hh = hash(x, y, 77); put(x, y, GRASS[hh % 100 < 10 ? 1 : hh % 100 < 18 ? 2 : 0]); }
+    for (let y = 2; y < ht; y++) for (let x = 0; x < w; x++) if (hash(x, y, 176) % 29 === 0) { put(x, y, '#4f8f3c'); put(x, y - 1, '#5f9f45'); put(x, y - 2, '#c4e88a'); } // grass blades
+    if (season !== 3) for (let y = 1; y < ht - 1; y++) for (let x = 1; x < w - 1; x++) { const hh = hash(x, y, 128); if (hh % 47 === 0) { const p = BLOOM[hh % BLOOM.length]; put(x - 1, y, p); put(x + 1, y, p); put(x, y - 1, p); put(x, y + 1, '#4f8f3c'); put(x, y, '#ffd65a'); } }
+    const RW = 5, yr = x => Math.round(ht * .8 + Math.sin(x * .03) * ht * .05 + Math.sin(x * .011 + 1) * ht * .06); // river: shore to middle like a tile channel
+    for (let x = 0; x < w; x++) { const c = yr(x); for (let d = -RW - 2; d <= RW + 2; d++) { const a = Math.abs(d); put(x, c + d, a > RW + 1 ? '#f0d29a' : a > RW ? '#d6a865' : a === RW ? '#2b7fc4' : a === RW - 1 ? '#3f97de' : hash(x, c + d, 9) % 23 === 0 ? '#f0faff' : '#5aaeea'); } }
+    for (let gy = 4; gy < ht; gy += 16) for (let gx = 4; gx < w; gx += 16) { // a loose grid of spots: some get a tree, a few a rock, none on the river
+      const hh = hash(gx, gy, 31), x = gx + hh % 9, y = gy + (hh >>> 4) % 9;
+      if (Math.abs(y - yr(x)) < RW + 9) continue;
+      if (hh % 5 < 2) {
+        const [leaf, lit] = TREES[season] || TREES[0];
+        for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (Math.hypot(dx, dy) <= 5) put(x + dx + 2, y + dy + 2, '#5a9a43'); // shadow
+        for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const r = Math.hypot(dx, dy); if (r <= 5) put(x + dx, y + dy, r > 4.3 ? '#2f5a2a' : dx + dy < -3 ? lit : leaf); }
+      } else if (hh % 5 === 2) for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx / 1.4, dy) <= 2.1) put(x + dx, y + dy, dx + dy < -1 ? '#e2ddd4' : dx + dy > 1 ? '#8a847b' : '#b9b2a6');
     }
-    const Hn = Math.round(ht * .6), trees = [];
-    for (let x = 0; x < w; x++) { // near hills, sunny top edge, a tree now and then
-      const top = Hn - Math.round((3 + 2.5 * Math.sin(x * .06 + 3) + 1.5 * Math.sin(x * .15)) * k);
-      fill(x, top, 1, ht - top, pal.hill); fill(x, top, 1, 1, pal.shine);
-      if (x > 2 && x < w - 3 && hash(x, 7, 3) % 17 === 0) trees.push([x, top]);
-    }
-    trees.forEach(([x, top]) => { // round pixel tree: trunk and a 5x4 crown
-      fill(x, top - 2, 1, 3, '#7a5236');
-      ['.ttt.', 'ttttt', 'ttttt', '.ttt.'].forEach((row, y) => [...row].forEach((c, dx) => { if (c === 't') fill(x - 2 + dx, top - 6 + y, 1, 1, y === 0 || dx === 1 && y === 1 ? pal.shine : pal.tree); }));
-    });
-    const Hm = Math.round(ht * .68), rw = Math.max(2, Math.round(k * 1.6));
-    for (let x = 0; x < w; x++) { // meadow with tufts and tiny flowers, a river winding through it
-      const top = Hm + Math.round(Math.sin(x * .05) * 1.5);
-      fill(x, top, 1, ht - top, pal.meadow);
-      for (let y = top + 1; y < ht; y++) { const hh = hash(x, y, 11); if (hh % 9 === 0) fill(x, y, 1, 1, pal.shade); else if (season !== 3 && hh % 97 === 0) fill(x, y, 1, 1, BLOOM[hh % BLOOM.length]); }
-      const yc = Math.round(Hm + (ht - Hm) * .5 + (Math.sin(x * .045) * 3 + Math.sin(x * .017 + 1) * 4) * k);
-      fill(x, yc - rw - 1, 1, 2 * rw + 3, pal.bank); fill(x, yc - rw, 1, 2 * rw + 1, pal.river);
-      if (hash(x, 5, 13) % 11 === 0) fill(x, yc - rw + (hash(x, 6, 13) % (2 * rw + 1)), 1, 1, '#d8f1ff'); // sparkle
-    }
+    ctx.putImageData(img, 0, 0);
   }
   let backT; addEventListener('resize', () => { clearTimeout(backT); backT = setTimeout(paintBackdrop, 150); });
 
@@ -887,7 +880,13 @@ window.addEventListener('load', () => {
   const streak = () => { const s = readJSON('riverbend.streak', null); return s && Number.isInteger(s.n) && Number.isInteger(s.day) ? s : null; }; // only trust the shapes we write
   const album = () => { const a = readJSON('riverbend.album', []); return Array.isArray(a) ? a.filter(Number.isInteger) : []; };
   let relaxOn = store('riverbend.relax') === '1';
-  $('relax').onclick = () => { relaxOn = !relaxOn; store('riverbend.relax', relaxOn ? '1' : '0'); showMap(); };
+  const showRelax = () => { $('relax').textContent = 'Relax mode: ' + (relaxOn ? 'on' : 'off'); $('relax').setAttribute('aria-pressed', relaxOn); };
+  $('relax').onclick = () => { relaxOn = !relaxOn; store('riverbend.relax', relaxOn ? '1' : '0'); showRelax(); if ($('board-screen').hidden) showMap(); }; // in a level it applies from the next one
+  showRelax();
+  const openSettings = on => { $('settings').hidden = !on; $('gear').setAttribute('aria-expanded', on); };
+  $('gear').innerHTML = icon('gear'); $('gear').onclick = () => openSettings($('settings').hidden);
+  document.addEventListener('click', e => { if (!$('settings').hidden && !$('corner').contains(e.target)) openSettings(false); }); // a tap elsewhere closes it
+  $('undo').innerHTML = icon('undo'); $('maplink').innerHTML = icon('home');
   $('album').onclick = () => { // one cell per bloom kind: the real pixel flower once collected, a ? until then
     const have = album(), sample = [];
     for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
@@ -905,13 +904,13 @@ window.addEventListener('load', () => {
     heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
     $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
     season = 0; document.body.dataset.season = 0;
-    document.body.classList.toggle('relax', relaxOn); paintBackdrop(); // map: spring, lavender sky in relax
+    document.body.classList.toggle('relax', relaxOn); document.body.classList.remove('won'); paintBackdrop(); // map: spring
     const today = dayKey(new Date()), done = store('riverbend.daily') === String(today), sk = streak();
     const alive = sk && (sk.day === today || sk.day === prevDay(today)) ? sk.n : 0; // a streak lives until a whole day is missed
     $('daily').innerHTML = (done ? 'Daily river ✓' : 'Daily river') + (alive ? ' · ' + icon('fire') + alive : '');
     document.body.classList.toggle('relax', relaxOn);
     $('map').querySelector('.sub').textContent = relaxOn ? 'Relax mode: no turn limit, no stars, no hurry.' : 'Turn the tiles so the water reaches every flower.';
-    $('relax').textContent = 'Relax mode: ' + (relaxOn ? 'on' : 'off'); $('relax').setAttribute('aria-pressed', relaxOn);
+    showRelax();
     $('album').textContent = 'Flower album ' + album().length + '/15'; $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     const g = $('grid'); g.textContent = '';
     for (let l = 1; l <= progress.unlocked + 9; l++) {
@@ -933,10 +932,11 @@ window.addEventListener('load', () => {
     vis = st.tiles.map((m, i) => turnsNeeded(st.lv.tiles[i], m) * 90); // a resumed board starts already turned, no spin
     const sz = st.lv.size; // daily river follows the real month; levels follow the board size, then cycle every 10 levels
     season = daily ? [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][new Date().getMonth()] : sz < 7 ? sz - 3 : Math.floor((l - 56) / 10) % 4;
-    document.body.dataset.season = season; document.body.classList.toggle('relax', st.relax); paintBackdrop();
+    document.body.dataset.season = season; document.body.classList.toggle('relax', st.relax); document.body.classList.remove('won');
     $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
+    paintBackdrop(); // after the board is shown, so the meadow takes its pixel size
     tiles = st.lv.tiles.map((m, i) => paintTile(svg, m, i, st.lv.springs.includes(i) ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : st.lv.blocks.includes(i) ? 'block' : '', 1 + (i % size) * 25, 1 + Math.floor(i / size) * 25));
     const LOCK = ['.kkkk.', 'k.ss.k', 'k....k', 'kkkkkk', 'kyyyyk', 'kyykyk', 'kyyyyk', 'kkkkkk'], LC = { k: '#3b2a20', s: '#e6e6e6', y: '#ffd65a' };
     st.lv.locks.forEach(i => { // locked tiles: a gold padlock in the corner, outside the turning group
@@ -1106,14 +1106,18 @@ window.addEventListener('load', () => {
       sound(SND.win); buzz([20, 60, 40]);
       store('riverbend.album', JSON.stringify([...new Set(album().concat(st.lv.flowers.map(bloomKey)))]));
       const won = st.relax ? '' : '<div class="s">' + stars(starsOf(st)) + '</div>';
+      if (!daily) { progress = recordWin(loadProgress(), level, st.relax ? 0 : starsOf(st)); saveProgress(progress); } // saved now; relax wins earn no star, so open nothing
+      else { const sk = nextStreak(streak(), daily); store('riverbend.daily', String(daily)); store('riverbend.streak', JSON.stringify(sk)); }
+      document.body.classList.add('won'); // the frame fades first; the pop-up waits so the player sees the board join the meadow
+      setTimeout(() => { if (st.status !== 'won' || $('board-screen').hidden) return;
       if (daily) {
-        const sk = nextStreak(streak(), daily); store('riverbend.daily', String(daily)); store('riverbend.streak', JSON.stringify(sk));
+        const sk = streak();
         overlay('Daily river done!' + won + '<div>' + icon('fire') + sk.n + (sk.n === 1 ? ' day' : ' days in a row') + '</div>', [['Map', showMap]]);
       } else {
-        progress = recordWin(loadProgress(), level, st.relax ? 0 : starsOf(st)); saveProgress(progress); // relax wins earn no star, so open nothing
         const open = level + 1 <= progress.unlocked; // the next level opens only after a star here
         overlay('Flowers are blooming!' + won + (open ? '' : '<p class="tip">Win it in normal mode to earn a star and open the next level.</p>'), open ? [['Next', () => start(level + 1)], ['Map', showMap]] : [['Map', showMap]]);
       }
+      }, still.matches ? 300 : 1600);
     } else if (st.status === 'out') {
       sound(SND.lose); buzz(80); outOv();
     } else if (st.losses > prev) { sound(SND.lose); buzz(80); toast('Out of turns: ' + icon('heart') + '−1'); $('hp').classList.remove('shake'); void $('hp').offsetWidth; $('hp').classList.add('shake'); }

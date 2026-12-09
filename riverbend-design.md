@@ -27,7 +27,8 @@ A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs
 ## Look & feel
 - Pixel art painted on canvas (24×24 tiles); seasons recolour the grass by board size (daily river by month).
 - Text in Tiny5, digits in Silkscreen, title in Pixelify Sans (Google Fonts).
-- Stepped, sprite-like motion; a corner switch turns motion on/off (starts from the system reduced-motion setting).
+- Behind everything: the same top-down pixel meadow as the tiles (river, trees, rocks, season colours); a won board fades its frame and melts into it.
+- Stepped, sprite-like motion. A settings menu (gear, top corner) holds sound, animation (starts from the system reduced-motion setting) and relax mode.
 - Soft browser-made sounds and phone buzz, one switch.
 
 ## Constraints
