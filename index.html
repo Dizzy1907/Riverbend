@@ -60,6 +60,7 @@ body.still .r{transition:none}body.still .fly,body.still .petal{display:none}bod
 #ov .s .px{filter:drop-shadow(3px 3px 0 rgba(59,42,32,.35))}
 #ov .s{font-size:42px;color:var(--gold);letter-spacing:.12em;text-shadow:3px 3px 0 #a86f00}
 #ov .b{display:flex;gap:12px;justify-content:center;font-size:18px;font-weight:400}
+#ov .b.list{flex-direction:column;align-items:stretch}#ov .b.list button:first-child{background:var(--card);color:var(--ink)} /* a plain list: no one choice stands out */
 #ov .b button:first-child{background:var(--water);color:#fff}
 #ov .b button:first-child:disabled{background:#efe2c6;color:#ab9776}
 #critters{position:fixed;inset:0;pointer-events:none;overflow:hidden}body.still #critters{display:none}
@@ -1096,7 +1097,11 @@ window.addEventListener('load', () => {
   $('undo').innerHTML = icon('undo'); $('maplink').innerHTML = icon('home');
   [['undo', 'undo'], ['maplink', 'map'], ['gear', 'settings'], ['prevp', 'prevPage'], ['nextp', 'nextPage']].forEach(([id, k]) => $(id).setAttribute('aria-label', say(k)));
   $('lang').textContent = say('language') + ': ' + LANGS[lang];
-  $('lang').onclick = () => { const ks = Object.keys(LANGS); store('riverbend.lang', ks[(ks.indexOf(lang) + 1) % ks.length]); location.reload(); }; // levels in play are saved, so a reload loses nothing
+  $('lang').onclick = () => { // pick from a list; levels in play are saved, so the reload loses nothing
+    openSettings(false);
+    overlay(say('language'), Object.entries(LANGS).map(([k, name]) => [name + (k === lang ? ' ✓' : ''), () => { if (k === lang) return closeOv(); store('riverbend.lang', k); location.reload(); }]).concat([[say('close'), closeOv]]));
+    $('ov').querySelector('.b').classList.add('list');
+  };
   $('album').onclick = () => { // one cell per bloom kind: the real pixel flower once collected, a ? until then
     const have = album(), sample = [];
     for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
