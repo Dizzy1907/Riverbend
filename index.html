@@ -89,12 +89,11 @@ h1 span{display:inline-block;animation:hop 3s steps(1) infinite;animation-delay:
 #ov.on>div{animation:pop .3s steps(4) backwards}
 #ov .s .px{animation:pop .4s steps(4) backwards .25s}#ov .s .px:nth-child(2){animation-delay:.5s}#ov .s .px:nth-child(3){animation-delay:.75s}
 #ov .book>*{animation:pop .3s steps(4) backwards;animation-delay:calc(var(--k,0) * 40ms)}
-#ov .shop>*{animation:pop .3s steps(4) backwards;animation-delay:calc(var(--k,0) * 40ms)}
 .px-fire{transform-origin:50% 100%;animation:flick .5s steps(1) infinite}
 #lives.low .px{animation:beat .7s steps(1) infinite} /* last life beats */
 #hp.shake{animation:shake .4s steps(4)}
 @media(hover:hover){button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}button:not(:disabled):active{transform:translateY(4px);box-shadow:none}}
-body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .shop>*,body.still #ov .book>*,body.still .px-fire,body.still #lives.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
+body.still h1 span,body.still #grid button,body.still #grid .cur,body.still .modes button,body.still #board .r,body.still #ov.on>div,body.still #ov .s .px,body.still #ov .book>*,body.still .px-fire,body.still #lives.low .px,body.still #hp.shake{animation:none} /* spelled out: :is() needs WebView 88+, the app allows 60+ */
 pre{padding:12px}
 .t.hint{animation:hint .5s steps(1) 6}@keyframes hint{50%{opacity:.3}}
 .t.pop .fw,.t.pop .fdry{transform-box:fill-box;transform-origin:center;animation:bloompop .45s steps(3)}@keyframes bloompop{40%{transform:scale(1.14)}} /* the flower bursts open */
@@ -105,7 +104,7 @@ body.still .t.hint{animation:none;opacity:.55}
 .modes{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px}
 #settings{position:absolute;right:0;top:54px;display:flex;flex-direction:column;gap:10px;background:var(--card);border:3px solid var(--ink);padding:12px;box-shadow:4px 4px 0 var(--ink)}#settings button{text-align:left;white-space:nowrap}
 .t.locked{cursor:default}
-.pond{position:relative;width:min(340px,78vw);height:200px;margin:0 auto;border:4px solid var(--ink);overflow:hidden}
+.pond{position:relative;width:min(760px,94vw);height:min(50vh,420px);margin:0 auto;border:4px solid var(--ink);overflow:hidden}
 .pond canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .pond .fl{position:absolute;width:36px;height:36px;margin:-18px;overflow:hidden;animation:bob 3s steps(2) infinite;animation-delay:calc(var(--k) * -.4s)}
 .pond .fl img{width:63px;height:63px;margin:-13.5px;image-rendering:pixelated} /* the middle of the flower tile: pad and bloom */
@@ -118,7 +117,7 @@ body.still .t.hint{animation:none;opacity:.55}
 .an.bridge{left:4%;top:2%}
 #pond-screen{display:flex;flex-direction:column;align-items:center;gap:14px}#pond-screen h1{margin-bottom:0}#pond-screen h2{margin:8px 0 0;font-size:24px}
 .pbar{display:flex;gap:12px;align-items:center}#wallet{display:flex;gap:8px;align-items:center;background:var(--card);border:3px solid var(--ink);padding:4px 12px;min-height:40px;box-shadow:0 4px 0 var(--ink);font-size:20px}
-.pond.big{width:min(760px,94vw);height:min(50vh,420px)}.big .fl{width:56px;height:56px;margin:-28px}.big .fl img{width:98px;height:98px;margin:-21px}
+.big .fl{width:56px;height:56px;margin:-28px}.big .fl img{width:98px;height:98px;margin:-21px}
 #pond-screen .tip{max-width:28em;text-align:center}#pond-screen .shop{width:min(560px,94vw)}.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shop button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:15px}.shop svg{height:24px;width:auto}
 .wave{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:6px;background:#62afcb;box-shadow:6px 6px 0 #33768f;animation:sway var(--t) steps(12) var(--dl) infinite alternate}@keyframes sway{to{transform:translateX(48px)}}
 body:not(.menu) .wave{display:none} /* board ponds change with the season; these are the menu's spring water */
@@ -453,11 +452,12 @@ const STR = {
 // tokens: earned for new stars and the daily river, a daily gift that grows with a visit streak, spent in the pond store
 const GIFT = [3, 4, 5, 6, 7, 8, 15]; // tokens for day 1..7 of a visit streak
 function dailyGift(g, today) { // g: { day, n } as saved; the new state and its tokens, or null if today's gift is given
-  if (g && g.day === today) return null;
+  if (g && g.day >= today) return null; // same day, or the clock was set back
   const n = g && Number.isInteger(g.n) && g.n >= 1 && g.day === prevDay(today) ? g.n % 7 + 1 : 1;
   return { gift: { day: today, n }, tokens: GIFT[n - 1] };
 }
 const starTokens = (before, after) => 2 * Math.max(0, after - (before || 0)); // replays only pay for stars above the best
+const winTokens = (daily, doneToday, relax, before, after) => daily ? (doneToday ? 0 : 5) : relax ? 0 : starTokens(before, after); // doneToday: read before this win is saved
 const SHOP = [['frog', 15], ['dragonfly', 20], ['duck', 30], ['turtle', 40], ['koi', 50], ['bridge', 80]];
 function buy(tokens, owned, id) { // the wallet after buying, or null when it cannot be bought
   const it = SHOP.find(s => s[0] === id);
@@ -558,6 +558,8 @@ function runTests() {
     const got = days.map(d => { const r = dailyGift(gs, d); gs = r.gift; return r.tokens; });
     assert(got.join() === '4,5,6,7,8,15,3', 'gift grows each day in a row, day 7 is big, then it starts over: ' + got);
     assert(dailyGift({ day: 20261210, n: 4 }, 20261213).gift.n === 1, 'a missed day restarts the gift streak');
+    assert([winTokens(0, false, false, undefined, 3), winTokens(0, false, false, 3, 3), winTokens(0, false, true, undefined, 3), winTokens(20261209, false, false, 0, 3), winTokens(20261209, true, false, 0, 3)].join() === '6,0,0,5,0', 'win pays: new stars, replay 0, relax 0, first daily 5, second daily 0');
+    assert(dailyGift({ day: 20261210, n: 3 }, 20261209) === null, 'clock set back: no extra gift');
     assert(starTokens(undefined, 3) === 6 && starTokens(2, 3) === 2 && starTokens(3, 2) === 0, 'tokens only for new stars');
     let wal = buy(20, [], 'frog'); assert(wal && wal.tokens === 5 && wal.owned.join() === 'frog', 'buy a frog');
     assert(buy(wal.tokens, wal.owned, 'frog') === null && buy(5, [], 'duck') === null && buy(99, [], 'dragon') === null, 'no double buys, no debt, no made-up items');
@@ -811,6 +813,8 @@ window.addEventListener('load', () => {
     { '#7cc35a': '#c9a24a', '#6db44e': '#b48a3a', '#93d26b': '#dcb65c', '#4f8f3c': '#8a6a2a', '#5f9f45': '#9c7a34', '#c4e88a': '#f0c060', '#5a9a43': '#9a7834', '#86c95e': '#d89a48' },
     { '#7cc35a': '#eef4f8', '#6db44e': '#dbe7ee', '#93d26b': '#ffffff', '#4f8f3c': '#8aa4b2', '#5f9f45': '#a8bfcb', '#c4e88a': '#ffffff', '#5a9a43': '#c3d3dd', '#86c95e': '#b8ccd6' }];
   const bloomKey = i => { const v = hash(i, 9, 41); return ((v >>> 3) % 5) * 3 + (v >>> 6) % 3; }; // bloom colour x petal count, as paintFrame picks them: 15 kinds
+  const BLOOM_TILE = []; // a tile number for each bloom kind, so its real pixel flower can be painted
+  for (let i = 0; BLOOM_TILE.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (BLOOM_TILE[bloomKey(i)] === undefined) BLOOM_TILE[bloomKey(i)] = i;
 
   const chanOf = m => (x, y) => x >= 0 && y >= 0 && x < T && y < T && ((x >= 7 && x <= 16 && y >= 7 && y <= 16) ||
     (m & N && x >= 7 && x <= 16 && y <= 16) || (m & S && x >= 7 && x <= 16 && y >= 7) ||
@@ -1211,10 +1215,9 @@ window.addEventListener('load', () => {
     }; img.src = paintFrame(N, i, 'flower', { side: 0, k: 0 });
   }));
   function openPond() { // the pond page: watch the pond, buy for it below
-    const have = album(), mine = owned(), t = tokens(), sample = []; // sample: a tile number for each bloom kind, so its real pixel flower can be painted
-    for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
+    const have = album(), mine = owned(), t = tokens();
     const fl = have.map(k => { const hh = hash(k, 5, 3); // each kind has its own spot: a 5 x 3 grid, a little shaken
-      return '<span class="fl" style="--k:' + k + ';left:' + (12 + (k % 5) * 19 + hh % 7 - 3) + '%;top:' + (34 + Math.floor(k / 5) * 24 + (hh >>> 4) % 7 - 3) + '%"><img alt="" data-i="' + sample[k] + '"></span>'; }).join('');
+      return '<span class="fl" style="--k:' + k + ';left:' + (12 + (k % 5) * 19 + hh % 7 - 3) + '%;top:' + (34 + Math.floor(k / 5) * 24 + (hh >>> 4) % 7 - 3) + '%"><img alt="" data-i="' + BLOOM_TILE[k] + '"></span>'; }).join('');
     const pet = id => '<span class="an ' + id + '">' + art(PETS[id][0], PETS[id][1], id === 'bridge' ? 6 : 5, '') + '</span>';
     const p = $('bigpond'); // animals over the flowers, the bridge over all
     p.innerHTML = fl + mine.filter(id => id !== 'bridge').map(pet).join('') + (mine.includes('bridge') ? pet('bridge') : '');
@@ -1224,7 +1227,7 @@ window.addEventListener('load', () => {
     $('pondtitle').textContent = say('myPond'); $('storetitle').textContent = say('store'); $('storehint').textContent = say('storeHint');
     $('pondempty').textContent = have.length ? '' : say('pondEmpty'); $('pondempty').hidden = !!have.length;
     $('wallet').innerHTML = icon('coin') + say('tokensN', t);
-    $('shop').innerHTML = SHOP.map(([id, price]) => '<button data-buy="' + id + '"' + (mine.includes(id) || t < price ? ' disabled' : '') + '>' + art(PETS[id][0], PETS[id][1], 1, '') + say('i_' + id) + '<span>' + (mine.includes(id) ? '✓' : icon('coin') + price) + '</span></button>').join('');
+    $('shop').innerHTML = SHOP.map(([id, price]) => '<button data-buy="' + id + '" aria-label="' + (mine.includes(id) ? say('i_' + id) + ', ' + say('owned') : say('buy') + ': ' + say('i_' + id) + ', ' + say('tokensN', price)) + '"' + (mine.includes(id) || t < price ? ' disabled' : '') + '>' + art(PETS[id][0], PETS[id][1], 1, '') + say('i_' + id) + '<span>' + (mine.includes(id) ? '✓' : icon('coin') + price) + '</span></button>').join('');
     $('shop').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
       const w = buy(tokens(), owned(), b.dataset.buy); if (!w) return;
       store('riverbend.tokens', String(w.tokens)); store('riverbend.owned', JSON.stringify(w.owned)); sound(SND.bloom(0)); openPond();
@@ -1233,9 +1236,8 @@ window.addEventListener('load', () => {
   $('album').onclick = () => { $('map').hidden = true; $('pond-screen').hidden = false; $('critters').textContent = ''; scrollTo(0, 0); openPond(); paintBackdrop(); $('pondback').focus(); };
   $('pondback').onclick = () => showMap();
   $('book').onclick = () => { // one page cell per bloom kind: the flower on water once collected, a ? until then
-    const have = album(), sample = [];
-    for (let i = 0; sample.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (sample[bloomKey(i)] === undefined) sample[bloomKey(i)] = i;
-    overlay(say('book', have.length) + '<div class="book">' + sample.map((i, k) => have.includes(k) ? '<span class="pic" style="--k:' + k + '"><img alt="' + say('flower') + '" data-i="' + i + '"></span>' : '<span style="--k:' + k + '">?</span>').join('') + '</div>', [[say('close'), closeOv]]);
+    const have = album();
+    overlay(say('book', have.length) + '<div class="book">' + BLOOM_TILE.map((i, k) => have.includes(k) ? '<span class="pic" style="--k:' + k + '"><img alt="' + say('flower') + '" data-i="' + i + '"></span>' : '<span style="--k:' + k + '">?</span>').join('') + '</div>', [[say('close'), closeOv]]);
     $('ov').querySelectorAll('img[data-i]').forEach(im => padOnly(+im.dataset.i).then(u => { im.src = u; }));
   };
   const ripples = [];
@@ -1508,7 +1510,7 @@ window.addEventListener('load', () => {
     if (st.status === 'won') {
       sound(SND.win); buzz([20, 60, 40]);
       store('riverbend.album', JSON.stringify([...new Set(album().concat(st.lv.flowers.map(bloomKey)))]));
-      const got = daily ? (store('riverbend.daily') === String(daily) ? 0 : 5) : st.relax ? 0 : starTokens(loadProgress().stars[level], starsOf(st));
+      const got = winTokens(daily, store('riverbend.daily') === String(daily), st.relax, loadProgress().stars[level], starsOf(st));
       if (got) addTokens(got);
       const won = (st.relax ? '' : '<div class="s">' + stars(starsOf(st)) + '</div>') + (got ? '<div>' + icon('coin') + ' ' + say('earned', got) + '</div>' : '');
       if (!daily) { progress = recordWin(loadProgress(), level, st.relax ? 0 : starsOf(st)); saveProgress(progress); } // saved now; relax wins earn no star, so open nothing
