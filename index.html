@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off Behind it all: the same top-down pixel meadow as the tiles, with a river, trees and rocks.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off Behind it all: a calm pixel pond the board floats on, with lily pads, fish shadows and ripples; autumn floats leaves and winter freezes it.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -817,34 +817,50 @@ window.addEventListener('load', () => {
   }
 
 
-  // backdrop: the same top-down meadow as the tiles (grass, blades, flowerlets, season colours) at the tiles' own pixel size,
-  // with a winding river, round trees and a few rocks
-  const TREES = [['#4f9a4a', '#7cc35a'], ['#3f8a3a', '#6aae48'], ['#c9702a', '#e8a040'], ['#cfdbe2', '#ffffff']]; // by season: leaves, sunlit side
+  // backdrop: a calm top-down pond the board floats on like a raft: soft wave bands, a few ripples and sparkles,
+  // lily pads with blooms and fish shadows; autumn floats leaves, winter freezes over. Painted at the tiles' pixel size.
+  const POND = [ // by season: water, its second band, ripple, shadow under things
+    { a: '#3f8fae', b: '#3b88a6', rip: '#62afcb', dark: '#33768f' },
+    { a: '#3c92a8', b: '#388ba0', rip: '#64b4c6', dark: '#307889' },
+    { a: '#3f8796', b: '#3b808e', rip: '#5fa2ae', dark: '#33707c' },
+    { a: '#bcd8e6', b: '#b3d1e0', rip: '#dcebf3', dark: '#8fb4c8' }];
   function paintBackdrop() {
     const onBoard = !$('board-screen').hidden && st, ref = onBoard ? $('board') : $('hero'); // one backdrop pixel = one tile pixel on screen
-    const rr = ref.getBoundingClientRect(), P = rr.width / (onBoard ? st.lv.size * 25 + 1 : 126) || 5, sd = onBoard ? (daily || level) * 131 : 0; // sd: each level its own meadow
+    const rr = ref.getBoundingClientRect(), P = rr.width / (onBoard ? st.lv.size * 25 + 1 : 126) || 5, sd = onBoard ? (daily || level) * 131 : 0; // sd: each level its own pond
     const kx = Math.ceil(rr.left / P), ky = Math.ceil(rr.top / P), w = kx + Math.ceil((innerWidth - rr.left) / P) + 1, ht = ky + Math.ceil((innerHeight - rr.top) / P) + 1, cv = $('backdrop');
     cv.width = w; cv.height = ht; // canvas pixels line up with the board's (or strip's) pixels
     Object.assign(cv.style, { left: rr.left - kx * P + 'px', top: rr.top - ky * P + 'px', width: w * P + 'px', height: ht * P + 'px' });
-    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, ht), px = new Uint32Array(img.data.buffer), cache = {}, sea = SEASON[season];
-    const col = c => { c = sea && sea[c] || c; return cache[c] || (cache[c] = (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0); };
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, ht), px = new Uint32Array(img.data.buffer), cache = {};
+    const col = c => cache[c] || (cache[c] = (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0);
     const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < ht) px[y * w + x] = col(c); };
-    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const hh = hash(x, y, 77 + sd); put(x, y, GRASS[hh % 100 < 10 ? 1 : hh % 100 < 18 ? 2 : 0]); }
-    for (let y = 2; y < ht; y++) for (let x = 0; x < w; x++) if (hash(x, y, 176 + sd) % 29 === 0) { put(x, y, '#4f8f3c'); put(x, y - 1, '#5f9f45'); put(x, y - 2, '#c4e88a'); } // grass blades
-    if (season !== 3) for (let y = 1; y < ht - 1; y++) for (let x = 1; x < w - 1; x++) { const hh = hash(x, y, 128 + sd); if (hh % 47 === 0) { const p = BLOOM[hh % BLOOM.length]; put(x - 1, y, p); put(x + 1, y, p); put(x, y - 1, p); put(x, y + 1, '#4f8f3c'); put(x, y, '#ffd65a'); } }
-    const RW = 5, ph = sd % 7, yr = x => Math.round(ht * (.74 + (sd % 5) * .03) + Math.sin(x * .03 + ph) * ht * .05 + Math.sin(x * .011 + 1 + ph) * ht * .06); // river: shore to middle like a tile channel
-    for (let x = 0; x < w; x++) { const c = yr(x); for (let d = -RW - 2; d <= RW + 2; d++) { const a = Math.abs(d); put(x, c + d, a > RW + 1 ? '#f0d29a' : a > RW ? '#d6a865' : a === RW ? '#2b7fc4' : a === RW - 1 ? '#3f97de' : hash(x, c + d, 9) % 23 === 0 ? '#f0faff' : '#5aaeea'); } }
-    for (let gy = 4; gy < ht; gy += 16) for (let gx = 4; gx < w; gx += 16) { // a loose grid of spots: some get a tree, a few a rock, none on the river
-      const hh = hash(gx, gy, 31 + sd), x = gx + hh % 9, y = gy + (hh >>> 4) % 9;
-      if (Math.abs(y - yr(x)) < RW + 9) continue;
-      if (hh % 5 < 2) {
-        const [leaf, lit] = TREES[season] || TREES[0];
-        for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (Math.hypot(dx, dy) <= 5) put(x + dx + 2, y + dy + 2, '#5a9a43'); // shadow
-        for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const r = Math.hypot(dx, dy); if (r <= 5) put(x + dx, y + dy, r > 4.3 ? '#2f5a2a' : dx + dy < -3 ? lit : leaf); }
-      } else if (hh % 5 === 2) for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx / 1.4, dy) <= 2.1) put(x + dx, y + dy, dx + dy < -1 ? '#e2ddd4' : dx + dy > 1 ? '#8a847b' : '#b9b2a6');
+    const W = POND[season] || POND[0], winter = season === 3;
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) put(x, y, ((y + Math.round(Math.sin(x * .05 + sd) * 2)) >> 3) % 2 ? W.b : W.a); // gentle wave bands
+    for (let y = 1; y < ht; y++) for (let x = 0; x < w; x++) { // ripple dashes with a darker trough, and sparkles
+      const hh = hash(x, y, 7 + sd);
+      if (hh % 211 === 0) for (let k = 0; k < 3 + hh % 4; k++) { put(x + k, y, W.rip); put(x + k, y + 1, W.dark); }
+      else if (!winter && hh % 397 === 0) put(x, y, '#d8f1ff');
+    }
+    if (winter) for (let c = 0; c < w * ht / 900; c++) { // ice cracks: short wandering lines
+      let x = hash(c, 1, sd) % w, y = hash(c, 2, sd) % ht;
+      for (let k = 0; k < 14; k++) { put(x, y, W.dark); const t = hash(c, k, 3 + sd) % 3; x += t === 0 ? 1 : t === 1 ? -1 : 0; y += t === 2 ? 1 : 0; }
+    }
+    for (let gy = 6; gy < ht; gy += 22) for (let gx = 6; gx < w; gx += 22) { // a loose grid of spots: lily pads, fish, leaves or snow
+      const hh = hash(gx, gy, 31 + sd), x = gx + hh % 13, y = gy + (hh >>> 4) % 13, kind = (hh >>> 9) % 6;
+      if (winter) { if (kind < 2) for (let dy = -2; dy <= 2; dy++) for (let dx = -4; dx <= 4; dx++) if (Math.hypot(dx / 2, dy) <= 1.6 + hash(dx, dy, hh) % 2 * .4) put(x + dx, y + dy, '#ffffff'); continue; }
+      if (kind < 3) { // lily pad with a notch, a third of them in bloom
+        const R = 3.4 + (hh >>> 12) % 3, pad = season === 2 ? ['#6a6a2a', '#9a9a3a', '#b8b85a'] : ['#2f7a3a', '#4fae5c', '#7fd07a'];
+        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const r = Math.hypot(dx, dy); if (r <= R && !(dx > 0 && dy < 0 && Math.abs(dx + dy) < 1.2)) put(x + dx, y + dy, r > R - 1 ? pad[0] : dx + dy < -2 ? pad[2] : pad[1]); else if (r <= R + 1 && dx + dy > 0) put(x + dx, y + dy, W.dark); }
+        if (kind === 0 && season !== 2) { const p = BLOOM[hh % BLOOM.length]; [[0, -1], [-1, 0], [1, 0], [0, 1]].forEach(([a, b]) => put(x + a, y + b, p)); put(x, y, '#ffd65a'); }
+      } else if (kind === 3) { // fish shadow
+        for (let dx = -3; dx <= 3; dx++) for (let dy = -1; dy <= 1; dy++) if (Math.abs(dy) < 1 || Math.abs(dx) < 2) put(x + dx, y + dy, W.dark);
+        put(x + 4, y - 1, W.dark); put(x + 4, y + 1, W.dark);
+      } else if (kind === 4 && season === 2) { // floating leaf
+        const c = ['#e0703a', '#e8a040', '#c9502a'][hh % 3]; put(x, y, c); put(x + 1, y, c); put(x, y + 1, c); put(x + 1, y + 1, W.dark);
+      }
     }
     ctx.putImageData(img, 0, 0);
   }
+
   let backT; addEventListener('resize', () => { clearTimeout(backT); backT = setTimeout(paintBackdrop, 150); });
 
   // background: drifting pixel clouds and a few falling petals
