@@ -736,16 +736,18 @@ window.addEventListener('load', () => {
     await b.animate([{ transform: at(x, y) }, { transform: at(right ? innerWidth + W : -W, rand(-H * 2, innerHeight * .15)) }], { duration: 2200, easing: 'ease-in', fill: 'forwards' }).finished;
     b.remove();
   }
-  function catArt(U) { // 4 segments then the head, each lifting in turn (tail first) as the crawl wave passes
-    const px = (rows, ox, oy) => { let r = ''; rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r += '<rect x="' + (ox + x) + '" y="' + (oy + y) + '" width="1" height="1" fill="' + CATC[c] + '"/>'; })); return r; };
-    const part = (k, body) => '<g class="seg" style="animation-delay:' + (k * .18 - .9).toFixed(2) + 's">' + body + '</g>';
-    let g = ''; for (let k = 0; k < 4; k++) g += part(k, px(SEG, k * 5, 2));
-    return '<svg width="' + 27 * U + '" height="' + 10 * U + '" viewBox="0 0 27 10" shape-rendering="crispEdges">' + g + part(4, px(HEAD, 19, 0)) + '</svg>';
+  const CAT_OFFS = [3.5, 8.5, 13.5, 18.5, 23]; // feet centre of each part in art pixels from the tail: 4 segments, then the head
+  function catPart(rows, U, k) { // one body part as its own sprite, so each can bend round the frame edge on its own
+    let r = ''; rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + CATC[c] + '"/>'; }));
+    const el = document.createElement('div'); el.className = 'cat';
+    el.innerHTML = '<svg width="' + rows[0].length * U + '" height="' + rows.length * U + '" viewBox="0 0 ' + rows[0].length + ' ' + rows.length + '" shape-rendering="crispEdges"><g class="seg" style="animation-delay:' + (k * .18 - .9).toFixed(2) + 's">' + r + '</g></svg>';
+    el.cx = rows[0].length * U / 2; el.hh = rows.length * U; // feet anchor: bottom centre
+    return el;
   }
   async function catVisit() {
-    // The frame is the cover: the caterpillar pops up from behind its outer edge head first, flops onto it, crawls a while,
-    // then dives back behind it head first. Everything inside the edge line is clipped away, so it never shows in mid-air.
-    const U = 2, W = 27 * U, H = 10 * U, r = $('board').getBoundingClientRect(), o = 8, room = W + 12;
+    // The frame is the cover: the caterpillar comes up from behind its outer edge, its body bending over the edge one
+    // segment at a time, crawls a while, then bends back over the edge and down behind it. Behind the edge is clipped away.
+    const U = 2, W = 27 * U, r = $('board').getBoundingClientRect(), o = 8, room = W + 12;
     const L = r.left - o, T = r.top - o, RR = r.right + o, Bv = r.bottom + 20; // outer frame edges (the bottom has a thicker shadow)
     // side: start corner, walking direction d, outward normal n, angle that puts the feet toward the board, clip window
     const sides = [
@@ -756,25 +758,27 @@ window.addEventListener('load', () => {
     const wide = r.left > room + o && innerWidth - r.right > room + o; // narrow screens: no room beside the board, so top and bottom only
     const pick = wide ? sides : [sides[0], sides[2]], sd = pick[Math.floor(Math.random() * pick.length)], f = Math.random() < .5 ? 1 : -1;
     const dist = rand(40, Math.max(41, Math.min(220, sd.len - W - 40)));
-    const s1 = f > 0 ? rand(10, Math.max(11, sd.len - W - dist - 10)) : rand(W + dist + 10, Math.max(W + dist + 11, sd.len - 10));
+    const s1 = f > 0 ? rand(10, Math.max(11, sd.len - W - dist - 30)) : rand(W + dist + 30, Math.max(W + dist + 31, sd.len - 10));
     const at = (k, n) => [sd.O[0] + sd.d[0] * k + sd.n[0] * n, sd.O[1] + sd.d[1] * k + sd.n[1] * n]; // k along the side, n outward
-    // tail-foot anchored transform: local (0, H) is the tail's feet; the body extends towards where it faces
-    const tf = ([x, y], deg) => 'translate(' + (x - sd.box[0]) + 'px,' + (y - sd.box[1]) + 'px) rotate(' + deg + 'deg) scaleX(' + f + ') translate(0,' + (-H) + 'px)';
-    const out = sd.ang - 90 * f, flat = sd.ang, dive = sd.ang + 90 * f, s2 = s1 + f * dist;
+    const fd = [sd.d[0] * f, sd.d[1] * f], inward = [-sd.n[0], -sd.n[1]], out = sd.ang - 90 * f, flat = sd.ang, dive = sd.ang + 90 * f;
+    const offs = CAT_OFFS.map(v => v * U), back = k => offs[4] - offs[k], a = 10; // a: a part turns over 2a px of path, so the body curves
     const win = document.createElement('div'); win.style.cssText = 'position:absolute;overflow:hidden;left:' + sd.box[0] + 'px;top:' + sd.box[1] + 'px;width:' + sd.box[2] + 'px;height:' + sd.box[3] + 'px';
-    const c = document.createElement('div'); c.className = 'cat'; c.innerHTML = catArt(U);
-    win.appendChild(c); $('critters').appendChild(win);
-    const move = (frames, ms, easing = 'linear') => c.animate(frames.map(([p, deg]) => ({ transform: tf(p, deg) })), { duration: ms, easing, fill: 'forwards' }).finished;
-    await move([[at(s1, -W), out], [at(s1, 0), out]], W / 14 * 1000); // up from behind the edge, head first
-    await move([[at(s1, 0), out], [at(s1, 0), flat]], 450, 'steps(3)'); // flop down onto the frame
-    await move([[at(s1, 0), flat], [at(s2, 0), flat]], dist / 14 * 1000); // crawl along
-    c.classList.add('rest'); await nap(rand(1200, 3000)); c.classList.remove('rest');
-    // tip over the edge around its head (tail swings up), then slide down behind the frame, tail last
-    const hp = at(s2 + f * W, 0), rad = d => d * Math.PI / 180, tailFor = deg => [hp[0] - f * W * Math.cos(rad(deg)), hp[1] - f * W * Math.sin(rad(deg))];
-    await c.animate([0, 1, 2, 3].map(k => { const deg = flat + (dive - flat) * k / 3; return { transform: tf(tailFor(deg), deg), easing: 'steps(1, end)' }; }), { duration: 450, fill: 'forwards' }).finished;
-    await move([[tailFor(dive), dive], [hp, dive]], W / 14 * 1000);
+    const parts = [0, 1, 2, 3].map(k => catPart(SEG, U, k)).concat(catPart(HEAD, U, 4));
+    win.append(...parts); $('critters').appendChild(win);
+    // a part u px past the bend P: before it, it travels along inD; after it, along outD; its angle eases across the bend
+    const place = (el, u, P, inD, outD, a0, a1) => {
+      const v = u < 0 ? inD : outD, k = Math.min(1, Math.max(0, (u + a) / (2 * a)));
+      el.style.transform = 'translate(' + (P[0] + v[0] * u - sd.box[0]) + 'px,' + (P[1] + v[1] * u - sd.box[1]) + 'px) rotate(' + (a0 + (a1 - a0) * k) + 'deg) scaleX(' + f + ') translate(' + (-el.cx) + 'px,' + (-el.hh) + 'px)';
+    };
+    const run = (from, to, step) => new Promise(done => { const t0 = performance.now(); // t: where the head is on the path, 14px a second
+      (function frame(now) { const t = Math.min(to, from + (now - t0) / 1000 * 14); step(t); if (t < to) requestAnimationFrame(frame); else done(); })(t0); });
+    const P1 = at(s1, 0), P2 = [P1[0] + fd[0] * (dist + offs[4] + 12), P1[1] + fd[1] * (dist + offs[4] + 12)];
+    await run(-a - 10, dist + offs[4], t => parts.forEach((el, k) => place(el, t - back(k), P1, sd.n, fd, out, flat))); // up from behind and over the edge
+    parts.forEach(el => el.classList.add('rest')); await nap(rand(1200, 3000)); parts.forEach(el => el.classList.remove('rest'));
+    await run(-12, back(0) + a + 10, t => parts.forEach((el, k) => place(el, t - back(k), P2, fd, inward, flat, dive))); // over the edge and down behind it
     win.remove();
   }
+
 
 
   const visit = (fn, min, max) => (async () => { for (;;) { await nap(rand(min, max)); if (onBoard()) await fn().catch(e => console.warn('visitor', e)); } })(); // each visitor comes back now and then, never on a fixed path
