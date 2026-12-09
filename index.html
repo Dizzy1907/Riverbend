@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -238,6 +238,19 @@ function livesNow(l, now) { // l: { n, since } as saved; since = when the curren
 const spendLife = (l, now) => { const c = livesNow(l, now); return { n: Math.max(0, c.n - 1), since: c.n >= MAX_LIVES ? now : c.since }; };
 const addLife = (l, now) => { const c = livesNow(l, now); return { n: Math.min(MAX_LIVES, c.n + 1), since: c.since }; };
 
+// leaving a level keeps the attempt: what to save, and how to rebuild it (the level itself is regenerated from its number)
+const snapshot = s => ({ tiles: s.tiles, turnsLeft: s.relax ? -1 : s.turnsLeft, losses: s.losses, hist: s.hist, relax: s.relax });
+function resume(snap, level, seed, relax, lives) { // the saved attempt, or null when there is none or it does not fit this level
+  if (!snap || snap.relax !== relax || !Array.isArray(snap.tiles) || !Array.isArray(snap.hist)) return null;
+  const s = newAttempt(level, seed, relax, lives), n = s.tiles.length;
+  const turned = (m, i) => { let t = s.lv.tiles[i]; for (let k = 0; k < 4; k++, t = rot(t)) if (t === m) return true; return false; }; // only ever a turn of the dealt tile
+  const ok = snap.tiles.length === n && snap.tiles.every((m, i) => Number.isInteger(m) && turned(m, i) && (!s.lv.blocks.includes(i) && !s.lv.locks.includes(i) || m === s.lv.tiles[i]))
+    && snap.hist.every(i => Number.isInteger(i) && i >= 0 && i < n) && Number.isInteger(snap.losses) && snap.losses >= 0
+    && (relax || Number.isInteger(snap.turnsLeft) && snap.turnsLeft > 0); // ads can add turns past the limit
+  if (!ok || isWon(s.lv, snap.tiles)) return null;
+  return Object.assign(s, { tiles: snap.tiles.slice(), turnsLeft: relax ? Infinity : snap.turnsLeft, losses: snap.losses, hist: snap.hist.slice() });
+}
+
 function undo(s) { // turn the last tapped tile back; the turn stays spent
   if (s.status !== 'play' || !s.hist || !s.hist.length) return s;
   const i = s.hist[s.hist.length - 1], tiles = s.tiles.slice(); tiles[i] = rot(rot(rot(tiles[i])));
@@ -334,6 +347,13 @@ function runTests() {
     assert(prevDay(20260301) === 20260228 && prevDay(20260101) === 20251231, 'day before');
     let sk = nextStreak(null, 20260227); sk = nextStreak(sk, 20260228); sk = nextStreak(sk, 20260228); sk = nextStreak(sk, 20260301);
     assert(sk.n === 3 && nextStreak(sk, 20260303).n === 1, 'streak counts days in a row, resets after a gap');
+    // leaving a level keeps the attempt: snapshot after moves, resume where it was
+    let pa = newAttempt(16); const pi = pa.lv.river.find(i => i !== pa.lv.spring && !pa.lv.locks.includes(i)); pa = tap(tap(pa, pi), pi);
+    const snap = JSON.parse(JSON.stringify(snapshot(pa))), back = resume(snap, 16, undefined, false, 4);
+    assert(back && back.tiles.join() === pa.tiles.join() && back.turnsLeft === pa.turnsLeft && back.hist.join() === pa.hist.join() && back.losses === 0 && back.lives === 4, 'resume puts the board back as it was left');
+    assert(resume(snap, 16, undefined, true, 4) === null && resume(null, 16, undefined, false, 4) === null, 'no resume across relax mode or without a save');
+    assert(resume(Object.assign({}, snap, { tiles: snap.tiles.map(m => (m + 1) % 16) }), 16, undefined, false, 4) === null && resume(Object.assign({}, snap, { turnsLeft: 0 }), 16, undefined, false, 4) === null, 'a save that does not fit the level is ignored');
+    let rr = resume(JSON.parse(JSON.stringify(snapshot(newAttempt(16, undefined, true)))), 16, undefined, true, 5); assert(rr && rr.turnsLeft === Infinity, 'relax attempts resume with no turn limit');
     // daily river: its own seed, same each time, plays like a normal level
     const d = makeLevel(30, 20261209);
     assert(JSON.stringify(d) === JSON.stringify(makeLevel(30, 20261209)) && JSON.stringify(d) !== JSON.stringify(makeLevel(30)), 'daily seed');
@@ -862,10 +882,13 @@ window.addEventListener('load', () => {
     }
   }
 
+  const runKey = () => daily ? 'd' + daily : 'L' + level; // which saved attempt belongs to the open level
   function start(l, seed) {
     const relaxNow = relaxOn && !seed; // the daily river is always scored
     if (!relaxNow && getLives().n <= 0) { noLives(l, seed); return; }
-    level = l; daily = seed || 0; st = newAttempt(l, seed, relaxNow, getLives().n); vis = st.tiles.map(() => 0);
+    level = l; daily = seed || 0;
+    st = resume(readJSON('riverbend.resume', {})[runKey()], l, seed, relaxNow, getLives().n) || newAttempt(l, seed, relaxNow, getLives().n); // continue where it was left
+    vis = st.tiles.map((m, i) => turnsNeeded(st.lv.tiles[i], m) * 90); // a resumed board starts already turned, no spin
     const sz = st.lv.size; // daily river follows the real month; levels follow the board size, then cycle every 10 levels
     season = daily ? [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][new Date().getMonth()] : sz < 7 ? sz - 3 : Math.floor((l - 56) / 10) % 4;
     document.body.dataset.season = season; document.body.classList.toggle('relax', st.relax);
@@ -929,6 +952,10 @@ window.addEventListener('load', () => {
     $('help').innerHTML = icon('play') + (st.turnsLeft <= 3 ? ' +5 moves' : ' Tip'); $('help').disabled = st.status !== 'play';
     $('hp').innerHTML = st.relax ? 'Relax' : starBar(starsOf(st));
     $('turns').textContent = (st.relax ? 'No turn limit' : 'Turns: ' + st.turnsLeft);
+    const runs = readJSON('riverbend.resume', {}); // keep this attempt while it is in play; a win or running out of lives clears it
+    for (const k in runs) if (k[0] === 'd' && k !== runKey()) delete runs[k]; // old daily rivers can never be resumed
+    if (st.status === 'play') runs[runKey()] = snapshot(st); else delete runs[runKey()];
+    store('riverbend.resume', JSON.stringify(runs));
     return fed;
   }
 
