@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
-<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off.">
+<meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by lives lost. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and lily-pad flowers that bloom, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off Behind it all: a pixel landscape of hills, trees, a meadow and a winding river that changes with the seasons.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
@@ -16,7 +16,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%;color:var(--ink);font-family:Silkscreen,Tiny5,"Pixelify Sans",ui-monospace,monospace; /* Silkscreen holds only digits; letters come from Tiny5, the clearest small pixel font */ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
-body{min-height:100vh;background:linear-gradient(180deg,#bfe3ee 0 26%,#cde8e8 26% 40%,#e2ead8 40% 54%,#f3e3c3 54%) fixed}
+body{min-height:100vh;background:#cbebf3} /* the painted backdrop covers this */
+#backdrop{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .cloud{position:absolute;left:var(--x);top:var(--y);width:var(--w);shape-rendering:crispEdges;animation:drift var(--t) linear var(--dl) infinite}
 @keyframes drift{from{transform:translateX(calc(-1 * var(--x) - var(--w)))}to{transform:translateX(calc(100vw - var(--x)))}}
@@ -66,7 +67,6 @@ body.still .r{transition:none}body.still .fly,body.still .petal{display:none}bod
 .cat .seg{animation:crawl .9s steps(1) infinite}.cat.rest .seg{animation:none}
 @keyframes crawl{0%{transform:none}12%{transform:translateY(-1px)}24%{transform:translateY(-2px)}36%{transform:translateY(-1px)}48%{transform:none}} /* one segment up at a time: the wave runs tail to head */
 #toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
-body.relax{background:linear-gradient(180deg,#d6d0f0 0 26%,#dcdcf2 26% 40%,#e4ebea 40% 54%,#ece4d8 54%) fixed}
 body.relax #grid small{visibility:hidden} /* relax mode keeps no score: stars hidden, their row kept so buttons line up the same */
 body.relax #grid .cur{background:#8f7fd6}
 body.relax #bar .h{color:#6a5ac0}
@@ -113,7 +113,7 @@ body.still .t.hint{animation:none;opacity:.55}
 </style>
 </head>
 <body>
-<div id="sky" aria-hidden="true"></div>
+<div id="sky" aria-hidden="true"><canvas id="backdrop"></canvas></div>
 <div id="app">
 <div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="relax"></button><button id="album"></button></div><div id="grid"></div></div>
 <div id="board-screen" hidden>
@@ -813,6 +813,47 @@ window.addEventListener('load', () => {
   }
 
 
+  // backdrop: a pixel landscape painted at 1/5 size and scaled up crisp: sky, far hills, near hills with trees, meadow, a winding river
+  const BACK = [ // by season: far hills, near hills, their sunny edge, tree leaves, meadow, meadow shade, river, river bank
+    { far: '#a9cfc0', hill: '#86c95e', shine: '#a6dc7c', tree: '#4f9a4a', meadow: '#9ad46c', shade: '#7cc35a', river: '#5aaeea', bank: '#d6a865' },
+    { far: '#9cc4a8', hill: '#8cbf4a', shine: '#acd660', tree: '#4a8a34', meadow: '#a8cf5a', shade: '#93c44a', river: '#4fa3e0', bank: '#d6a865' },
+    { far: '#c9b48a', hill: '#d9a441', shine: '#ebc060', tree: '#c9702a', meadow: '#cfae58', shade: '#b8913c', river: '#5a9fd0', bank: '#a8834a' },
+    { far: '#dfe8f0', hill: '#eef4f8', shine: '#ffffff', tree: '#5a7a6a', meadow: '#f4f8fb', shade: '#dbe7ee', river: '#8fc4e8', bank: '#c9d8e2' }];
+  const SKY = ['#a8dcf0', '#b9e3f2', '#cbebf3', '#dcf2f4'], SKY_RELAX = ['#cfc6ee', '#d8d0f1', '#e1dbf4', '#ebe6f6'];
+  function paintBackdrop() {
+    const P = 5, w = Math.ceil(innerWidth / P), ht = Math.ceil(innerHeight / P), cv = $('backdrop'), k = ht / 90; // k: hill heights grow with the screen
+    cv.width = w; cv.height = ht;
+    const ctx = cv.getContext('2d'), pal = BACK[season] || BACK[0], sky = document.body.classList.contains('relax') ? SKY_RELAX : SKY;
+    const fill = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, ww, hh); };
+    const H0 = Math.round(ht * .5), band = H0 / 4;
+    sky.forEach((c, i) => fill(0, Math.round(i * band), w, Math.ceil(band) + 1, c)); // sky bands, dithered where they meet
+    for (let i = 1; i < 4; i++) for (let x = 0; x < w; x += 2) fill(x + (i % 2), Math.round(i * band) - 1, 1, 1, sky[i]);
+    for (let x = 0; x < w; x++) { // far hills
+      const top = H0 - Math.round((4 + 3 * Math.sin(x * .045 + 1) + 2 * Math.sin(x * .11 + 2)) * k);
+      fill(x, top, 1, ht - top, pal.far);
+    }
+    const Hn = Math.round(ht * .6), trees = [];
+    for (let x = 0; x < w; x++) { // near hills, sunny top edge, a tree now and then
+      const top = Hn - Math.round((3 + 2.5 * Math.sin(x * .06 + 3) + 1.5 * Math.sin(x * .15)) * k);
+      fill(x, top, 1, ht - top, pal.hill); fill(x, top, 1, 1, pal.shine);
+      if (x > 2 && x < w - 3 && hash(x, 7, 3) % 17 === 0) trees.push([x, top]);
+    }
+    trees.forEach(([x, top]) => { // round pixel tree: trunk and a 5x4 crown
+      fill(x, top - 2, 1, 3, '#7a5236');
+      ['.ttt.', 'ttttt', 'ttttt', '.ttt.'].forEach((row, y) => [...row].forEach((c, dx) => { if (c === 't') fill(x - 2 + dx, top - 6 + y, 1, 1, y === 0 || dx === 1 && y === 1 ? pal.shine : pal.tree); }));
+    });
+    const Hm = Math.round(ht * .68), rw = Math.max(2, Math.round(k * 1.6));
+    for (let x = 0; x < w; x++) { // meadow with tufts and tiny flowers, a river winding through it
+      const top = Hm + Math.round(Math.sin(x * .05) * 1.5);
+      fill(x, top, 1, ht - top, pal.meadow);
+      for (let y = top + 1; y < ht; y++) { const hh = hash(x, y, 11); if (hh % 9 === 0) fill(x, y, 1, 1, pal.shade); else if (season !== 3 && hh % 97 === 0) fill(x, y, 1, 1, BLOOM[hh % BLOOM.length]); }
+      const yc = Math.round(Hm + (ht - Hm) * .5 + (Math.sin(x * .045) * 3 + Math.sin(x * .017 + 1) * 4) * k);
+      fill(x, yc - rw - 1, 1, 2 * rw + 3, pal.bank); fill(x, yc - rw, 1, 2 * rw + 1, pal.river);
+      if (hash(x, 5, 13) % 11 === 0) fill(x, yc - rw + (hash(x, 6, 13) % (2 * rw + 1)), 1, 1, '#d8f1ff'); // sparkle
+    }
+  }
+  let backT; addEventListener('resize', () => { clearTimeout(backT); backT = setTimeout(paintBackdrop, 150); });
+
   // background: drifting pixel clouds and a few falling petals
   const CLOUD = ['....wwww......', '..wwwwwwww.ww.', '.wwwwwwwwwwwww', 'wwwwwwwwwwwwww', '.ssssssssssss.'];
   [[8, 6, 120, 95], [52, 14, 84, 140], [78, 3, 150, 120], [30, 30, 70, 170]].forEach(([x, y, w, t], k) => {
@@ -864,6 +905,7 @@ window.addEventListener('load', () => {
     heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
     $('board-screen').hidden = true; $('ov').classList.remove('on'); $('map').hidden = false;
     season = 0; document.body.dataset.season = 0;
+    document.body.classList.toggle('relax', relaxOn); paintBackdrop(); // map: spring, lavender sky in relax
     const today = dayKey(new Date()), done = store('riverbend.daily') === String(today), sk = streak();
     const alive = sk && (sk.day === today || sk.day === prevDay(today)) ? sk.n : 0; // a streak lives until a whole day is missed
     $('daily').innerHTML = (done ? 'Daily river ✓' : 'Daily river') + (alive ? ' · ' + icon('fire') + alive : '');
@@ -891,7 +933,7 @@ window.addEventListener('load', () => {
     vis = st.tiles.map((m, i) => turnsNeeded(st.lv.tiles[i], m) * 90); // a resumed board starts already turned, no spin
     const sz = st.lv.size; // daily river follows the real month; levels follow the board size, then cycle every 10 levels
     season = daily ? [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][new Date().getMonth()] : sz < 7 ? sz - 3 : Math.floor((l - 56) / 10) % 4;
-    document.body.dataset.season = season; document.body.classList.toggle('relax', st.relax);
+    document.body.dataset.season = season; document.body.classList.toggle('relax', st.relax); paintBackdrop();
     $('map').hidden = true; $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + (size * 25 + 1) + ' ' + (size * 25 + 1));
