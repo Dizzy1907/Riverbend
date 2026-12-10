@@ -678,7 +678,7 @@ window.addEventListener('load', () => {
   let motionPref = null; try { motionPref = localStorage.getItem('riverbend.motion'); } catch (e) { /* storage blocked */ }
   const still = { get matches() { return motionPref === 'off'; } };
   const FRAMES = 8, TICK = 250; // 8 ripple steps, 1px each, a quarter second apart
-  const FRONT = 2, STEP = 24 / FRONT * TICK; // front moves 2px per ripple tick; ms until it reaches the next tile
+  const FRONT = 2; // front moves 2px per ripple tick
   let fk = 0, heroTiles = [], daily = 0; // daily: the daily river's seed, 0 on a normal level
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
   let muted = store('riverbend.mute') === '1', ac = null;
@@ -759,6 +759,16 @@ window.addEventListener('load', () => {
   }
   // water in a tile is the stretch between its tail and its head (in front-map units, see frontMap)
   // head = how far the water has come since it started entering; tail = how far it has left since the supply was cut
+  const reach = v => (Math.floor(v / FRONT) + 1) * TICK; // ms until the head covers a pixel with front value v
+  const toEdge = (i, side) => { // ms from water entering tile i until it touches the given board side: there it runs on into the next tile, even if this one is still filling
+    const v = frontMap(tiles[i], fills[i].side), s = ((side - vis[i] / 90) % 4 + 4) % 4; let m = Infinity;
+    for (let k = 0; k < T; k++) { const p = v[[k, k * T + T - 1, (T - 1) * T + k, k * T][s]]; if (p >= 0 && p < m) m = p; }
+    return reach(m);
+  };
+  // the water has its own clock, so it can run faster once the level is won
+  let clock = { real: 0, water: 0, speed: 1 };
+  const waterTime = now => clock.water + (now - clock.real) * clock.speed;
+  const waterSpeed = speed => { const now = performance.now(); clock = { real: now, water: waterTime(now), speed }; };
   const at = (s, now) => s === Infinity || now < s ? 0 : still.matches ? 1e9 : Math.floor((now - s) / TICK) * FRONT;
   function drawFill(i, now) { // clip the dry frame to grass plus every channel pixel outside the water
     const g = tiles[i], f = fills[i], v = frontMap(g, f.side);
@@ -781,7 +791,7 @@ window.addEventListener('load', () => {
     requestAnimationFrame(tick);
     const k = still.matches ? 0 : Math.floor(now / TICK) % FRAMES, step = k !== fk;
     if (step) { fk = k; heroTiles.forEach(showFlow); }
-    fills.forEach((f, i) => { if (f.hs === Infinity) return; drawFill(i, now); if (step && f.wet) showFlow(tiles[i]); });
+    fills.forEach((f, i) => { if (f.hs === Infinity) return; drawFill(i, waterTime(now)); if (step && f.wet) showFlow(tiles[i]); });
   })(0);
 
   // 24x24 pixel tiles painted on a canvas: a dry frame, and wet frames whose ripples travel away from the water's entry side
@@ -1368,6 +1378,7 @@ window.addEventListener('load', () => {
   h1.setAttribute('aria-label', h1.textContent); h1.innerHTML = [...h1.textContent].map((c, k) => '<span aria-hidden="true" style="--k:' + k + '">' + c + '</span>').join('');
 
   function showMap(keepOv) { // keepOv === true: refresh under an open pop-up; buttons pass their click event here, which must still close it
+    clearTimeout(winT);
     showLives(); $('critters').textContent = ''; // visitors leave with the board
     const hero = $('hero');
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
@@ -1416,7 +1427,7 @@ window.addEventListener('load', () => {
   function start(l, seed) {
     const relaxNow = relaxOn && !seed; // the daily river is always scored
     if (!relaxNow && getLives().n <= 0) { noLives(l, seed); return; }
-    level = l; daily = seed || 0;
+    level = l; daily = seed || 0; clearTimeout(winT); waterSpeed(1);
     st = resume(readJSON('riverbend.resume', {})[runKey()], l, seed, relaxNow, getLives().n) || newAttempt(l, seed, relaxNow, getLives().n); // continue where it was left
     vis = st.tiles.map((m, i) => turnsNeeded(st.lv.tiles[i], m) * 90); // a resumed board starts already turned, no spin
     const sz = st.lv.size; // daily river follows the real month; levels follow the board size, then cycle every 10 levels
@@ -1444,7 +1455,7 @@ window.addEventListener('load', () => {
     tips();
   }
 
-  function render(back) { // back: undo, so the tile turns back; returns tiles the water newly reaches, with ms until it starts entering
+  function render(back) { // back: undo, so the tile turns back; returns tiles the water newly reaches
     const n = st.lv.size, sps = st.lv.springs, dist = new Map(sps.map(s => [s, 0])), entry = new Map(sps.map(s => [s, 0])), par = new Map(), q = sps.slice();
     while (q.length) { // walk the river from the spring: steps taken and the side water enters each tile (0 N, 1 E, 2 S, 3 W)
       const a = q.shift(), x = a % n, y = (a / n) | 0;
@@ -1454,7 +1465,7 @@ window.addEventListener('load', () => {
         dist.set(b, dist.get(a) + 1); entry.set(b, Math.log2(opp)); par.set(b, a); q.push(b);
       }
     }
-    const w = dist, now = performance.now(), drains = [], fed = [], gap = still.matches ? 0 : STEP; // reduced motion: water appears and leaves at once
+    const w = dist, now = waterTime(performance.now()), drains = [], fed = [], shown = f => f.hs + (still.matches ? 0 : TICK) <= now; // shown: water can be seen in it, from the first step on
     tiles.forEach((g, i) => {
       const m0 = st.lv.tiles[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
       const k = (turnsNeeded(m0, st.tiles[i]) - vis[i] / 90) % p; // forward steps only: never spins back
@@ -1465,18 +1476,19 @@ window.addEventListener('load', () => {
       if (w.has(i) && !sps.includes(i)) g.side = ((entry.get(i) - vis[i] / 90) % 4 + 4) % 4; // board side -> tile side, undoing the turn
       if (w.has(i)) showFlow(g);
       const f = fills[i];
-      if (sps.includes(i)) Object.assign(f, { fed: true, hs: -Infinity, side: g.side });
-      else if (!w.has(i) && f.fed) { f.fed = false; drains.push(i); } // cut off from the spring
+      if (sps.includes(i)) Object.assign(f, { fed: true, hs: -Infinity, lag: 0, side: g.side });
+      else if (!w.has(i) && f.fed) { f.fed = false; if (shown(f)) drains.push(i); else f.hs = f.ts = now; } // cut off from the spring: water still on its way never comes
     });
-    const first = Math.min(...drains.map(i => fills[i].dist));
-    drains.forEach(i => { fills[i].ts = now + (fills[i].dist - first) * gap; }); // the water's tail leaves upstream tiles first
+    const first = Math.min(...drains.map(i => fills[i].lag)); // lag: ms the water needs from the spring to this tile
+    drains.forEach(i => { fills[i].ts = now + fills[i].lag - first; }); // the water's tail leaves upstream tiles first
     for (const i of dist.keys()) { // in order from the spring, so the upstream tile's times are known
       const f = fills[i];
-      if (f.fed && f.side === tiles[i].side) continue;
-      if (f.fed) { Object.assign(f, { side: tiles[i].side, hs: now, drawn: null }); continue; } // turned while connected: water now comes in from a new edge
-      Object.assign(f, { fed: true, dist: dist.get(i) });
-      if (f.wet) f.ts = Infinity; // still holds water: the supply is back, so it stops emptying
-      else { Object.assign(f, { side: tiles[i].side, hs: Math.max(now, fills[par.get(i)].hs + gap), ts: Infinity, drawn: null }); fed.push([i, f.hs - now]); }
+      const same = f.fed && f.side === tiles[i].side; if (same && shown(f)) continue; // water is already in it
+      const up = fills[par.get(i)], gap = still.matches ? 0 : toEdge(par.get(i), (entry.get(i) + 2) % 4), isNew = !f.fed; // reduced motion: water appears and leaves at once
+      Object.assign(f, { fed: true, lag: up.lag + gap });
+      if (isNew && f.wet) f.ts = Infinity; // still holds water: the supply is back, so it stops emptying
+      else Object.assign(f, { side: tiles[i].side, hs: Math.max(same ? Math.min(now, f.hs) : now, up.hs + gap), ts: Infinity, drawn: null }); // new, turned, or not reached yet: comes when the tile before it passes it on
+      if (isNew) fed.push(i);
     }
     $('lvl').textContent = daily ? say('daily') : say('level', level);
     $('undo').disabled = st.status !== 'play' || !st.hist.length;
@@ -1589,10 +1601,15 @@ window.addEventListener('load', () => {
     const s = undo(st);
     if (s !== st) { st = s; settle(render(true), st.losses, SND.back); }
   }
+  let winT; // the win screen's timer; leaving the level cancels it
+  function afterBloom(show) { // runs show once every flower has all its colour; with much river still dry the water runs faster, so the wait stays short
+    const now = waterTime(performance.now()), left = still.matches ? 0 : Math.max(0, ...st.lv.flowers.map(i => fills[i].hs + reach(frontMap(tiles[i], fills[i].side).max) - now));
+    waterSpeed(Math.max(1, left / 4000)); winT = setTimeout(show, left ? left / clock.speed + 600 : 0); // 600: a moment to look at it
+  }
   function settle(fed, prev, click) { // prev: losses before this move
     if (st.losses > prev) setLives(spendLife(getLives(), Date.now()));
     if (st.status === 'won') {
-      sound(SND.win); buzz([20, 60, 40]);
+      sound(click); buzz(10); if (fed.length) sound(SND.trickle);
       store('riverbend.album', JSON.stringify([...new Set(album().concat(st.lv.flowers.map(bloomKey)))]));
       const got = winTokens(daily, store('riverbend.daily') === String(daily), st.relax, loadProgress().stars[level], starsOf(st));
       if (got) addTokens(got);
@@ -1600,13 +1617,13 @@ window.addEventListener('load', () => {
       if (!daily) { progress = recordWin(loadProgress(), level, st.relax ? 0 : starsOf(st)); saveProgress(progress); } // saved now; relax wins earn no star, so open nothing
       else { const sk = nextStreak(streak(), daily); store('riverbend.daily', String(daily)); store('riverbend.streak', JSON.stringify(sk)); }
       $('critters').textContent = '';
-      if (daily) {
+      afterBloom(() => { sound(SND.win); buzz([20, 60, 40]); if (daily) {
         const sk = streak();
         overlay(say('dailyWon') + won + '<div>' + icon('fire') + say(sk.n === 1 ? 'day1' : 'daysRow', sk.n) + '</div>', [[say('map'), showMap]]);
       } else {
         const open = level + 1 <= progress.unlocked; // the next level opens only after a star here
         overlay(say('won') + won + (open ? '' : '<p class="tip">' + say('needStar') + '</p>'), open ? [[say('next'), () => start(level + 1)], [say('map'), showMap]] : [[say('map'), showMap]]);
-      }
+      } });
     } else if (st.status === 'out') {
       sound(SND.lose); buzz(80); outOv();
     } else if (st.losses > prev) { sound(SND.lose); buzz(80); toast(say('outTurns', icon('heart'))); $('hp').classList.remove('shake'); void $('hp').offsetWidth; $('hp').classList.add('shake'); }
