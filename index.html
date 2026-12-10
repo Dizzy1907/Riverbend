@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riverbend</title>
 <meta name="description" content="Riverbend is a calm tile-rotation puzzle game. Tap river tiles to turn them until the water from the spring reaches every flower. Levels grow from 3x3 to 7x7 grids with a turn limit, five shared lives that refill one every 20 minutes, and star ratings by how few moves you used. Boulders, stumps, bushes and logs block some squares, and stray pieces lead nowhere. Cozy detailed pixel-art look in warm colors: grassy tiles dotted with flowers, snails, mushrooms and berries, muddy riverbeds that fill with sparkling foamy water, a mossy stone spring and dried lily pads that turn green and bloom when the water reaches them, with slowly flowing water that fills each channel from where it enters, butterflies, drifting clouds and falling petals in a wooden frame, soft sounds, undo, a daily river, a slow difficulty climb and pop-up tips that explain each new thing Stuck players can watch a short stand-in ad for a tip, +5 moves or an extra heart Also: seasons that change the grass, locked tiles, two-spring boards, a relax mode, a daily streak, a flower album and phone buzz Text uses the Tiny5 pixel font; a corner switch turns animation on or off Calm background music and a soft stream sound play while you puzzle Now and then a bird lands on the board or a top box, and a caterpillar wanders along the board frame Leaving a level keeps your moves, so you continue where you left off Behind it all: a sky over a far shore of trees, and a calm pixel pond the board floats on, with lily pads, fish shadows and ripples; autumn floats leaves and winter freezes it Playable in English, Turkish, Spanish, German, French and Portuguese.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Tiny5&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm, cozy retro handheld game
    IDEA a 16-pixel garden: every tile is a little pixel sprite
@@ -15,7 +15,7 @@
 :root{--ink:#3b2a20;--card:#fff6e3;--water:#3f97de;--pink:#ff86a6;--gold:#ffd65a;--wood:#8a5d3b;--wood2:#5a3a25}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;min-height:100%;color:var(--ink);font-family:Silkscreen,Tiny5,"Pixelify Sans",ui-monospace,monospace; /* Silkscreen holds only digits; letters come from Tiny5, the clearest small pixel font */ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Jersey 10","Pixelify Sans",ui-monospace,monospace;font-size:21px; /* Jersey 10: chunky pixel letters that stay readable in long text; it has one weight, so nothing is bold */ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 body{min-height:100vh;background:#cbebf3} /* the painted backdrop covers this */
 #backdrop{position:absolute;image-rendering:pixelated} /* placed by paintBackdrop so its pixels line up with the board's */
 body.relax #backdrop{filter:saturate(.55) brightness(1.06)} /* relax: a softer, calmer meadow */
@@ -27,7 +27,7 @@ body.relax #backdrop{filter:saturate(.55) brightness(1.06)} /* relax: a softer, 
 #app{display:flex;flex-direction:column;align-items:center;padding:78px 4vw 36px} /* top strip kept clear for the corner: lives, motion, sound */
 #map{display:flex;flex-direction:column;align-items:center}
 h1{font-family:"Pixelify Sans",ui-monospace,monospace;margin:4px 0 12px;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:600;text-shadow:4px 4px 0 #f0c987}
-.sub{margin:0 0 28px;font-size:17px;text-align:center;text-shadow:2px 0 #fff6e3,-2px 0 #fff6e3,0 2px #fff6e3,0 -2px #fff6e3,2px 2px #fff6e3,-2px -2px #fff6e3,2px -2px #fff6e3,-2px 2px #fff6e3} /* cream pixel outline: readable over the meadow */
+.sub{margin:0 0 28px;font-size:23px;text-align:center;text-shadow:2px 0 #fff6e3,-2px 0 #fff6e3,0 2px #fff6e3,0 -2px #fff6e3,2px 2px #fff6e3,-2px -2px #fff6e3,2px -2px #fff6e3,-2px 2px #fff6e3} /* cream pixel outline: readable over the meadow */
 .hero,#board{display:block;width:min(92vw,560px);height:auto;background:var(--wood2);shape-rendering:crispEdges;box-shadow:0 0 0 5px var(--wood),0 0 0 8px var(--ink),0 12px 0 8px #2e1d12}
 .hero{margin:8px 0 46px}
 #board{width:min(92vw,calc(100vh - 270px),560px)} /* the bar and board fit on one screen together */
@@ -36,12 +36,12 @@ button:focus-visible{outline:3px dashed var(--water);outline-offset:3px}
 button:active{transform:translateY(4px);box-shadow:none}
 button:disabled{cursor:default;background:#efe2c6;color:#ab9776;border-color:#ab9776;box-shadow:0 4px 0 #ab9776}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:18px;width:min(92vw,560px)}
-#grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;padding:2px 0;font-size:22px;font-weight:600}
+#grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;padding:2px 0;font-size:30px;line-height:1}
 #pager{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:24px}#pageno{background:var(--card);border:3px solid var(--ink);padding:6px 14px;min-width:6.5em;text-align:center}#prevp .px{transform:scaleX(-1)}
-#grid small{font-size:13px;color:#c58a00;min-height:1em}
+#grid small{font-size:14px;color:#c58a00;min-height:1em}
 #grid .cur{background:var(--water);color:#fff}
 #grid .cur small{color:var(--gold)}
-#bar{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;gap:10px;width:min(92vw,calc(100vh - 270px),560px);margin-bottom:34px;font-size:18px}
+#bar{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;gap:10px;width:min(92vw,calc(100vh - 270px),560px);margin-bottom:34px;font-size:23px}
 #info{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:3px solid var(--ink);padding:6px 12px;min-height:44px;white-space:nowrap}
 #bar>button{padding-left:12px;padding-right:12px}
 #board .t:focus{outline:none}#board .t:focus-visible{outline:3px dashed var(--water);outline-offset:-3px} /* no ring on tap; a square pixel ring only for keyboard players */
@@ -55,11 +55,11 @@ image{image-rendering:pixelated}
 body.still .r{transition:none}body.still .fly,body.still .petal{display:none}body.still .cloud{animation:none}
 #ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}#ov>div{max-height:calc(100vh - 32px);overflow:auto}
-#ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:26px;font-weight:600;box-shadow:8px 8px 0 var(--ink)}
+#ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:32px;line-height:1.15;box-shadow:8px 8px 0 var(--ink)}
 .px{height:1em;width:auto;vertical-align:-.12em;margin-right:.1em;shape-rendering:crispEdges}
 #ov .s .px{filter:drop-shadow(3px 3px 0 rgba(59,42,32,.35))}
 #ov .s{font-size:42px;color:var(--gold);letter-spacing:.12em;text-shadow:3px 3px 0 #a86f00}
-#ov .b{display:flex;gap:12px;justify-content:center;font-size:18px;font-weight:400}
+#ov .b{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:23px}
 #ov .b.list{flex-direction:column;align-items:stretch}#ov .b.list button:first-child{background:var(--card);color:var(--ink)} /* a plain list: no one choice stands out */
 #ov .b button:first-child{background:var(--water);color:#fff}
 #ov .b button:first-child:disabled{background:#efe2c6;color:#ab9776}
@@ -69,7 +69,7 @@ body.still .r{transition:none}body.still .fly,body.still .petal{display:none}bod
 .bird.flying .up{visibility:visible;animation:flap .3s steps(1) infinite}.bird.flying .down{visibility:visible;animation:flap .3s steps(1) -.15s infinite}
 .cat .seg{animation:crawl .9s steps(1) infinite}.cat.rest .seg{animation:none}
 @keyframes crawl{0%{transform:none}12%{transform:translateY(-1px)}24%{transform:translateY(-2px)}36%{transform:translateY(-1px)}48%{transform:none}} /* one segment up at a time: the wave runs tail to head */
-#toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+#toast{transition:opacity .3s,transform .3s steps(3)!important;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:3px solid var(--ink);padding:8px 16px;box-shadow:4px 4px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;width:max-content;max-width:92vw;box-sizing:border-box;text-align:center}
 body.relax #grid small{visibility:hidden} /* relax mode keeps no score: stars hidden, their row kept so buttons line up the same */
 body.relax #grid .cur{background:#8f7fd6}
 body.relax #bar .h{color:#6a5ac0}
@@ -99,9 +99,9 @@ pre{padding:12px}
 .t.pop .fw,.t.pop .fdry{transform-box:fill-box;transform-origin:center;animation:bloompop .45s steps(3)}@keyframes bloompop{40%{transform:scale(1.14)}} /* the flower bursts open */
 body.still .t.hint{animation:none;opacity:.55}
 #ov .ad{font-size:48px;color:var(--water)}
-#ov .tip{margin:0;max-width:20em;font-size:19px;font-weight:400;line-height:1.4}
-#ov .tip b{display:block;margin-bottom:6px;font-size:24px;font-weight:600}
-.modes{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px}
+#ov .tip{margin:0;max-width:16em;font-size:25px;line-height:1.2}#ov .tip span{display:block;margin-top:12px} /* a tip is a few short lines, one thought each */
+#ov .tip b{display:block;font-size:32px;font-weight:400}
+.nb{white-space:nowrap}.modes{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px}
 #settings{position:absolute;right:0;top:54px;display:flex;flex-direction:column;gap:10px;background:var(--card);border:3px solid var(--ink);padding:12px;box-shadow:4px 4px 0 var(--ink)}#settings button{text-align:left;white-space:nowrap}
 .t.locked{cursor:default}
 .pond{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:manipulation;background:#5fae5c}
@@ -113,7 +113,7 @@ body.still .t.hint{animation:none;opacity:.55}
 #pond-screen{position:fixed;inset:0}
 #pondempty{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);margin:0;background:var(--card);border:3px solid var(--ink);padding:10px 16px;width:max-content;max-width:90vw;text-align:center;box-shadow:0 4px 0 var(--ink)}
 .pbar{position:fixed;top:14px;left:14px;display:flex;gap:10px;align-items:center}@media(max-width:600px){.pbar{top:auto;bottom:14px;left:50%;transform:translateX(-50%)}#pondempty{bottom:74px}} /* phones: the top is taken by lives and settings */#wallet{white-space:nowrap;display:flex;gap:8px;align-items:center;background:var(--card);border:3px solid var(--ink);padding:4px 12px;min-height:40px;box-shadow:0 4px 0 var(--ink);font-size:20px}
-.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shop button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:15px}.shop svg{height:24px;width:auto}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shop button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:20px}.shop svg{height:24px;width:auto}
 .wave{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:6px;background:#62afcb;box-shadow:6px 6px 0 #33768f;animation:sway var(--t) steps(12) var(--dl) infinite alternate}@keyframes sway{to{transform:translateX(48px)}}
 body:not(.menu) .wave{display:none} /* board ponds change with the season; these are the menu's spring water */
 .spark{position:absolute;left:var(--x);top:var(--y);width:6px;height:2px;background:#d8f1ff;opacity:0;animation:tw var(--t) steps(1) var(--dl) infinite}@keyframes tw{0%,70%{opacity:0}72%,90%{opacity:.9}}
@@ -125,7 +125,7 @@ body.still .pond *,body.still .spark,body.still .wave,body.still .lily{animation
 [data-season="3"] .petal{background:#ffffff;box-shadow:6px 6px 0 #e3eef5}
 #lives{display:flex;align-items:center;gap:6px;background:var(--card);border:3px solid var(--ink);padding:4px 10px;min-height:40px;box-shadow:0 4px 0 var(--ink)}#lives small{color:#8a6a4a}
 #corner{position:fixed;top:14px;right:14px;display:flex;gap:10px}#corner button{padding:4px 10px;min-height:40px}
-@media(max-width:600px){.modes button{flex:1 1 40%}#grid{gap:12px}#bar{font-size:16px}#info{flex:1 0 100%;padding:5px 10px}#bar>button{flex:1}} /* phones: the info strip on top, the three buttons share the row below */
+@media(max-width:600px){.modes button{flex:1 1 40%;padding:8px 6px}#grid{gap:12px}#bar{font-size:21px}#info{flex:1 0 100%;padding:5px 10px}#bar>button{flex:1}}@media(max-width:350px){#ov{padding:8px}#ov>div{padding:16px 12px;gap:10px}.shop{gap:6px}.shop button{padding:4px 2px;font-size:18px}} /* phones: the info strip on top, the three buttons share the row below */
 </style>
 </head>
 <body>
@@ -302,17 +302,17 @@ const STR = {
     needStar: 'Win it in normal mode to earn a star and open the next level.',
     tile: 'tile', flower: 'flower', spring: 'spring', obstacle: 'obstacle', locked: 'locked tile', row: 'row {0}', col: 'column {0}', open: 'open {0}', and: ' and ',
     n: 'north', e: 'east', s: 'south', w: 'west', water: 'has water', dry: 'dry',
-    t_basics: 'Welcome!', b_basics: 'Tap a tile to turn it. Lead the water from the spring to every flower.',
-    t_hearts: 'Turns and lives', b_hearts: 'Each level has a turn limit. Run out and you lose a life, and the tiles go back to the start. You have 5 lives, and one comes back every 20 minutes. Stars come from moves: solve it in the fewest moves for 3 stars, and extra moves cost stars.',
-    t_undo: 'Undo', b_undo: 'Undo turns your last tile back. The turn stays spent.',
-    t_blocks: 'Obstacles', b_blocks: 'Rocks, stumps, bushes and logs sit on some squares. They never turn, and tapping them costs nothing.',
-    t_strays: 'Stray pieces', b_strays: 'Some pieces lead nowhere. Not every tile is needed.',
-    t_bigger: 'Bigger board', b_bigger: 'The board has grown. From here on it grows slowly, and you get a little fewer spare turns.',
-    t_locks: 'Locked tiles', b_locks: 'Tiles with a padlock are already right and never turn. Use them as clues.',
-    t_springs: 'Two springs', b_springs: 'This board has two springs. Every flower needs water from one of them.',
-    t_relax: 'Relax mode', b_relax: 'No turn limit and no lives to lose. Wins give no stars, so they do not open new levels. Earn a star in normal mode for that.',
-    t_help: 'Stuck?', b_help: 'Tap {0} Tip to watch a short ad and see a tile to turn next. Low on turns? It gives +5 moves instead. Out of lives? Watch one for an extra life.',
-    t_daily: 'Daily river', b_daily: 'A new river every day, made from the date. Win it to get a ✓ on the map.',
+    t_basics: 'Welcome!', b_basics: 'Tap a tile to turn it.\nLead the water from the spring to every flower.',
+    t_hearts: 'Turns and lives', b_hearts: '{0} Out of turns? You lose a life and start over.\n{0} A life comes back every 20 minutes.\n{1} Fewer moves, more stars.',
+    t_undo: 'Undo', b_undo: 'Undo turns your last tile back.\nThe turn stays spent.',
+    t_blocks: 'Obstacles', b_blocks: 'Rocks, stumps, bushes and logs sit on some squares.\nThey never turn, and tapping them costs nothing.',
+    t_strays: 'Stray pieces', b_strays: 'Some pieces lead nowhere.\nNot every tile is needed.',
+    t_bigger: 'Bigger board', b_bigger: 'The board has grown.\nFrom here on it grows slowly, and you get a little fewer spare turns.',
+    t_locks: 'Locked tiles', b_locks: 'Tiles with a padlock are already right and never turn.\nUse them as clues.',
+    t_springs: 'Two springs', b_springs: 'This board has two springs.\nEvery flower needs water from one of them.',
+    t_relax: 'Relax mode', b_relax: 'No turn limit, no lives to lose.\nWins here give no stars and open no new levels.',
+    t_help: 'Stuck?', b_help: 'Tap {0} Tip and watch a short ad to see a tile to turn.\nLow on turns? You get +5 instead.\nOut of lives? An ad gives you one more.',
+    t_daily: 'Daily river', b_daily: 'A new river every day, made from the date.\nWin it to get a ✓ on the map.',
     myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15"
   },
   tr: {
@@ -327,17 +327,17 @@ const STR = {
     needStar: 'Yıldız kazanıp sonraki bölümü açmak için normal modda kazan.',
     tile: 'taş', flower: 'çiçek', spring: 'kaynak', obstacle: 'engel', locked: 'kilitli taş', row: 'satır {0}', col: 'sütun {0}', open: 'açık yönler: {0}', and: ' ve ',
     n: 'kuzey', e: 'doğu', s: 'güney', w: 'batı', water: 'su var', dry: 'kuru',
-    t_basics: 'Hoş geldin!', b_basics: 'Bir taşa dokunup çevir. Suyu kaynaktan her çiçeğe ulaştır.',
-    t_hearts: 'Hamleler ve canlar', b_hearts: 'Her bölümün bir hamle sınırı var. Hamlelerin biterse bir can kaybedersin ve taşlar başa döner. 5 canın var, her 20 dakikada bir can geri gelir. Yıldızlar hamlelerden gelir: en az hamleyle çözersen 3 yıldız, fazla hamleler yıldız kaybettirir.',
-    t_undo: 'Geri al', b_undo: 'Geri al, son çevirdiğin taşı geri döndürür. Harcanan hamle geri gelmez.',
-    t_blocks: 'Engeller', b_blocks: 'Bazı karelerde kaya, kütük, çalı ve devrik ağaç var. Hiç dönmezler; onlara dokunmak hamle harcamaz.',
-    t_strays: 'Boşta parçalar', b_strays: 'Bazı parçalar hiçbir yere çıkmaz. Her taş gerekli değil.',
-    t_bigger: 'Daha büyük tahta', b_bigger: 'Tahta büyüdü. Bundan sonra yavaşça büyür ve biraz daha az yedek hamlen olur.',
-    t_locks: 'Kilitli taşlar', b_locks: 'Asma kilitli taşlar zaten doğru ve hiç dönmez. Onları ipucu olarak kullan.',
-    t_springs: 'İki kaynak', b_springs: 'Bu tahtada iki kaynak var. Her çiçeğe birinden su gelmeli.',
-    t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, kaybedecek can yok. Kazanmak yıldız vermez, bu yüzden yeni bölüm açmaz. Bunun için normal modda yıldız kazan.',
-    t_help: 'Takıldın mı?', b_help: '{0} İpucu düğmesine dokun, kısa bir reklam izle ve çevrilecek taşı gör. Hamlen azsa yerine +5 hamle verir. Canın bittiyse bir reklamla fazladan can al.',
-    t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir. Kazanırsan haritada ✓ çıkar.',
+    t_basics: 'Hoş geldin!', b_basics: 'Bir taşa dokunup çevir.\nSuyu kaynaktan her çiçeğe ulaştır.',
+    t_hearts: 'Hamleler ve canlar', b_hearts: '{0} Hamlen biterse bir can gider, taşlar başa döner.\n{0} Her 20 dakikada bir can geri gelir.\n{1} Az hamle, çok yıldız.',
+    t_undo: 'Geri al', b_undo: 'Geri al, son çevirdiğin taşı geri döndürür.\nHarcanan hamle geri gelmez.',
+    t_blocks: 'Engeller', b_blocks: 'Bazı karelerde kaya, kütük, çalı ve devrik ağaç var.\nHiç dönmezler; onlara dokunmak hamle harcamaz.',
+    t_strays: 'Boşta parçalar', b_strays: 'Bazı parçalar hiçbir yere çıkmaz.\nHer taş gerekli değil.',
+    t_bigger: 'Daha büyük tahta', b_bigger: 'Tahta büyüdü.\nBundan sonra yavaşça büyür ve biraz daha az yedek hamlen olur.',
+    t_locks: 'Kilitli taşlar', b_locks: 'Asma kilitli taşlar zaten doğru ve hiç dönmez.\nOnları ipucu olarak kullan.',
+    t_springs: 'İki kaynak', b_springs: 'Bu tahtada iki kaynak var.\nHer çiçeğe birinden su gelmeli.',
+    t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, can kaybı yok.\nBurada kazanmak yıldız vermez, yeni bölüm açmaz.',
+    t_help: 'Takıldın mı?', b_help: '{0} İpucu’na dokun, kısa bir reklam izle, çevrilecek taşı gör.\nHamlen azsa yerine +5 hamle alırsın.\nCanın bittiyse bir reklam bir can verir.',
+    t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir.\nKazanırsan haritada ✓ çıkar.',
     myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15"
   },
   es: {
@@ -352,17 +352,17 @@ const STR = {
     needStar: 'Gánalo en modo normal para ganar una estrella y abrir el siguiente nivel.',
     tile: 'pieza', flower: 'flor', spring: 'manantial', obstacle: 'obstáculo', locked: 'pieza bloqueada', row: 'fila {0}', col: 'columna {0}', open: 'abierta al {0}', and: ' y ',
     n: 'norte', e: 'este', s: 'sur', w: 'oeste', water: 'con agua', dry: 'seca',
-    t_basics: '¡Bienvenido!', b_basics: 'Toca una pieza para girarla. Lleva el agua del manantial a cada flor.',
-    t_hearts: 'Movimientos y vidas', b_hearts: 'Cada nivel tiene un límite de movimientos. Si se acaban, pierdes una vida y las piezas vuelven al inicio. Tienes 5 vidas y recuperas una cada 20 minutos. Las estrellas dependen de los movimientos: resuélvelo con los mínimos para 3 estrellas; los movimientos de más cuestan estrellas.',
-    t_undo: 'Deshacer', b_undo: 'Deshacer devuelve tu última pieza a su lugar. El movimiento sigue gastado.',
-    t_blocks: 'Obstáculos', b_blocks: 'Rocas, tocones, arbustos y troncos ocupan algunas casillas. Nunca giran y tocarlos no cuesta nada.',
-    t_strays: 'Piezas sueltas', b_strays: 'Algunas piezas no llevan a ninguna parte. No hace falta usar todas.',
-    t_bigger: 'Tablero más grande', b_bigger: 'El tablero ha crecido. A partir de aquí crece despacio y tendrás algunos movimientos de sobra menos.',
-    t_locks: 'Piezas bloqueadas', b_locks: 'Las piezas con candado ya están bien y nunca giran. Úsalas como pistas.',
-    t_springs: 'Dos manantiales', b_springs: 'Este tablero tiene dos manantiales. Cada flor necesita agua de uno de ellos.',
-    t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos y sin vidas que perder. Las victorias no dan estrellas, así que no abren niveles nuevos. Para eso, gana una estrella en modo normal.',
-    t_help: '¿Atascado?', b_help: 'Toca {0} Pista para ver un anuncio corto y saber qué pieza girar. ¿Pocos movimientos? Te da +5 en su lugar. ¿Sin vidas? Mira uno para una vida extra.',
-    t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha. Gánalo para ver un ✓ en el mapa.',
+    t_basics: '¡Bienvenido!', b_basics: 'Toca una pieza para girarla.\nLleva el agua del manantial a cada flor.',
+    t_hearts: 'Movimientos y vidas', b_hearts: '{0} ¿Sin movimientos? Pierdes una vida y vuelves a empezar.\n{0} Recuperas una vida cada 20 minutos.\n{1} Menos movimientos, más estrellas.',
+    t_undo: 'Deshacer', b_undo: 'Deshacer devuelve tu última pieza a su lugar.\nEl movimiento sigue gastado.',
+    t_blocks: 'Obstáculos', b_blocks: 'Rocas, tocones, arbustos y troncos ocupan algunas casillas.\nNunca giran y tocarlos no cuesta nada.',
+    t_strays: 'Piezas sueltas', b_strays: 'Algunas piezas no llevan a ninguna parte.\nNo hace falta usar todas.',
+    t_bigger: 'Tablero más grande', b_bigger: 'El tablero ha crecido.\nA partir de aquí crece despacio y tendrás algunos movimientos de sobra menos.',
+    t_locks: 'Piezas bloqueadas', b_locks: 'Las piezas con candado ya están bien y nunca giran.\nÚsalas como pistas.',
+    t_springs: 'Dos manantiales', b_springs: 'Este tablero tiene dos manantiales.\nCada flor necesita agua de uno de ellos.',
+    t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos ni vidas que perder.\nGanar aquí no da estrellas ni abre niveles.',
+    t_help: '¿Atascado?', b_help: 'Toca {0} Pista y mira un anuncio corto para ver qué pieza girar.\n¿Pocos movimientos? Recibes +5.\n¿Sin vidas? Un anuncio te da una más.',
+    t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha.\nGánalo para ver un ✓ en el mapa.',
     myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15"
   },
   de: {
@@ -377,17 +377,17 @@ const STR = {
     needStar: 'Gewinne im normalen Modus, um einen Stern zu holen und das nächste Level zu öffnen.',
     tile: 'Teil', flower: 'Blume', spring: 'Quelle', obstacle: 'Hindernis', locked: 'gesperrtes Teil', row: 'Reihe {0}', col: 'Spalte {0}', open: 'offen nach {0}', and: ' und ',
     n: 'Norden', e: 'Osten', s: 'Süden', w: 'Westen', water: 'mit Wasser', dry: 'trocken',
-    t_basics: 'Willkommen!', b_basics: 'Tippe auf ein Teil, um es zu drehen. Leite das Wasser von der Quelle zu jeder Blume.',
-    t_hearts: 'Züge und Leben', b_hearts: 'Jedes Level hat ein Zuglimit. Sind die Züge aufgebraucht, verlierst du ein Leben und die Teile gehen zurück auf Anfang. Du hast 5 Leben, alle 20 Minuten kommt eines zurück. Sterne gibt es für wenige Züge: Mit den wenigsten Zügen gibt es 3 Sterne, Extra-Züge kosten Sterne.',
-    t_undo: 'Rückgängig', b_undo: 'Rückgängig dreht dein letztes Teil zurück. Der Zug bleibt verbraucht.',
-    t_blocks: 'Hindernisse', b_blocks: 'Felsen, Baumstümpfe, Büsche und Stämme liegen auf manchen Feldern. Sie drehen sich nie, und Antippen kostet nichts.',
-    t_strays: 'Lose Teile', b_strays: 'Manche Teile führen nirgendwohin. Nicht jedes Teil wird gebraucht.',
-    t_bigger: 'Größeres Brett', b_bigger: 'Das Brett ist gewachsen. Ab jetzt wächst es langsam, und du hast etwas weniger Reserve-Züge.',
-    t_locks: 'Gesperrte Teile', b_locks: 'Teile mit Schloss stimmen schon und drehen sich nie. Nutze sie als Hinweis.',
-    t_springs: 'Zwei Quellen', b_springs: 'Dieses Brett hat zwei Quellen. Jede Blume braucht Wasser aus einer davon.',
-    t_relax: 'Entspannt', b_relax: 'Kein Zuglimit und keine Leben zu verlieren. Siege geben keine Sterne und öffnen daher keine neuen Level. Dafür brauchst du einen Stern im normalen Modus.',
-    t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp, sieh eine kurze Werbung und erfahre, welches Teil du drehen sollst. Wenig Züge? Dann gibt es stattdessen +5 Züge. Keine Leben mehr? Sieh eine für ein Extra-Leben.',
-    t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut. Gewinne ihn für ein ✓ auf der Karte.',
+    t_basics: 'Willkommen!', b_basics: 'Tippe auf ein Teil, um es zu drehen.\nLeite das Wasser von der Quelle zu jeder Blume.',
+    t_hearts: 'Züge und Leben', b_hearts: '{0} Keine Züge mehr? Du verlierst ein Leben und fängst neu an.\n{0} Alle 20 Minuten kommt ein Leben zurück.\n{1} Weniger Züge, mehr Sterne.',
+    t_undo: 'Rückgängig', b_undo: 'Rückgängig dreht dein letztes Teil zurück.\nDer Zug bleibt verbraucht.',
+    t_blocks: 'Hindernisse', b_blocks: 'Felsen, Baumstümpfe, Büsche und Stämme liegen auf manchen Feldern.\nSie drehen sich nie, und Antippen kostet nichts.',
+    t_strays: 'Lose Teile', b_strays: 'Manche Teile führen nirgendwohin.\nNicht jedes Teil wird gebraucht.',
+    t_bigger: 'Größeres Brett', b_bigger: 'Das Brett ist gewachsen.\nAb jetzt wächst es langsam, und du hast etwas weniger Reserve-Züge.',
+    t_locks: 'Gesperrte Teile', b_locks: 'Teile mit Schloss stimmen schon und drehen sich nie.\nNutze sie als Hinweis.',
+    t_springs: 'Zwei Quellen', b_springs: 'Dieses Brett hat zwei Quellen.\nJede Blume braucht Wasser aus einer davon.',
+    t_relax: 'Entspannt', b_relax: 'Kein Zuglimit, keine Leben zu verlieren.\nSiege geben hier keine Sterne und öffnen keine Level.',
+    t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp und sieh eine kurze Werbung: Sie zeigt dir ein Teil zum Drehen.\nWenig Züge? Dann gibt es +5.\nKeine Leben? Eine Werbung gibt dir eins.',
+    t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut.\nGewinne ihn für ein ✓ auf der Karte.',
     myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15"
   },
   fr: {
@@ -402,17 +402,17 @@ const STR = {
     needStar: 'Gagne-le en mode normal pour obtenir une étoile et ouvrir le niveau suivant.',
     tile: 'tuile', flower: 'fleur', spring: 'source', obstacle: 'obstacle', locked: 'tuile verrouillée', row: 'ligne {0}', col: 'colonne {0}', open: 'ouverte au {0}', and: ' et ',
     n: 'nord', e: 'est', s: 'sud', w: 'ouest', water: 'avec de l’eau', dry: 'sèche',
-    t_basics: 'Bienvenue !', b_basics: 'Touche une tuile pour la tourner. Mène l’eau de la source à chaque fleur.',
-    t_hearts: 'Coups et vies', b_hearts: 'Chaque niveau a une limite de coups. Si tu n’en as plus, tu perds une vie et les tuiles reviennent au départ. Tu as 5 vies, et une revient toutes les 20 minutes. Les étoiles dépendent des coups : résous avec le moins de coups pour 3 étoiles, les coups en trop coûtent des étoiles.',
-    t_undo: 'Annuler', b_undo: 'Annuler remet ta dernière tuile en place. Le coup reste dépensé.',
-    t_blocks: 'Obstacles', b_blocks: 'Rochers, souches, buissons et troncs occupent certaines cases. Ils ne tournent jamais et les toucher ne coûte rien.',
-    t_strays: 'Pièces perdues', b_strays: 'Certaines pièces ne mènent nulle part. Toutes les tuiles ne servent pas.',
-    t_bigger: 'Plateau plus grand', b_bigger: 'Le plateau a grandi. Désormais il grandit lentement, et tu as un peu moins de coups en réserve.',
-    t_locks: 'Tuiles verrouillées', b_locks: 'Les tuiles avec un cadenas sont déjà bonnes et ne tournent jamais. Sers-t’en comme indices.',
-    t_springs: 'Deux sources', b_springs: 'Ce plateau a deux sources. Chaque fleur a besoin de l’eau de l’une d’elles.',
-    t_relax: 'Mode zen', b_relax: 'Pas de limite de coups ni de vies à perdre. Les victoires ne donnent pas d’étoiles, donc n’ouvrent pas de nouveaux niveaux. Pour cela, gagne une étoile en mode normal.',
-    t_help: 'Bloqué ?', b_help: 'Touche {0} Indice pour regarder une courte pub et voir quelle tuile tourner. Peu de coups ? Tu reçois +5 coups à la place. Plus de vies ? Regarde-en une pour une vie en plus.',
-    t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date. Gagne-la pour avoir un ✓ sur la carte.',
+    t_basics: 'Bienvenue !', b_basics: 'Touche une tuile pour la tourner.\nMène l’eau de la source à chaque fleur.',
+    t_hearts: 'Coups et vies', b_hearts: '{0} Plus de coups ? Tu perds une vie et tu recommences.\n{0} Une vie revient toutes les 20 minutes.\n{1} Moins de coups, plus d’étoiles.',
+    t_undo: 'Annuler', b_undo: 'Annuler remet ta dernière tuile en place.\nLe coup reste dépensé.',
+    t_blocks: 'Obstacles', b_blocks: 'Rochers, souches, buissons et troncs occupent certaines cases.\nIls ne tournent jamais et les toucher ne coûte rien.',
+    t_strays: 'Pièces perdues', b_strays: 'Certaines pièces ne mènent nulle part.\nToutes les tuiles ne servent pas.',
+    t_bigger: 'Plateau plus grand', b_bigger: 'Le plateau a grandi.\nDésormais il grandit lentement, et tu as un peu moins de coups en réserve.',
+    t_locks: 'Tuiles verrouillées', b_locks: 'Les tuiles avec un cadenas sont déjà bonnes et ne tournent jamais.\nSers-t’en comme indices.',
+    t_springs: 'Deux sources', b_springs: 'Ce plateau a deux sources.\nChaque fleur a besoin de l’eau de l’une d’elles.',
+    t_relax: 'Mode zen', b_relax: 'Pas de limite de coups, pas de vies à perdre.\nGagner ici ne donne pas d’étoiles et n’ouvre pas de niveaux.',
+    t_help: 'Bloqué ?', b_help: 'Touche {0} Indice et regarde une courte pub pour voir une tuile à tourner.\nPeu de coups ? Tu en reçois 5 de plus.\nPlus de vies ? Une pub t’en donne une.',
+    t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date.\nGagne-la pour avoir un ✓ sur la carte.',
     myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15"
   },
   pt: {
@@ -427,17 +427,17 @@ const STR = {
     needStar: 'Vença no modo normal para ganhar uma estrela e abrir o próximo nível.',
     tile: 'peça', flower: 'flor', spring: 'nascente', obstacle: 'obstáculo', locked: 'peça travada', row: 'linha {0}', col: 'coluna {0}', open: 'aberta para {0}', and: ' e ',
     n: 'norte', e: 'leste', s: 'sul', w: 'oeste', water: 'com água', dry: 'seca',
-    t_basics: 'Bem-vindo!', b_basics: 'Toque numa peça para girá-la. Leve a água da nascente até cada flor.',
-    t_hearts: 'Jogadas e vidas', b_hearts: 'Cada nível tem um limite de jogadas. Se acabarem, você perde uma vida e as peças voltam ao início. Você tem 5 vidas, e uma volta a cada 20 minutos. As estrelas vêm das jogadas: resolva com o mínimo para 3 estrelas; jogadas a mais custam estrelas.',
-    t_undo: 'Desfazer', b_undo: 'Desfazer gira sua última peça de volta. A jogada continua gasta.',
-    t_blocks: 'Obstáculos', b_blocks: 'Pedras, tocos, arbustos e troncos ocupam algumas casas. Nunca giram, e tocá-los não custa nada.',
-    t_strays: 'Peças soltas', b_strays: 'Algumas peças não levam a lugar nenhum. Nem toda peça é necessária.',
-    t_bigger: 'Tabuleiro maior', b_bigger: 'O tabuleiro cresceu. Daqui em diante ele cresce devagar, e você tem um pouco menos de jogadas de sobra.',
-    t_locks: 'Peças travadas', b_locks: 'Peças com cadeado já estão certas e nunca giram. Use-as como pistas.',
-    t_springs: 'Duas nascentes', b_springs: 'Este tabuleiro tem duas nascentes. Cada flor precisa de água de uma delas.',
-    t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas e sem vidas a perder. Vitórias não dão estrelas, então não abrem novos níveis. Para isso, ganhe uma estrela no modo normal.',
-    t_help: 'Travou?', b_help: 'Toque em {0} Dica para ver um anúncio curto e saber qual peça girar. Poucas jogadas? Você ganha +5 jogadas. Sem vidas? Assista um para ganhar uma vida extra.',
-    t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data. Vença para ganhar um ✓ no mapa.',
+    t_basics: 'Bem-vindo!', b_basics: 'Toque numa peça para girá-la.\nLeve a água da nascente até cada flor.',
+    t_hearts: 'Jogadas e vidas', b_hearts: '{0} Sem jogadas? Você perde uma vida e recomeça.\n{0} Uma vida volta a cada 20 minutos.\n{1} Menos jogadas, mais estrelas.',
+    t_undo: 'Desfazer', b_undo: 'Desfazer gira sua última peça de volta.\nA jogada continua gasta.',
+    t_blocks: 'Obstáculos', b_blocks: 'Pedras, tocos, arbustos e troncos ocupam algumas casas.\nNunca giram, e tocá-los não custa nada.',
+    t_strays: 'Peças soltas', b_strays: 'Algumas peças não levam a lugar nenhum.\nNem toda peça é necessária.',
+    t_bigger: 'Tabuleiro maior', b_bigger: 'O tabuleiro cresceu.\nDaqui em diante ele cresce devagar, e você tem um pouco menos de jogadas de sobra.',
+    t_locks: 'Peças travadas', b_locks: 'Peças com cadeado já estão certas e nunca giram.\nUse-as como pistas.',
+    t_springs: 'Duas nascentes', b_springs: 'Este tabuleiro tem duas nascentes.\nCada flor precisa de água de uma delas.',
+    t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas, sem vidas a perder.\nVencer aqui não dá estrelas nem abre níveis.',
+    t_help: 'Travou?', b_help: 'Toque em {0} Dica e veja um anúncio curto para saber qual peça girar.\nPoucas jogadas? Você ganha +5.\nSem vidas? Um anúncio dá mais uma.',
+    t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data.\nVença para ganhar um ✓ no mapa.',
     myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15"
   }
 };
@@ -1375,11 +1375,11 @@ window.addEventListener('load', () => {
     document.body.classList.toggle('relax', relaxOn); paintBackdrop(); // map: spring
     const today = dayKey(new Date()), done = store('riverbend.daily') === String(today), sk = streak();
     const alive = sk && (sk.day === today || sk.day === prevDay(today)) ? sk.n : 0; // a streak lives until a whole day is missed
-    $('daily').innerHTML = say(done ? 'dailyDone' : 'daily') + (alive ? ' · ' + icon('fire') + alive : '');
+    $('daily').innerHTML = say(done ? 'dailyDone' : 'daily') + (alive ? ' · <span class="nb">' + icon('fire') + alive + '</span>' : '');
     document.body.classList.toggle('relax', relaxOn);
     $('map').querySelector('.sub').textContent = say(relaxOn ? 'subRelax' : 'sub');
     showRelax();
-    $('album').innerHTML = say('myPond') + ' · ' + icon('coin') + tokens(); $('book').textContent = say('book', album().length); $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
+    $('album').innerHTML = say('myPond') + ' · ' + icon('coin') + ' ' + tokens(); $('book').textContent = say('book', album().length); $('daily').onclick = () => start(30, today); // daily: a 5x5 river from today's date
     page = -1; mapLevel = st ? level : 0; scrollTo(0, 0); // open on the page of the level just played, or the current one
     showLevels();
   }
@@ -1491,7 +1491,7 @@ window.addEventListener('load', () => {
   // tips: a pop-up the first time something new shows up, one after another, never again once seen
   const TIPS = [
     ['basics', () => true, say('t_basics'), say('b_basics')],
-    ['hearts', () => level >= 2 || daily, say('t_hearts'), say('b_hearts')],
+    ['hearts', () => level >= 2 || daily, say('t_hearts'), say('b_hearts', icon('heart'), icon('star'))],
     ['undo', () => level >= 3 || daily, say('t_undo'), say('b_undo')],
     ['blocks', () => st.lv.blocks.length > 0, say('t_blocks'), say('b_blocks')],
     ['strays', () => st.lv.tiles.some((m, i) => !st.lv.river.includes(i) && !st.lv.blocks.includes(i)), say('t_strays'), say('b_strays')],
@@ -1507,7 +1507,7 @@ window.addEventListener('load', () => {
     const t = TIPS.find(([k, ok]) => !seen.includes(k) && ok());
     if (!t) return;
     seen.push(t[0]); store('riverbend.tips', JSON.stringify(seen));
-    overlay('<p class="tip"><b>' + t[2] + '</b>' + t[3] + '</p>', [[say('gotIt'), () => { $('ov').classList.remove('on'); tips(); }]]);
+    overlay('<p class="tip"><b>' + t[2] + '</b>' + t[3].split('\n').map(l => '<span>' + l + '</span>').join('') + '</p>', [[say('gotIt'), () => { $('ov').classList.remove('on'); tips(); }]]);
   }
 
   // ads: real AdMob rewarded ads inside the Android app, a 5 s stand-in ad on the web page
@@ -1537,7 +1537,7 @@ window.addEventListener('load', () => {
   function showAd(what, onReward, onCancel = closeOv) {
     if (AdMob) { closeOv(); nativeAd(onReward, onCancel); return; }
     let n = 5, tm;
-    overlay('<p class="tip"><b>' + say('ad') + '</b>' + say('watchFor', what) + '</p><div class="ad">5</div>', [[say('wait'), null], [say('noThanks'), () => { clearInterval(tm); onCancel(); }]]);
+    overlay('<p class="tip"><b>' + say('ad') + '</b><span>' + say('watchFor', what) + '</span></p><div class="ad">5</div>', [[say('wait'), null], [say('noThanks'), () => { clearInterval(tm); onCancel(); }]]);
     const claim = $('ov').querySelector('button'); claim.disabled = true;
     tm = setInterval(() => {
       $('ov').querySelector('.ad').textContent = --n || '✓';
