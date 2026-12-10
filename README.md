@@ -34,3 +34,7 @@ The ad IDs in `index.html` (`REWARD_AD`) and `app/android/app/src/main/res/value
 ## More
 
 The rules and design are in [riverbend-design.md](riverbend-design.md).
+
+## License
+
+Copyright (c) 2026 Dizzy1907. All rights reserved. The code is here to read; please ask before you copy, change or sell it.
