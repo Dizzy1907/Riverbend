@@ -442,55 +442,87 @@ const STR = {
   }
 };
 
-// water: one grid of pixels for the whole board, so tile edges mean nothing to it. It spreads one pixel a step into any open channel beside it.
+// water: one grid of pixels for the whole board. It runs along each tile's channel like a stream: the middle leads, and in a bend the front swings round
+// the inner corner. The moment it touches a tile's edge it runs on into the next one.
 const TPX = 24; // a tile is 24 x 24 pixels
 const chanOf = m => (x, y) => x >= 0 && y >= 0 && x < TPX && y < TPX && ((x >= 7 && x <= 16 && y >= 7 && y <= 16) ||
   (m & N && x >= 7 && x <= 16 && y <= 16) || (m & S && x >= 7 && x <= 16 && y >= 7) ||
   (m & W && y >= 7 && y <= 16 && x <= 16) || (m & E && y >= 7 && y <= 16 && x >= 7));
 const depthOf = chan => (x, y) => { for (let k = 1; k < 6; k++) if (!chan(x + k, y) && x + k < TPX || !chan(x - k, y) && x - k >= 0 || !chan(x, y + k) && y + k < TPX || !chan(x, y - k) && y - k >= 0) return k; return 6; };
-const LAGS = {}; // per tile shape, per pixel: steps the water shows later than mid-stream, so the front is pointed; -1: no channel
-const lagsOf = m => LAGS[m] || (LAGS[m] = (() => { const c = chanOf(m), d = depthOf(c), a = []; for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) a.push(m && c(x, y) ? 5 - Math.min(d(x, y), 5) : -1); return a; })());
-function waterGrid(size, tiles, springs) { // d: 0 dry, else steps from the spring + 1; live: joined to a spring by water; born: the step it got wet
-  const w = size * TPX, g = { size, w, step: 10, quiet: 0, springs, lag: new Int8Array(w * w), d: new Int32Array(w * w), live: new Uint8Array(w * w), born: new Int32Array(w * w), touch: new Int32Array(size * size) };
+const FIELDS = {}; // per shape, entry side (0 N, 1 E, 2 S, 3 W) and use: how far along the stream each pixel is, -1 = no channel; any way through a tile is 24 long
+function flowField(m, side, front) { // front: true = when the water's front gets there (banks lag behind the middle), false = the plain distance, for the ripples
+  const key = m + ':' + side + ':' + front; if (FIELDS[key]) return FIELDS[key];
+  const turns = (3 - side + 4) % 4, f = []; let c = m; for (let k = 0; k < turns; k++) c = rot(c); // worked out as if the water came in from the west
+  const chan = chanOf(c), up = c & N, down = c & S, bank = v => front ? Math.abs(v) - .5 : 0;
+  for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) {
+    let a = x, b = y; for (let k = 0; k < turns; k++) [a, b] = [TPX - 1 - b, a];
+    if (!m || !chan(a, b)) { f.push(-1); continue; }
+    const v = (b < 12 ? up : down) || !(up || down) ? (b < 12 ? b : TPX - 1 - b) : up ? b : TPX - 1 - b; // rows counted from the side arm it turns into
+    if (a < 7) f.push(a + bank(b - 11.5)); // coming in
+    else if (b < 7 || b > 16) f.push(17 + 6 - (b < 7 ? b : TPX - 1 - b) + bank(a - 11.5)); // out through a side arm
+    else if (c & E || !(up || down)) f.push(a + bank(b - 11.5)); // straight on, or a dead end
+    else f.push(7 + Math.atan2(a - 6.5, v - 6.5) / (Math.PI / 2) * 10 + (front ? Math.min(6, Math.max(0, Math.abs(Math.hypot(a - 6.5, v - 6.5) - 5) - .5)) : 0)); // a bend: swing round the inner corner
+  }
+  return (FIELDS[key] = f);
+}
+// d: 0 dry, else how far from the spring + 1; live: fed by a spring, the rest is cut off and drains; ent[i]: how water runs into tile i (side, e = how far it has come)
+function waterGrid(size, tiles, springs) {
+  const w = size * TPX, g = { size, w, step: 0, idle: false, springs, m: [], ent: [], cuts: [], chan: new Uint8Array(w * w), d: new Float32Array(w * w), live: new Uint8Array(w * w), touch: new Int32Array(size * size) };
   tiles.forEach((m, i) => turnWater(g, i, 0, m));
-  springs.forEach(i => { for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) { const p = waterAt(g, i, x, y); if (g.lag[p] >= 0) g.d[p] = 1; } }); // a spring tile is full from the start
   linkWater(g); return g;
 }
 const waterAt = (g, i, x, y) => (Math.floor(i / g.size) * TPX + y) * g.w + (i % g.size) * TPX + x; // tile i, pixel x, y -> grid index
-const waterSeen = (g, p) => g.d[p] > 0 && g.step >= g.born[p] + g.lag[p];
+const waterSeen = (g, p) => g.d[p] > 0;
+const edgeAt = (g, i, side, k) => waterAt(g, i, ...[[k, 0], [TPX - 1, k], [k, TPX - 1], [0, k]][side]); // pixel k along a side of tile i
 function turnWater(g, i, q, m) { // tile i turns q quarters clockwise and now has shape m; the water in it turns along
-  const lag = lagsOf(m), old = [];
-  for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) { const p = waterAt(g, i, x, y); old.push([g.d[p], g.born[p]]); }
+  const chan = chanOf(m), old = [], spring = g.springs.includes(i);
+  for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) old.push(g.d[waterAt(g, i, x, y)]);
   for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) {
     let a = x, b = y; for (let k = 0; k < q; k++) [a, b] = [b, TPX - 1 - a]; // where this pixel was before the turn
-    const p = waterAt(g, i, x, y); g.lag[p] = lag[y * TPX + x]; [g.d[p], g.born[p]] = g.lag[p] < 0 ? [0, 0] : old[b * TPX + a];
+    const p = waterAt(g, i, x, y); g.chan[p] = m && chan(x, y) ? 1 : 0; g.live[p] = spring ? g.chan[p] : 0; g.d[p] = spring ? g.chan[p] : g.chan[p] && old[b * TPX + a]; // a spring tile is always full
   }
-  g.touch[i] = g.step;
+  g.m[i] = m; g.ent[i] = null; g.touch[i] = g.step;
 }
-const beside = (g, p) => [p >= g.w ? p - g.w : -1, p < g.w * (g.w - 1) ? p + g.w : -1, p % g.w ? p - 1 : -1, (p + 1) % g.w ? p + 1 : -1];
-function linkWater(g) { // after a turn: which water still hangs together with a spring? the rest is cut off and will drain
-  let q = []; g.live.fill(0); g.quiet = 0;
-  g.springs.forEach(i => { for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) if (Math.hypot(x - 11.5, y - 11.5) < 5.6) { const p = waterAt(g, i, x, y); if (g.lag[p] >= 0) { g.live[p] = 1; g.d[p] = 1; q.push(p); } } });
-  while (q.length) { const next = []; for (const p of q) for (const o of beside(g, p)) if (o >= 0 && !g.live[o] && g.d[o]) { g.live[o] = 1; g.d[o] = g.d[p] + 1; next.push(o); } q = next; }
-  for (let p = 0; p < g.d.length; p++) if (g.d[p] && !g.live[p] && !waterSeen(g, p)) g.d[p] = 0; // cut off before it could be seen
+const beside = (g, p) => [p - g.w, p + g.w, p % g.w ? p - 1 : -1, (p + 1) % g.w ? p + 1 : -1].filter(o => o >= 0 && o < g.d.length);
+function nextTiles(g, i) { // [tile, side it is entered by, distance] for each neighbour this tile's fed water touches
+  const out = [], n = g.size;
+  DIRS.forEach(([bit, dx, dy, opp], k) => { const x = i % n + dx, y = Math.floor(i / n) + dy, j = y * n + x, p = edgeAt(g, i, k, 11);
+    if (g.m[i] & bit && x >= 0 && y >= 0 && x < n && y < n && g.m[j] & opp && g.live[p]) out.push([j, (k + 2) % 4, g.d[p] + 1]); });
+  return out;
 }
-function stepWater(g) { // one step; false once nothing moves any more
-  if (g.quiet > 6) return false; // 6: the banks have caught up as well
-  const wet = [], dry = [], w = g.w, n = g.d.length; g.step++;
-  for (let p = 0; p < n; p++) {
-    if (g.lag[p] < 0 || g.live[p]) continue;
-    let up = 0, first = true; // up: the live water beside it nearest the spring; first: no cut-off water beside it lies further upstream
-    for (let k = 0; k < 4; k++) {
-      const o = k === 0 ? (p >= w ? p - w : -1) : k === 1 ? (p < n - w ? p + w : -1) : k === 2 ? (p % w ? p - 1 : -1) : (p + 1) % w ? p + 1 : -1;
-      if (o < 0 || !g.d[o]) continue;
-      if (g.live[o]) { if (!up || g.d[o] < up) up = g.d[o]; } else if (g.d[o] < g.d[p]) first = false;
-    }
-    if (up) wet.push(p, up + 1); else if (g.d[p] && first && g.step % 3) dry.push(p); // cut-off water drains from its upstream end, a bit slower than new water comes, so a quick turn loses little
-  }
-  const mark = p => { g.touch[Math.floor(p / w / TPX) * g.size + Math.floor(p % w / TPX)] = g.step; };
-  for (let k = 0; k < wet.length; k += 2) { const p = wet[k]; if (!g.d[p]) g.born[p] = g.step; g.d[p] = wet[k + 1]; g.live[p] = 1; mark(p); }
-  dry.forEach(p => { g.d[p] = 0; mark(p); });
-  g.quiet = wet.length + dry.length ? 0 : g.quiet + 1; return true;
+function enterTile(g, i, side, base) { // fed water comes in; water still lying there that it touches is fed again at once
+  const f = flowField(g.m[i], side, true), q = []; let e = Infinity;
+  const feed = p => { if (g.d[p] && !g.live[p]) { g.live[p] = 1; q.push(p); } }, x0 = i % g.size, y0 = Math.floor(i / g.size);
+  for (let k = 0; k < TPX; k++) feed(edgeAt(g, i, side, k));
+  while (q.length) beside(g, q.pop()).forEach(o => { if (Math.floor(o % g.w / TPX) === x0 && Math.floor(o / g.w / TPX) === y0) feed(o); });
+  f.forEach((v, k) => { if (v < 0) return; const p = waterAt(g, i, k % TPX, Math.floor(k / TPX)); if (g.live[p]) g.d[p] = base + v; else if (v < e) e = v; }); // e: go on from the first dry spot
+  g.ent[i] = { side, base, f, e }; g.touch[i] = g.step;
+}
+function linkWater(g) { // after a turn: which tiles do the springs still feed? the rest is cut off and drains
+  const fed = new Set(g.springs), q = [...fed];
+  while (q.length) for (const [j, side, base] of nextTiles(g, q.shift())) { if (fed.has(j)) continue; fed.add(j); q.push(j); if (!g.ent[j] || g.ent[j].side !== side) { if (g.ent[j]) unfeed(g, j); enterTile(g, j, side, base); } }
+  g.m.forEach((m, i) => { if (!fed.has(i)) unfeed(g, i); });
+  const seen = new Uint8Array(g.d.length); g.cuts = []; g.idle = false; // each body of cut-off water drains from its upstream end
+  for (let s = 0; s < g.d.length; s++) { if (seen[s] || !g.d[s] || g.live[s]) continue; const all = [s]; seen[s] = 1;
+    for (let k = 0; k < all.length; k++) beside(g, all[k]).forEach(o => { if (!seen[o] && g.d[o] && !g.live[o]) { seen[o] = 1; all.push(o); } });
+    all.sort((a, b) => g.d[a] - g.d[b]); g.cuts.push({ all, k: 0, t: g.d[all[0]] }); }
+}
+function unfeed(g, i) { g.ent[i] = null; for (let y = 0; y < TPX; y++) g.live.fill(0, waterAt(g, i, 0, y), waterAt(g, i, 0, y) + TPX); }
+function stepWater(g) { // one step, one pixel along the stream; false once nothing moves any more
+  if (g.idle) return false;
+  let moved = false; g.step++;
+  g.ent.forEach((t, i) => { if (!t || t.e === Infinity) return;
+    t.e++; moved = true; g.touch[i] = g.step; let left = false;
+    t.f.forEach((v, k) => { if (v < 0) return; if (v >= t.e) { left = true; return; } const p = waterAt(g, i, k % TPX, Math.floor(k / TPX)); if (!g.live[p]) { g.live[p] = 1; g.d[p] = t.base + v; } });
+    if (!left) t.e = Infinity; });
+  g.m.forEach((m, i) => { if (g.ent[i] || g.springs.includes(i)) for (const [j, side, base] of nextTiles(g, i)) if (!g.ent[j] && !g.springs.includes(j)) { enterTile(g, j, side, base); moved = true; } });
+  g.cuts = g.cuts.filter(c => { // a bit slower than new water comes, so a quick turn loses little
+    while (c.k < c.all.length && (g.live[c.all[c.k]] || !g.d[c.all[c.k]])) c.k++;
+    if (c.k >= c.all.length) return false;
+    c.t = Math.max(c.t + 2 / 3, g.d[c.all[c.k]]); moved = true;
+    for (; c.k < c.all.length; c.k++) { const p = c.all[c.k]; if (g.live[p]) continue; if (g.d[p] > c.t) break; g.d[p] = 0; g.touch[Math.floor(p / g.w / TPX) * g.size + Math.floor(p % g.w / TPX)] = g.step; }
+    return true; });
+  g.idle = !moved; return moved;
 }
 
 // tokens: earned for new stars and the daily river, a daily gift that grows with a visit streak, spent in the pond store
@@ -608,12 +640,19 @@ function runTests() {
     let wal = buy(20, [], 'frog'); assert(wal && wal.tokens === 5 && wal.owned.join() === 'frog', 'buy a frog');
     assert(buy(wal.tokens, wal.owned, 'frog') === null && buy(5, [], 'duck') === null && buy(99, [], 'dragon') === null, 'no double buys, no debt, no made-up items');
     // water: a spring, a straight and a bend in a row of a 3 x 3 board, then down to a flower
-    { const ts = [E, E | W, W | S, 0, 0, N, 0, 0, 0], g = waterGrid(3, ts, [0]), hit = {}, edge = (i, d) => [...Array(TPX).keys()].some(k => waterSeen(g, waterAt(g, i, ...[[k, 0], [TPX - 1, k], [k, TPX - 1], [0, k]][d])));
-      const count = i => { let c = 0; for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) c += waterSeen(g, waterAt(g, i, x, y)); return c; }, all = i => lagsOf(ts[i]).filter(v => v >= 0).length;
+    { const ts = [E, E | W, W | S, 0, 0, N, 0, 0, 0], g = waterGrid(3, ts, [0]), hit = {}, edge = (i, d) => [...Array(TPX).keys()].some(k => waterSeen(g, edgeAt(g, i, d, k)));
+      const count = i => { let c = 0; for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) c += waterSeen(g, waterAt(g, i, x, y)); return c; }, all = i => flowField(ts[i], 0, true).filter(v => v >= 0).length;
       const run = n => { while (n-- && stepWater(g)) [[0, 1], [1, 3], [1, 1], [2, 3], [2, 2], [5, 0]].forEach(([i, d]) => { if (edge(i, d)) hit[i + ':' + d] ??= g.step; }); };
-      run(5000); assert(g.quiet > 6 && [0, 1, 2, 5].every(i => count(i) === all(i)), 'water fills the whole river, then rests');
+      run(5000); assert(g.idle && [0, 1, 2, 5].every(i => count(i) === all(i)), 'water fills the whole river, then rests');
       assert([['1:1', '2:3'], ['2:2', '5:0']].every(([a, b]) => hit[b] - hit[a] === 1), 'water crosses a tile edge one step after touching it, also after a bend');
       assert(hit['1:1'] - hit['1:3'] === TPX - 1, 'one pixel a step through a straight tile');
+      for (const [m, s] of [[W | N, 3], [N | E, 0], [E | S, 1], [S | W, 2], [W | S, 3]]) { const f = flowField(m, s, true), o = DIRS.findIndex(([b], k) => m & b && k !== s), at = (d, k) => f[[k, k * TPX + TPX - 1, (TPX - 1) * TPX + k, k * TPX][d]];
+        assert([8, 9, 10, 11].every(k => at(o, k) < at(o, k - 1) && Math.abs(at(o, k) - at(o, TPX - 1 - k)) < 1e-9) && at(o, 11) === TPX - 1, 'out of a bend the middle leads and both banks come together ' + m + s); }
+      const whole = (f, side) => [...Array(34).keys()].every(t => { // at every step the water in the tile hangs together with the side it came in by
+        const wet = k => f[k] >= 0 && f[k] < t, seen = new Set([...Array(TPX).keys()].map(k => [k, k * TPX + TPX - 1, (TPX - 1) * TPX + k, k * TPX][side]).filter(wet));
+        seen.forEach(k => [k - TPX, k + TPX, k % TPX ? k - 1 : -1, (k + 1) % TPX ? k + 1 : -1].forEach(o => { if (wet(o)) seen.add(o); }));
+        return seen.size === f.filter((v, k) => wet(k)).length; });
+      for (let m = 1; m < 16; m++) for (let k = 0; k < 4; k++) if (m >> k & 1) assert(whole(flowField(m, k, true), k), 'no water ahead of the stream in shape ' + m + ' from side ' + k);
       turnWater(g, 1, 1, N | S); linkWater(g); assert(count(1) === all(1), 'turning a tile keeps the water in it');
       run(6); turnWater(g, 1, 1, E | W); linkWater(g); assert(count(1) > all(1) * .6 && count(5) === all(5), 'a quick turn back loses only a little');
       run(5000); assert([1, 2, 5].every(i => count(i) === all(i)), 'and it fills up again');
@@ -837,7 +876,7 @@ window.addEventListener('load', () => {
       flowers.forEach(g => { if (growBloom(g)) { changed.add(g.i); moving = true; } });
     }
     if (!moving || owed < 0) owed = 0;
-    tiles.forEach((g, i) => { if (g.fresh || changed.has(i) || water.step > before && water.touch[i] >= before - 6) { g.fresh = false; drawWater(i); } });
+    tiles.forEach((g, i) => { if (g.fresh || changed.has(i) || water.touch[i] > before) { g.fresh = false; drawWater(i); } });
     if (onBloomed && flowers.every(g => g.bloom >= g.bloomEnd)) { winT = setTimeout(onBloomed, still.matches ? 0 : 600); onBloomed = null; } // 600: a moment to look at it
   }
   (function tick(now) {
@@ -880,15 +919,14 @@ window.addEventListener('load', () => {
   const BLOOM_TILE = []; // a tile number for each bloom kind, so its real pixel flower can be painted
   for (let i = 0; BLOOM_TILE.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (BLOOM_TILE[bloomKey(i)] === undefined) BLOOM_TILE[bloomKey(i)] = i;
 
-  function flowDist(chan, side) { // steps along the channel from the entry edge (side 0-3) or from the spring pool (side 4)
-    const fd = new Map(), q = [], src = [(x, y) => y === 0, (x, y) => x === T - 1, (x, y) => y === T - 1, (x, y) => x === 0, (x, y) => Math.hypot(x - 11.5, y - 11.5) < 5.6][side];
-    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (chan(x, y) && src(x, y)) { fd.set(y * T + x, 0); q.push([x, y]); }
-    while (q.length) { const [x, y] = q.shift(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (y + b) * T + x + a; if (chan(x + a, y + b) && !fd.has(k)) { fd.set(k, fd.get(y * T + x) + 1); q.push([x + a, y + b]); } } }
+  function flowDist(chan) { // a spring tile's ripples: steps along the channel from the pool
+    const fd = [], q = []; for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (chan(x, y) && Math.hypot(x - 11.5, y - 11.5) < 5.6) { fd[y * T + x] = 0; q.push([x, y]); }
+    while (q.length) { const [x, y] = q.shift(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (y + b) * T + x + a; if (chan(x + a, y + b) && fd[k] === undefined) { fd[k] = fd[y * T + x] + 1; q.push([x + a, y + b]); } } }
     return fd;
   }
 
   function paintFrame(m, i, kind, frame) {
-    const chan = kind === 'block' ? () => false : chanOf(m), depth = depthOf(chan), C = [], isGrass = c => GRASS.includes(c), fd = frame === 'dry' ? null : flowDist(chan, frame.side);
+    const chan = kind === 'block' ? () => false : chanOf(m), depth = depthOf(chan), C = [], isGrass = c => GRASS.includes(c), fd = frame === 'dry' ? null : frame.side < 4 ? flowField(m, frame.side, false) : flowDist(chan);
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
       const h = hash(x, y, i);
       let c;
@@ -897,7 +935,7 @@ window.addEventListener('load', () => {
         if (frame === 'dry') c = d === 1 ? '#5e4029' : h % 29 === 0 ? '#4a3220' : h % 9 === 0 ? '#9a7248' : '#7a5636';
         else {
           c = d === 1 ? ((h + (frame.k >> 2)) % 3 === 0 ? '#d8f1ff' : '#2b7fc4') : d === 2 ? '#3f97de' : '#5aaeea'; // soft foam along the shore
-          const ph = (((fd.get(y * T + x) || 0) - frame.k) % 8 + 8) % 8; // crest moves 1px downstream per frame
+          const ph = ((Math.round(fd[y * T + x] || 0) - frame.k) % 8 + 8) % 8; // crest moves 1px downstream per frame
           if (d >= 2 && h % 4 !== 0 && ph === 0) c = '#f0faff'; else if (d >= 2 && h % 4 !== 0 && ph === 1) c = '#a9dbff';
         }
       } else if (chan(x + 1, y) || chan(x - 1, y) || chan(x, y + 1) || chan(x, y - 1)) c = h % 9 === 0 ? '#b8ab94' : '#d6a865';
