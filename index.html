@@ -741,16 +741,20 @@ window.addEventListener('load', () => {
   }
   $('mot').onclick = () => { motionPref = still.matches ? 'on' : 'off'; store('riverbend.motion', motionPref); showMot(); };
   showMot();
-  const flowFrame = (g, k) => { // wet frames by entry side; a flower whose centre is still dry keeps its bud closed
-    const bud = g.kind === 'flower' && !g.open, key = g.side + (bud ? 'b' : ''), a = g.fr[key] || (g.fr[key] = []);
-    return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k, bud }));
+  const flowFrame = (g, k) => { // wet frames, kept by entry side
+    const a = g.fr[g.side] || (g.fr[g.side] = []);
+    return a[k] || (a[k] = paintFrame(g.m, g.i, g.kind, { side: g.side, k }));
   };
   const showFlow = g => g.wet.setAttribute('href', flowFrame(g, fk));
   function frontMap(g, side) { // per pixel: when the front reaches it (-1 = not channel); the middle leads, banks lag
     const key = 'v' + side; if (g[key]) return g[key];
     const chan = chanOf(g.m), depth = depthOf(chan), fd = flowDist(chan, side), v = [];
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) v.push(chan(x, y) ? fd.get(y * T + x) + 5 - Math.min(depth(x, y), 5) : -1);
-    if (g.kind === 'flower') { const vc = v[11 * T + 11]; for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (v[y * T + x] < 0 && Math.hypot(x - 11.5, y - 11.5) < 7.6) v[y * T + x] = vc; } // the pad's rim greens when the centre gets water
+    if (g.kind === 'flower') { // the water slips under the dried pad; once it is at the centre, the colour grows out from there, ring by ring
+      const { R, extra, on } = padShape(g.i, g.m); v.vc = v[11 * T + 11];
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const r = Math.hypot(x - 11.5, y - 11.5);
+        if (on(x - 11.5, y - 11.5) || (extra && chan(x, y) && r >= R && Math.hypot(x - extra[0], y - extra[1]) < 2.7)) v[y * T + x] = v.vc + Math.floor(r); }
+    }
     v.max = Math.max(...v); return (g[key] = v);
   }
   // water in a tile is the stretch between its tail and its head (in front-map units, see frontMap)
@@ -761,8 +765,8 @@ window.addEventListener('load', () => {
     const head = Math.min(v.max + 1, at(f.hs, now)), tail = Math.min(v.max + 1, at(f.ts, now)), key = f.side + ':' + head + ':' + tail;
     f.wet = head > tail;
     if (g.kind === 'flower') {
-      const vc = v[11 * T + 11], open = head > vc && tail <= vc;
-      if (open !== !!g.open) { g.open = open; showFlow(g); if (open) { sound(SND.bloom(0)); if (!still.matches) { g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); } } } // chime and pop together, only when it really opens
+      const open = head > v.vc && tail <= v.vc;
+      if (open !== !!g.open) { g.open = open; if (open) { sound(SND.bloom(0)); if (!still.matches) { g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); } } } // chime and pop together, only when it really opens
     }
     if (f.drawn === key) return; f.drawn = key;
     g.cp.textContent = '';
@@ -806,6 +810,11 @@ window.addEventListener('load', () => {
     { '#7cc35a': '#c9a24a', '#6db44e': '#b48a3a', '#93d26b': '#dcb65c', '#4f8f3c': '#8a6a2a', '#5f9f45': '#9c7a34', '#c4e88a': '#f0c060', '#5a9a43': '#9a7834', '#86c95e': '#d89a48' },
     { '#7cc35a': '#eef4f8', '#6db44e': '#dbe7ee', '#93d26b': '#ffffff', '#4f8f3c': '#8aa4b2', '#5f9f45': '#a8bfcb', '#c4e88a': '#ffffff', '#5a9a43': '#c3d3dd', '#86c95e': '#b8ccd6' }];
   const bloomKey = i => { const v = hash(i, 9, 41); return ((v >>> 3) % 5) * 3 + (v >>> 6) % 3; }; // bloom colour x petal count, as paintFrame picks them: 15 kinds
+  const padShape = (i, m) => { // a flower tile's pad: size, notch diagonal, and maybe a small second pad on the inflow arm
+    const v = hash(i, 9, 41), R = (v >>> 8) % 3 ? 6.9 : 5.6, [nx, ny] = [[1, -1], [1, 1], [-1, 1], [-1, -1]][(v >>> 10) % 4];
+    return { R, extra: (v >>> 12) % 2 ? { 1: [11.5, 3.5], 2: [19.5, 11.5], 4: [11.5, 19.5], 8: [3.5, 11.5] }[m] : null,
+      on: (dx, dy) => Math.hypot(dx, dy) < R && !(dx * nx > 0 && dy * ny > 0 && Math.abs(dx * nx - dy * ny) < 1.6) };
+  };
   const BLOOM_TILE = []; // a tile number for each bloom kind, so its real pixel flower can be painted
   for (let i = 0; BLOOM_TILE.filter(x => x !== undefined).length < 15 && i < 5000; i++) if (BLOOM_TILE[bloomKey(i)] === undefined) BLOOM_TILE[bloomKey(i)] = i;
 
@@ -877,22 +886,16 @@ window.addEventListener('load', () => {
       const PADS = [['#2f7a3a', '#4fae5c', '#3d9548', '#7fd07a'], ['#5c7a24', '#8fb43f', '#76962f', '#bcd86a'], ['#1d5c48', '#3a8f6b', '#2d7a5a', '#6cc99c'], ['#9a3040', '#4fae5c', '#3d9548', '#7fd07a']];
       const BLOOMS = [['#ffd0dc', '#ff86a6', '#e05a7e'], ['#ffffff', '#f1ebdd', '#c4b8a2'], ['#efe0ff', '#c6a3ff', '#9468dc'], ['#fff3b0', '#ffd65a', '#d99a00'], ['#ffe0c8', '#ffab70', '#e0703a']];
       const v = hash(i, 9, 41), pad = PADS[v % 4], bi = (v >>> 3) % 5, bloom = BLOOMS[bi], petals = [6, 8, 10][(v >>> 6) % 3];
-      const R = (v >>> 8) % 3 ? 6.9 : 5.6, [nx, ny] = [[1, -1], [1, 1], [-1, 1], [-1, -1]][(v >>> 10) % 4]; // pad size, notch diagonal
-      const arm = { 1: [11.5, 3.5], 2: [19.5, 11.5], 4: [11.5, 19.5], 8: [3.5, 11.5] }[m]; // small second pad sits on the inflow arm
-      const extra = arm && (v >>> 12) % 2 ? arm : null;
+      const { R, extra, on } = padShape(i, m);
       const dried = frame === 'dry', pd = dried ? ['#4a3c14', '#c4ac5a', '#a08a40', '#e2d088'] : pad; // no water yet: a dried, cracked pad; water brings the green back
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-        const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), notch = dx * nx > 0 && dy * ny > 0 && Math.abs(dx * nx - dy * ny) < 1.6;
+        const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
         if (extra && chan(x, y) && r >= R) { const er = Math.hypot(x - extra[0], y - extra[1]); if (er < 2.7) set(x, y, er > 1.9 ? pd[0] : pd[1]); }
-        if (r < R && !notch) set(x, y, r > R - 1 ? pd[0] : dried && r < R - 1.5 && hash(x, y, i + 7) % 7 === 0 ? pd[0] : (dx === .5 || dy === .5) && r < R - 2 ? pd[2] : dx + dy < -4 ? pd[3] : pd[1]); // dried: cracks
+        if (on(dx, dy)) set(x, y, r > R - 1 ? pd[0] : dried && r < R - 1.5 && hash(x, y, i + 7) % 7 === 0 ? pd[0] : (dx === .5 || dy === .5) && r < R - 2 ? pd[2] : dx + dy < -4 ? pd[3] : pd[1]); // dried: cracks
         if (frame === 'dry') {
           const bud = Math.abs(dx) < (dy < -1.5 ? 1 : 1.6) && dy > -3.6 && dy < 1;
           if (bud) set(x, y, dy < -2.5 ? '#e0cbb0' : dx < 0 ? '#c4a07e' : '#9a7a5a'); // a faded, closed bud waiting for water
           if (dy >= 1 && dy < 2.6 && Math.abs(dx) < 2.6) set(x, y, Math.abs(dx) < 1 ? '#a8884e' : '#7a5a2a');
-        } else if (frame.bud) { // watered pad, centre not reached yet: a fresh closed bud
-          const bud = Math.abs(dx) < (dy < -1.5 ? 1 : 1.6) && dy > -3.6 && dy < 1;
-          if (bud) set(x, y, dy < -2.5 ? bloom[0] : dx < 0 ? bloom[1] : bloom[2]);
-          if (dy >= 1 && dy < 2.6 && Math.abs(dx) < 2.6) set(x, y, Math.abs(dx) < 1 ? '#86c95e' : '#4f8f3c');
         } else if (r < 4.6) {
           const th = Math.atan2(dy, dx), petal = Math.cos(petals * th) > -.35;
           if (r < 1.8) set(x, y, bi === 3 ? (dx + dy > 0 ? '#c8601a' : '#f08a2a') : dx + dy > 0 ? '#e8a400' : '#ffd65a');
@@ -1197,9 +1200,8 @@ window.addEventListener('load', () => {
   const padOnly = i => padCache[i] || (padCache[i] = new Promise(done => { // the flower tile with everything but the pad made see-through
     const img = new Image(); img.onload = () => {
       const c = document.createElement('canvas'); c.width = c.height = T; const x2 = c.getContext('2d'); x2.imageSmoothingEnabled = false; x2.drawImage(img, 0, 0, T, T); // the tile is painted 8x: back to one pixel per tile pixel
-      const d = x2.getImageData(0, 0, T, T), v = hash(i, 9, 41), Rp = (v >>> 8) % 3 ? 6.9 : 5.6, [nx, ny] = [[1, -1], [1, 1], [-1, 1], [-1, -1]][(v >>> 10) % 4]; // as paintFrame shapes the pad
-      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const dx = x - 11.5, dy = y - 11.5;
-        if (Math.hypot(dx, dy) >= Rp || (dx * nx > 0 && dy * ny > 0 && Math.abs(dx * nx - dy * ny) < 1.6)) d.data[(y * T + x) * 4 + 3] = 0; }
+      const d = x2.getImageData(0, 0, T, T), { on } = padShape(i);
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (!on(x - 11.5, y - 11.5)) d.data[(y * T + x) * 4 + 3] = 0;
       x2.putImageData(d, 0, 0); done(c.toDataURL());
     }; img.src = paintFrame(N, i, 'flower', { side: 0, k: 0 });
   }));
@@ -1369,7 +1371,7 @@ window.addEventListener('load', () => {
     showLives(); $('critters').textContent = ''; // visitors leave with the board
     const hero = $('hero');
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
-    heroTiles.forEach((g, k) => { if (k) g.side = 3; g.open = true; showFlow(g); }); // water enters each strip tile from the west
+    heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
     $('board-screen').hidden = true; $('pond-screen').hidden = true; document.body.classList.add('menu'); if (keepOv !== true) $('ov').classList.remove('on'); $('map').hidden = false;
     season = 0; document.body.dataset.season = 0;
     document.body.classList.toggle('relax', relaxOn); paintBackdrop(); // map: spring
@@ -1491,20 +1493,20 @@ window.addEventListener('load', () => {
   // tips: a pop-up the first time something new shows up, one after another, never again once seen
   const TIPS = [
     ['basics', () => true, say('t_basics'), say('b_basics')],
-    ['hearts', () => level >= 2 || daily, say('t_hearts'), say('b_hearts', icon('heart'), icon('star'))],
-    ['undo', () => level >= 3 || daily, say('t_undo'), say('b_undo')],
+    ['hearts', () => level >= 2, say('t_hearts'), say('b_hearts', icon('heart'), icon('star'))],
+    ['undo', () => level >= 3, say('t_undo'), say('b_undo')],
     ['blocks', () => st.lv.blocks.length > 0, say('t_blocks'), say('b_blocks')],
     ['strays', () => st.lv.tiles.some((m, i) => !st.lv.river.includes(i) && !st.lv.blocks.includes(i)), say('t_strays'), say('b_strays')],
-    ['bigger', () => st.lv.size > 3 && !daily, say('t_bigger'), say('b_bigger')],
+    ['bigger', () => st.lv.size > 3, say('t_bigger'), say('b_bigger')],
     ['locks', () => st.lv.locks.length > 0, say('t_locks'), say('b_locks')],
     ['springs', () => st.lv.springs.length > 1, say('t_springs'), say('b_springs')],
     ['relax', () => st.relax, say('t_relax'), say('b_relax')],
-    ['help', () => level >= 5 || daily, say('t_help'), say('b_help', icon('play'))],
-    ['daily', () => daily, say('t_daily'), say('b_daily')]
+    ['help', () => level >= 5, say('t_help'), say('b_help', icon('play'))],
+    ['daily', () => true, say('t_daily'), say('b_daily')]
   ];
   const seen = (() => { try { return JSON.parse(store('riverbend.tips')) || []; } catch (e) { return []; } })();
   function tips() {
-    const t = TIPS.find(([k, ok]) => !seen.includes(k) && ok());
+    const t = TIPS.find(([k, ok]) => (k === 'daily') === !!daily && !seen.includes(k) && ok()); // the daily river shows only its own tip
     if (!t) return;
     seen.push(t[0]); store('riverbend.tips', JSON.stringify(seen));
     overlay('<p class="tip"><b>' + t[2] + '</b>' + t[3].split('\n').map(l => '<span>' + l + '</span>').join('') + '</p>', [[say('gotIt'), () => { $('ov').classList.remove('on'); tips(); }]]);
