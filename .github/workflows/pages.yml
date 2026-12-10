@@ -18,7 +18,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - run: node app/test.js
+      - run: cd app && npm test
       - run: mkdir site && cp index.html site/
       - uses: actions/upload-pages-artifact@v5
         with:
