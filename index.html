@@ -450,18 +450,21 @@ const chanOf = m => (x, y) => x >= 0 && y >= 0 && x < TPX && y < TPX && ((x >= 7
   (m & W && y >= 7 && y <= 16 && x <= 16) || (m & E && y >= 7 && y <= 16 && x >= 7));
 const depthOf = chan => (x, y) => { for (let k = 1; k < 6; k++) if (!chan(x + k, y) && x + k < TPX || !chan(x - k, y) && x - k >= 0 || !chan(x, y + k) && y + k < TPX || !chan(x, y - k) && y - k >= 0) return k; return 6; };
 const FIELDS = {}; // per shape, entry side (0 N, 1 E, 2 S, 3 W) and use: how far along the stream each pixel is, -1 = no channel; any way through a tile is 24 long
-function flowField(m, side, front) { // front: true = when the water's front gets there (banks lag behind the middle), false = the plain distance, for the ripples
+const frontLag = (u, s) => { // how far a pixel lags behind mid-stream: u is how far it sits from the middle (signed), s how far along the stream.
+  const a = Math.min(4.9, Math.max(0, Math.abs(u) - .5)); return 5 - Math.sqrt(25 - a * a) + 1.2 * (1 + Math.sin(s * .55 + u * .8)); // a round front whose outline wobbles as it goes
+};
+function flowField(m, side, front) { // front: true = when the water's front gets there, false = the plain distance, for the ripples
   const key = m + ':' + side + ':' + front; if (FIELDS[key]) return FIELDS[key];
   const turns = (3 - side + 4) % 4, f = []; let c = m; for (let k = 0; k < turns; k++) c = rot(c); // worked out as if the water came in from the west
-  const chan = chanOf(c), up = c & N, down = c & S, bank = v => front ? Math.abs(v) - .5 : 0;
+  const chan = chanOf(c), up = c & N, down = c & S, at = (s, u) => f.push(s + (front ? frontLag(u, s) : 0));
   for (let y = 0; y < TPX; y++) for (let x = 0; x < TPX; x++) {
     let a = x, b = y; for (let k = 0; k < turns; k++) [a, b] = [TPX - 1 - b, a];
     if (!m || !chan(a, b)) { f.push(-1); continue; }
     const v = (b < 12 ? up : down) || !(up || down) ? (b < 12 ? b : TPX - 1 - b) : up ? b : TPX - 1 - b; // rows counted from the side arm it turns into
-    if (a < 7) f.push(a + bank(b - 11.5)); // coming in
-    else if (b < 7 || b > 16) f.push(17 + 6 - (b < 7 ? b : TPX - 1 - b) + bank(a - 11.5)); // out through a side arm
-    else if (c & E || !(up || down)) f.push(a + bank(b - 11.5)); // straight on, or a dead end
-    else f.push(7 + Math.atan2(a - 6.5, v - 6.5) / (Math.PI / 2) * 10 + (front ? Math.min(6, Math.max(0, Math.abs(Math.hypot(a - 6.5, v - 6.5) - 5) - .5)) : 0)); // a bend: swing round the inner corner
+    if (a < 7) at(a, b - 11.5); // coming in
+    else if (b < 7 || b > 16) at(17 + 6 - (b < 7 ? b : TPX - 1 - b), a - 11.5); // out through a side arm
+    else if (c & E || !(up || down)) at(a, b - 11.5); // straight on, or a dead end
+    else at(7 + Math.atan2(a - 6.5, v - 6.5) / (Math.PI / 2) * 10, Math.hypot(a - 6.5, v - 6.5) - 5); // a bend: swing round the inner corner
   }
   return (FIELDS[key] = f);
 }
@@ -486,8 +489,8 @@ function turnWater(g, i, q, m) { // tile i turns q quarters clockwise and now ha
 const beside = (g, p) => [p - g.w, p + g.w, p % g.w ? p - 1 : -1, (p + 1) % g.w ? p + 1 : -1].filter(o => o >= 0 && o < g.d.length);
 function nextTiles(g, i) { // [tile, side it is entered by, distance] for each neighbour this tile's fed water touches
   const out = [], n = g.size;
-  DIRS.forEach(([bit, dx, dy, opp], k) => { const x = i % n + dx, y = Math.floor(i / n) + dy, j = y * n + x, p = edgeAt(g, i, k, 11);
-    if (g.m[i] & bit && x >= 0 && y >= 0 && x < n && y < n && g.m[j] & opp && g.live[p]) out.push([j, (k + 2) % 4, g.d[p] + 1]); });
+  DIRS.forEach(([bit, dx, dy, opp], k) => { const x = i % n + dx, y = Math.floor(i / n) + dy, j = y * n + x, p = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(e => edgeAt(g, i, k, e)).find(e => g.live[e]);
+    if (g.m[i] & bit && x >= 0 && y >= 0 && x < n && y < n && g.m[j] & opp && p !== undefined) out.push([j, (k + 2) % 4, g.d[p] + 1]); });
   return out;
 }
 function enterTile(g, i, side, base) { // fed water comes in; water still lying there that it touches is fed again at once
@@ -647,7 +650,7 @@ function runTests() {
       assert([['1:1', '2:3'], ['2:2', '5:0']].every(([a, b]) => hit[b] - hit[a] === 1), 'water crosses a tile edge one step after touching it, also after a bend');
       assert(hit['1:1'] - hit['1:3'] === TPX - 1, 'one pixel a step through a straight tile');
       for (const [m, s] of [[W | N, 3], [N | E, 0], [E | S, 1], [S | W, 2], [W | S, 3]]) { const f = flowField(m, s, true), o = DIRS.findIndex(([b], k) => m & b && k !== s), at = (d, k) => f[[k, k * TPX + TPX - 1, (TPX - 1) * TPX + k, k * TPX][d]];
-        assert([8, 9, 10, 11].every(k => at(o, k) < at(o, k - 1) && Math.abs(at(o, k) - at(o, TPX - 1 - k)) < 1e-9) && at(o, 11) === TPX - 1, 'out of a bend the middle leads and both banks come together ' + m + s); }
+        const out = [...Array(10).keys()].map(k => at(o, k + 7)); assert(Math.max(...out) - Math.min(...out) < 8 && Math.min(...out) > TPX - 4, 'the front leaves a bend all together ' + m + s); }
       const whole = (f, side) => [...Array(34).keys()].every(t => { // at every step the water in the tile hangs together with the side it came in by
         const wet = k => f[k] >= 0 && f[k] < t, seen = new Set([...Array(TPX).keys()].map(k => [k, k * TPX + TPX - 1, (TPX - 1) * TPX + k, k * TPX][side]).filter(wet));
         seen.forEach(k => [k - TPX, k + TPX, k % TPX ? k - 1 : -1, (k + 1) % TPX ? k + 1 : -1].forEach(o => { if (wet(o)) seen.add(o); }));
