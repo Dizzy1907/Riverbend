@@ -31,7 +31,7 @@ A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs
 
 ## Look & feel
 - Pixel art painted on canvas (24×24 tiles); seasons recolour the grass by board size (daily river by month).
-- Text in Jersey 10 (readable in long text, has the Turkish letters), title in Pixelify Sans (Google Fonts). Tips are short lines, one thought each.
+- Text in Jersey 10 (readable in long text, has the Turkish letters), title in Pixelify Sans (both stored inside the page, so they work offline). Tips are short lines, one thought each.
 - Behind everything: a sky over a tree-lined far shore (for the clouds and the sparrow), and a calm pixel pond the board floats on (lily pads, fish shadows, ripples; autumn leaves, winter ice), a different one per level.
 - Stepped, sprite-like motion. A settings menu (gear, top corner) holds sound, animation (starts from the system reduced-motion setting) and relax mode.
 - Soft browser-made sounds and phone buzz, one switch.

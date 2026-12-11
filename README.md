@@ -35,6 +35,10 @@ The ad IDs in `index.html` (`REWARD_AD`) and `app/android/app/src/main/res/value
 
 The rules and design are in [riverbend-design.md](riverbend-design.md).
 
+## Fonts
+
+The page carries two fonts inside it, so it looks right offline: [Jersey 10](https://fonts.google.com/specimen/Jersey+10) and [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), both under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
 ## License
 
 Copyright (c) 2026 Dizzy1907. All rights reserved. The code is here to read; please ask before you copy, change or sell it.
