@@ -472,9 +472,10 @@ function flowField(m, side, front) { // front: true = when the water's front get
   }
   return (FIELDS[key] = f);
 }
-// d: 0 dry, else how far from the spring + 1; live: fed by a spring, the rest is cut off and drains; ent[i]: how water runs into tile i (side, e = how far it has come)
+// d: 0 dry, else how far from the spring + 1; live: fed by a spring, the rest is cut off and drains; ent[i]: how water runs into tile i (side, e = how far it has come);
+// from[i]: the tile that passes water to tile i, -1 for none. Turning a tile breaks its links, so cut-off water only keeps running where they still hold.
 function waterGrid(size, tiles, springs) {
-  const w = size * TPX, g = { size, w, step: 0, idle: false, springs, m: [], ent: [], cuts: [], d: new Float32Array(w * w), live: new Uint8Array(w * w), touch: new Int32Array(size * size) };
+  const w = size * TPX, g = { size, w, step: 0, idle: false, springs, m: [], ent: [], cuts: [], from: new Int16Array(size * size).fill(-1), d: new Float32Array(w * w), live: new Uint8Array(w * w), touch: new Int32Array(size * size) };
   tiles.forEach((m, i) => turnWater(g, i, 0, m));
   linkWater(g); return g;
 }
@@ -489,6 +490,7 @@ function turnWater(g, i, q, m) { // tile i turns q quarters clockwise and now ha
     const p = waterAt(g, i, x, y), c = m && chan(x, y) ? 1 : 0; g.live[p] = spring ? c : 0; g.d[p] = spring ? c : c && old[b * TPX + a]; // a spring tile is always full
   }
   g.m[i] = m; g.ent[i] = null; g.touch[i] = g.step;
+  g.from.forEach((f, j) => { if (f === i || j === i) g.from[j] = -1; }); // a turned tile neither gets water from where it did nor passes it on
 }
 const tileOf = (g, p) => Math.floor(p / g.w / TPX) * g.size + Math.floor(p % g.w / TPX); // grid index -> tile
 const beside = (g, p) => [p - g.w, p + g.w, p % g.w ? p - 1 : -1, (p + 1) % g.w ? p + 1 : -1].filter(o => o >= 0 && o < g.d.length);
@@ -498,22 +500,23 @@ function nextTiles(g, i) { // [tile, side it is entered by, distance] for each n
     if (g.m[i] & bit && x >= 0 && y >= 0 && x < n && y < n && g.m[j] & opp && p !== undefined) out.push([j, (k + 2) % 4, g.d[p] + 1]); });
   return out;
 }
-function enterTile(g, i, side, base) { // fed water comes in; water still lying there that it touches is fed again at once
+function enterTile(g, i, side, base, from) { // fed water comes in; water still lying there that it touches is fed again at once
   const f = flowField(g.m[i], side, true), q = []; let e = Infinity;
   const feed = p => { if (g.d[p] && !g.live[p]) { g.live[p] = 1; q.push(p); } };
   for (let k = 0; k < TPX; k++) feed(edgeAt(g, i, side, k));
   while (q.length) beside(g, q.pop()).forEach(o => { if (tileOf(g, o) === i) feed(o); });
   f.forEach((v, k) => { if (v < 0) return; const p = waterAt(g, i, k % TPX, Math.floor(k / TPX)); if (g.live[p]) g.d[p] = base + v; else if (v < e) e = v; }); // e: go on from the first dry spot
-  g.ent[i] = { side, base, f, e }; g.touch[i] = g.step;
+  g.ent[i] = { side, base, f, e }; g.from[i] = from; g.touch[i] = g.step;
 }
 function linkWater(g) { // after a turn: which tiles do the springs still feed? the rest is cut off and drains
   const fed = new Set(g.springs), q = [...fed];
-  while (q.length) for (const [j, side, base] of nextTiles(g, q.shift())) { if (fed.has(j)) continue; fed.add(j); q.push(j); if (!g.ent[j] || g.ent[j].side !== side) { if (g.ent[j]) unfeed(g, j); enterTile(g, j, side, base); } }
+  while (q.length) { const a = q.shift(); for (const [j, side, base] of nextTiles(g, a)) { if (fed.has(j)) continue; fed.add(j); q.push(j); if (!g.ent[j] || g.ent[j].side !== side) { if (g.ent[j]) unfeed(g, j); enterTile(g, j, side, base, a); } } }
   g.m.forEach((m, i) => { if (!fed.has(i)) unfeed(g, i); });
-  const seen = new Uint8Array(g.d.length); g.cuts = []; g.idle = false; // cut-off water drains from its upstream end, in every tile at once: each lost its supply the moment the river was cut
-  for (let s = 0; s < g.d.length; s++) { if (seen[s] || !g.d[s] || g.live[s]) continue; const all = [s]; seen[s] = 1;
-    for (let k = 0; k < all.length; k++) beside(g, all[k]).forEach(o => { if (!seen[o] && g.d[o] && !g.live[o] && tileOf(g, o) === tileOf(g, s)) { seen[o] = 1; all.push(o); } });
-    all.sort((a, b) => g.d[a] - g.d[b]); g.cuts.push({ all, k: 0, t: g.d[all[0]] }); }
+  const cut = []; g.cuts = []; g.idle = false; // cut-off water, per tile
+  for (let p = 0; p < g.d.length; p++) if (g.d[p] && !g.live[p]) (cut[tileOf(g, p)] ||= []).push(p);
+  const bodies = {}; // tiles still linked drain as one stream, from its upstream end: a tile keeps its water while the tile before it still has some to pass on
+  cut.forEach((ps, t) => { let r = t; for (let k = 0; k < cut.length && g.from[r] >= 0 && cut[g.from[r]]; k++) r = g.from[r]; (bodies[r] ||= []).push(...ps); });
+  Object.values(bodies).forEach(all => { all.sort((a, b) => g.d[a] - g.d[b]); g.cuts.push({ all, k: 0, t: g.d[all[0]] }); });
 }
 function unfeed(g, i) { g.ent[i] = null; for (let y = 0; y < TPX; y++) g.live.fill(0, waterAt(g, i, 0, y), waterAt(g, i, 0, y) + TPX); }
 function stepWater(g) { // one step, one pixel along the stream; false once nothing moves any more
@@ -523,7 +526,7 @@ function stepWater(g) { // one step, one pixel along the stream; false once noth
     t.e++; moved = true; g.touch[i] = g.step; let left = false;
     t.f.forEach((v, k) => { if (v < 0) return; if (v >= t.e) { left = true; return; } const p = waterAt(g, i, k % TPX, Math.floor(k / TPX)); if (!g.live[p]) { g.live[p] = 1; g.d[p] = t.base + v; } });
     if (!left) t.e = Infinity; });
-  g.m.forEach((m, i) => { if (g.ent[i] || g.springs.includes(i)) for (const [j, side, base] of nextTiles(g, i)) if (!g.ent[j] && !g.springs.includes(j)) { enterTile(g, j, side, base); moved = true; } });
+  g.m.forEach((m, i) => { if (g.ent[i] || g.springs.includes(i)) for (const [j, side, base] of nextTiles(g, i)) if (!g.ent[j] && !g.springs.includes(j)) { enterTile(g, j, side, base, i); moved = true; } });
   g.cuts = g.cuts.filter(c => { // a bit slower than new water comes, so a quick turn loses little
     while (c.k < c.all.length && (g.live[c.all[c.k]] || !g.d[c.all[c.k]])) c.k++;
     if (c.k >= c.all.length) return false;
@@ -662,9 +665,10 @@ function runTests() {
         return seen.size === f.filter((v, k) => wet(k)).length; });
       for (let m = 1; m < 16; m++) for (let k = 0; k < 4; k++) if (m >> k & 1) assert(whole(flowField(m, k, true), k), 'no water ahead of the stream in shape ' + m + ' from side ' + k);
       turnWater(g, 1, 1, N | S); linkWater(g); assert(count(1) === all(1), 'turning a tile keeps the water in it');
-      run(6); turnWater(g, 1, 1, E | W); linkWater(g); assert(count(1) > all(1) * .6 && count(5) > all(5) * .6, 'a quick turn back loses only a little, also further down');
+      run(6); turnWater(g, 1, 1, E | W); linkWater(g); assert(count(1) > all(1) * .6 && count(5) === all(5), 'a quick turn back loses only a little');
       run(5000); assert([1, 2, 5].every(i => count(i) === all(i)), 'and it fills up again');
-      turnWater(g, 1, 1, N | S); linkWater(g); run(8); assert(count(1) > 0 && count(2) < all(2) && count(5) < all(5), 'cut-off tiles further down start draining at once, not after the turned tile is empty');
+      turnWater(g, 1, 1, N | S); linkWater(g); run(8); assert(count(1) > 0 && count(2) < all(2) && count(5) === all(5), 'turning a tile: the tile after it drains at once, the one after that still gets its water');
+      turnWater(g, 2, 1, N | W); linkWater(g); run(4); assert(count(2) > 0 && count(5) < all(5), 'turning that wet tile as well: the one after it drains at once too');
       run(5000); assert([1, 2, 5].every(i => count(i) === 0) && count(0) === all(0), 'cut off water drains away, the spring stays full');
     }
     // translations: every language has every English text, with the same {n} blanks
