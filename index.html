@@ -275,10 +275,10 @@ function resume(snap, level, seed, relax, lives) { // the saved attempt, or null
   return Object.assign(s, { tiles: snap.tiles.slice(), turnsLeft: relax ? Infinity : snap.turnsLeft, losses: snap.losses, moves, hist: snap.hist.slice() });
 }
 
-function undo(s) { // turn the last tapped tile back, once: only the last move can be undone; the turn stays spent
+function undo(s) { // turn the last tapped tile back; press again for the move before; the turn stays spent
   if (s.status !== 'play' || !s.hist || !s.hist.length) return s;
   const i = s.hist[s.hist.length - 1], tiles = s.tiles.slice(); tiles[i] = rot(rot(rot(tiles[i])));
-  return Object.assign({}, s, { tiles, hist: [], status: isWon(s.lv, tiles) ? 'won' : 'play' });
+  return Object.assign({}, s, { tiles, hist: s.hist.slice(0, -1), status: isWon(s.lv, tiles) ? 'won' : 'play' });
 }
 
 // ad rewards
@@ -606,8 +606,8 @@ function runTests() {
     assert(undo(u) === u, 'nothing to undo');
     u = undo(tap(tap(u, i0), i0));
     assert(u.tiles[i0] === rot(t0[i0]) && u.turnsLeft === u.lv.turnLimit - 2, 'undo turns tile back, keeps turn spent');
-    assert(undo(u) === u && u.hist.length === 0, 'only the last move can be undone: a second undo does nothing');
-    u = undo(tap(u, i0)); assert(u.tiles[i0] === rot(t0[i0]), 'after a new move, undo works again');
+    u = undo(u); assert(u.tiles.join() === t0.join() && u.hist.length === 0, 'undo again takes back the move before, all the way to the start');
+    assert(undo(u) === u, 'with no moves left, undo does nothing');
     // ad rewards: a hint points at a river tile that still needs turning; following hints always wins
     let hs = newAttempt(12), guard = 0;
     while (hs.status === 'play' && guard++ < 200) { const i = hint(hs); assert(i >= 0 && hs.lv.river.includes(i) && hs.tiles[i] !== hs.lv.solved[i], 'hint is a river tile that needs turning'); hs = tap(hs, i); }
@@ -793,9 +793,11 @@ async function uiTests(errors) {
     check(txt('lives').startsWith('4') && txt('turns') === T.turns.replace('{0}', s2.lv.turnLimit), 'running out of moves costs a life and starts the level over');
     const tips = async () => { for (let k = 0; k < 5 && pop() && !buttons().some(b => b.textContent.trim() === T.next); k++) { press(T.gotIt); await wait(30); } };
     await solve(2); press(T.next); await wait(50); await tips(); await solve(3); press(T.next); await wait(50); await tips(); // on to level 4, the first with obstacles
-    const s4 = newAttempt(4, undefined, false, 5), turned = () => [...$('board').querySelectorAll('[data-i] .r')].map(r => r.style.transform), before4 = turned(), t4 = s4.lv.river.find(i => !s4.lv.locks.includes(i) && !s4.lv.springs.includes(i));
-    tapTile(t4); await wait(30); $('undo').click(); await wait(30); const after4 = turned();
-    check(txt('lvl') === T.level.replace('{0}', 4) && s4.lv.blocks.length && after4.every((r, i) => i === t4 || r === before4[i]), 'Undo turns back only the last tile, never an obstacle or any other tile');
+    const s4 = newAttempt(4, undefined, false, 5), turned = () => [...$('board').querySelectorAll('[data-i] .r')].map(r => r.style.transform), before4 = turned();
+    const moves4 = s4.lv.river.filter(i => !s4.lv.locks.includes(i) && !s4.lv.springs.includes(i)).slice(0, 3), seen4 = [before4]; let undoOk = true;
+    for (const i of moves4) { tapTile(i); await wait(20); seen4.push(turned()); }
+    for (let k = moves4.length - 1; k >= 0; k--) { $('undo').click(); await wait(20); const now4 = turned(); if (now4.join() !== seen4[k].join()) undoOk = false; } // each press goes back exactly one step, newest first
+    check(txt('lvl') === T.level.replace('{0}', 4) && s4.lv.blocks.length && undoOk && $('undo').disabled, 'Undo steps back one move per press, newest first, never turning obstacles, until no moves are left');
     $('maplink').click(); await wait(50);
     $('gear').click(); check(!$('settings').hidden, 'the gear opens the settings');
     $('lang').click(); await wait(50); const langs = buttons().map(b => b.textContent);
