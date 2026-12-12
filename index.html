@@ -1367,11 +1367,13 @@ async function uiTests(errors) {
     dragonfly: [[['.ww...ww...', 'wwww.wwww..', 'bbbbbbbbbkk', 'wwww.wwww..', '.ww...ww...'], ['wwww.wwww..', '.ww...ww...', 'bbbbbbbbbkk', '...........', '...........']], { w: '#dff4ff', b: '#3a8fd0', k: '#1a3a6a' }],
     duck: [[0, 1].map(k => ['.......kkk..', '......kgggk.', '......kgekoo', '.......kwk..', 'kk...kkwwk..', k ? 'kwkwkwwwwwk.' : 'kwwkkwwwwwk.', 'kwwwwbbwwwk.', '.kwwwwwwwk..', '..kkkkkkk...', k ? '....r....r..' : '..r....r....']), // paddling: wing and wake change
       { k: '#3b2a20', g: '#2f8a4a', e: '#1a1010', o: '#f0a020', w: '#f3ece0', b: '#a8885a', r: '#e0f4ff' }],
-    turtle: [[0, 1].map(k => ['...kkkkk....', '..kSsSsSk...', '.kSsSsSsSkk.', k ? '.kSsSsSsSkkek' .slice(0, 12) : '.kSsSsSsSkek', '.kkkkkkkkhk.', k ? '.hk....hk...' : '..hk..kh....']), // legs paddle in turn
-      { k: '#2f3a1a', S: '#6a8a3a', s: '#8fae4a', h: '#9ac86a', e: '#1a1010' }],
+    turtle: [[['..h.....h...', '...hkkkkh...', '..kSsSsSk...', '.kSsSsSsSkhh', '.kSsSsSsSkhe', '..kSsSsSk...', '...hkkkkh...', '..h.....h...'], // seen from above, flippers reaching out
+      ['....h..h....', '...hkkkkh...', 'w.kSsSsSk...', '.kSsSsSsSkhh', '.kSsSsSsSkhe', 'w.kSsSsSk...', '...hkkkkh...', '....h..h....']], // flippers pulled in, a little wake behind
+      { k: '#2f3a1a', S: '#6a8a3a', s: '#8fae4a', h: '#9ac86a', e: '#1a1010', w: '#e0f4ff' }],
     koi: [[['...ooo....', 'o.owwoooo.', 'ooowwwoooe', 'o.oooowwo.', '...ooo....'], ['...ooo....', '..owwoooo.', 'ooowwwoooe', 'oooooowwo.', '...ooo....'], ['...ooo....', 'ooowwoooo.', 'ooowwwoooe', '..oooowwo.', '...ooo....']], // tail swishes
       { o: '#ff7a2a', w: '#fffaf0', e: '#1a1010' }],
-    bridge: [[['..k' + '.'.repeat(18) + 'k..', '..' + 'k'.repeat(20) + '..', '..k..k...k...k...k...k..', 'k'.repeat(24), 'k' + 'p'.repeat(22) + 'k', 'k' + 'd'.repeat(22) + 'k', '.kk' + '.'.repeat(18) + 'kk.', '.kk' + '.'.repeat(18) + 'kk.']], { k: '#5a3a20', p: '#c49060', d: '#8a5a30' }]
+    bridge: [[['KK....KK', 'KKppppKK', 'kRppppRk', 'kRddddRk', 'kRppppRk', 'kRppppRk', 'kRddddRk', 'KKppppKK', 'kRppppRk', 'kRddddRk', 'kRppppRk', 'kRppppRk', 'kRddddRk', 'kRppppRk', 'KKppppKK', 'KK....KK']], // seen from above: planks between two rails, a post at each end
+      { K: '#4a2e18', k: '#5a3a20', R: '#a87448', p: '#c49060', d: '#8a5a30' }]
   };
   const padCache = {};
   const padOnly = i => padCache[i] || (padCache[i] = new Promise(done => { // the flower tile with everything but the pad made see-through
@@ -1393,10 +1395,11 @@ async function uiTests(errors) {
     const water = document.createElement('canvas'), w = water.width = Math.ceil(W / PX), ht = water.height = Math.ceil(H / PX); p.appendChild(water);
     // the shape, in pond pixels: a round pond with a wobbly shore, and a river whose current runs through its middle
     const cx = w * .52, cy = ht * .56, rx = w * .4, ry = ht * .32, rw = Math.max(3, ht * .045), yc = x => cy + Math.sin(x / w * Math.PI * 2) * rw * .5; // yc: the river's middle; the same at both ends, so it loops
+    const inPond = (x, y) => { const dx = (x - cx) / rx, dy = (y - cy) / ry, th = Math.atan2(dy, dx); return Math.hypot(dx, dy) < 1 + .07 * Math.sin(3 * th + 1) + .05 * Math.sin(5 * th + 2) + .03 * Math.sin(9 * th); };
     const mask = new Uint8Array(w * ht);
     for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
-      const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry, th = Math.atan2(dy, dx), d = Math.abs(y + .5 - yc(x + .5));
-      const inP = Math.hypot(dx, dy) < 1 + .07 * Math.sin(3 * th + 1) + .05 * Math.sin(5 * th + 2) + .03 * Math.sin(9 * th);
+      const d = Math.abs(y + .5 - yc(x + .5));
+      const inP = inPond(x + .5, y + .5);
       mask[y * w + x] = (inP ? d < rw * 1.5 : d < rw) ? 3 : inP ? 2 : 0;
     }
     const m = (x, y) => x < 0 || y < 0 || x >= w || y >= ht ? -1 : mask[y * w + x];
@@ -1460,8 +1463,11 @@ async function uiTests(errors) {
       pondFl.forEach(f => { // in the stream: carried along it; on calm water: a slow swirl round the pond; never onto the shore
         const damp = Math.exp(-dt * 1.6); f.vx *= damp; f.vy *= damp;
         let bx, by;
-        if (pondAt(f.x, f.y) === 3) { bx = FAST; by = (yc(f.x / PX) * PX - f.y) * .6; }
-        else { const ex = -(f.y - cy * PX), ey = f.x - cx * PX, e = Math.hypot(ex, ey) || 1; bx = ex / e * 9; by = ey / e * 9 + Math.sin(t * .5 + f.ph) * 4; }
+        const off = f.y - yc(f.x / PX) * PX, inside = inPond(f.x / PX, f.y / PX);
+        if (pondAt(f.x, f.y) === 3) { bx = inside ? FAST * .7 : FAST; by = inside ? off * .9 + Math.sign(off || Math.sin(f.ph)) * 6 : -off * .6; } // in the river it keeps to the middle; in the pond it fans out
+        else { const ey0 = (cy + (off < 0 ? -1 : 1) * ry * .5) * PX, turn = off < 0 ? -1 : 1, ex = (f.y - ey0) * -turn, ey = (f.x - cx * PX) * turn, e = Math.hypot(ex, ey) || 1; bx = ex / e * 10; by = ey / e * 10; } // two calm circles, each sweeping back towards the river's mouth
+        bx += Math.cos(t * (.07 + f.ph % 1 * .06) + f.ph * 3) * 10; by += Math.sin(t * (.09 + f.ph % 1 * .05) + f.ph * 2) * 10; // and each flower wanders slowly on its own, across the circles too
+        pondFl.forEach(o => { const dx = f.x - o.x, dy = f.y - o.y, d = Math.hypot(dx, dy); if (o !== f && d < 60) { bx += dx / (d || 1) * (60 - d) * 1.2; by += dy / (d || 1) * (60 - d) * 1.2; } }); // pads that bump into each other drift apart
         const nx = f.x + (bx + f.vx) * dt, ny = f.y + (by + f.vy) * dt;
         if (fits(nx, ny)) { f.x = nx; f.y = ny; } else if (fits(nx, f.y)) { f.x = nx; f.vy *= -.4; } else if (fits(f.x, ny)) { f.y = ny; f.vx *= -.4; } else { f.vx *= -.4; f.vy *= -.4; }
         if (f.x > W + 40) f.x -= W + 80; else if (f.x < -40) f.x += W + 80; // out with the river on the right, back in on the left
@@ -1485,7 +1491,7 @@ async function uiTests(errors) {
           const c = near3(o, o.on); if (c.length && t > o.next && c[0][0] < 400) { o.from = [o.x, o.y]; o.to = c[Math.floor(Math.random() * c.length)][1]; o.js = t; } }
         put(o, o.dir < 0);
       }
-      if (q.bridge) { const o = q.bridge; o.x = Math.max(o.w2, (cx - rx) * PX * .5); o.y = yc(o.x / PX) * PX - 8; show(o, 0); put(o); } // over the river where it comes in
+      if (q.bridge) { const o = q.bridge; let left = 0; while (left < cx && !inPond(left, cy)) left++; o.x = left * PX / 2; o.y = yc(left / 2) * PX; show(o, 0); put(o); } // across the river, halfway between the edge and the pond
       if (!still.matches) requestAnimationFrame(frame); // motion off: one still picture
     })(performance.now());
   }
