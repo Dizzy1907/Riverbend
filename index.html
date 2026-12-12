@@ -973,9 +973,46 @@ async function uiTests(errors) {
     const m = music; music = null; clearInterval(m.timer);
     m.out.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { m.src.stop(); m.out.disconnect(); }, 1500); // fade out, then free it
   }
+  // the pond's own sound while its page is open: the waterfall's rush, slowly swelling, and now and then a drop plopping in
+  let pondSnd = null;
+  function startPondSound() {
+    if (pondSnd || muted) return;
+    try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+    const out = ac.createGain(), t = ac.currentTime;
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 2); out.connect(ac.destination);
+    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+    src.buffer = buf; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .6; ng.gain.value = .05;
+    lfo.frequency.value = .15; lg.gain.value = 250; lfo.connect(lg).connect(bp.frequency); // the rush swells and settles every few seconds
+    src.connect(bp).connect(ng).connect(out); src.start(); lfo.start();
+    const timer = setInterval(() => { // a drop: a short falling blip
+      if (ac.state !== 'running' || Math.random() < .4) return;
+      const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + Math.random() * .5, f = 700 + Math.random() * 500;
+      o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(f / 3, s + .12);
+      g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.03, s + .01); g.gain.exponentialRampToValueAtTime(.0001, s + .15);
+      o.connect(g).connect(out); o.start(s); o.stop(s + .2);
+    }, 1400);
+    pondSnd = { out, src, lfo, timer };
+  }
+  function stopPondSound() {
+    if (!pondSnd) return;
+    const p = pondSnd; pondSnd = null; clearInterval(p.timer);
+    p.out.gain.setTargetAtTime(0, ac.currentTime, .2); setTimeout(() => { p.src.stop(); p.lfo.stop(); p.out.disconnect(); }, 1000);
+  }
+  let beeAt = -1e9;
+  function bee() { // a bee buzzing past when a flower opens; at most one a second, so a meadow blooming at once doesn't swarm
+    if (muted || performance.now() - beeAt < 1000) return; beeAt = performance.now();
+    try { ac = ac || new AudioContext(); } catch (e) { return; }
+    const s = ac.currentTime + .15, o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), lp = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(190, s); o.frequency.linearRampToValueAtTime(240, s + .35); o.frequency.linearRampToValueAtTime(200, s + .7);
+    lfo.frequency.value = 11; lg.gain.value = 12; lfo.connect(lg).connect(o.frequency); lp.type = 'lowpass'; lp.frequency.value = 800;
+    g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.02, s + .12); g.gain.setValueAtTime(.02, s + .45); g.gain.exponentialRampToValueAtTime(.0001, s + .75);
+    o.connect(lp).connect(g).connect(ac.destination); o.start(s); lfo.start(s); o.stop(s + .8); lfo.stop(s + .8);
+  }
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, startMusic, { once: true })); // browsers only allow sound after the first tap
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); }); // silent while the game is in the background
-  $('snd').onclick = () => { muted = !muted; store('riverbend.mute', muted ? '1' : '0'); showSnd(); muted ? stopMusic() : startMusic(); };
+  $('snd').onclick = () => { muted = !muted; store('riverbend.mute', muted ? '1' : '0'); showSnd(); if (muted) { stopMusic(); stopPondSound(); } else { startMusic(); if (!$('pond-screen').hidden) startPondSound(); } };
   showSnd();
   function showMot() {
     document.body.classList.toggle('still', still.matches);
@@ -1003,7 +1040,7 @@ async function uiTests(errors) {
   function growBloom(g) { // one step of a flower's colour: out from the centre while there is water, back to it when that is gone; true while it changes
     const fed = waterSeen(water, waterAt(water, g.i, 11, 11)), was = g.bloom;
     g.bloom = Math.max(0, Math.min(g.bloomEnd, was + (fed ? .45 : -.45)));
-    if (!was && g.bloom) { sound(SND.bloom(0)); if (!still.matches) { g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); } } // chime and pop as it opens
+    if (!was && g.bloom) { sound(SND.bloom(0)); bee(); if (!still.matches) { g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop'); } } // chime and pop as it opens
     return g.bloom !== was;
   }
   let lastT = 0, owed = 0, onBloomed = null, wonAt = 0; // owed: water steps still to do; onBloomed: waits until every flower has all its colour
@@ -1645,7 +1682,7 @@ async function uiTests(errors) {
     });
   }
   $('storebtn').onclick = openStore;
-  $('album').onclick = () => { $('map').hidden = true; $('pond-screen').hidden = false; $('critters').textContent = ''; openPond(); $('pondback').focus(); };
+  $('album').onclick = () => { $('map').hidden = true; $('pond-screen').hidden = false; $('critters').textContent = ''; openPond(); startPondSound(); $('pondback').focus(); };
   $('pondback').onclick = () => showMap();
   const goalCounts = () => { const st0 = Object.values(progress.stars).map(n => n | 0); return { stars: st0.reduce((a, b) => a + b, 0), perfect: st0.filter(n => n >= 3).length, flowers: album().length, streak: Math.max(+store('riverbend.best') || 0, (streak() || {}).n || 0), level: progress.unlocked, pond: owned().length }; };
   const claimedGoals = () => { const c = readJSON('riverbend.goals', []); return Array.isArray(c) ? c.filter(id => GOALS.some(g => g[0] === id)) : []; };
@@ -1703,7 +1740,7 @@ async function uiTests(errors) {
   h1.setAttribute('aria-label', h1.textContent); h1.innerHTML = [...h1.textContent].map((c, k) => '<span aria-hidden="true" style="--k:' + k + '">' + c + '</span>').join('');
 
   function showMap(keepOv) { // keepOv === true: refresh under an open pop-up; buttons pass their click event here, which must still close it
-    clearTimeout(winT); onBloomed = null;
+    clearTimeout(winT); onBloomed = null; stopPondSound();
     showLives(); $('critters').textContent = ''; // visitors leave with the board
     const hero = $('hero');
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
