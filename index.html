@@ -802,7 +802,10 @@ async function uiTests(errors) {
     check(shop.length === 6 && [...shop].filter(b => b.disabled).length === 2, 'the store shows 6 items, those over 40 tokens greyed out');
     $('ov').querySelector('[data-buy="frog"]').click(); await wait(50);
     check(tokens() === 25 && $('bigpond').querySelector('.an.frog') && $('ov').querySelector('[data-buy="frog"]').disabled, 'buying the frog costs 15 and puts it in the pond');
-    press(T.close); $('pondback').click(); await wait(50); check(!$('map').hidden && $('pond-screen').hidden, 'home on the pond page goes back to the map');
+    press(T.close); localStorage.setItem('riverbend.owned', JSON.stringify(SHOP.map(s => s[0]))); $('pondback').click(); $('album').click(); await wait(300);
+    const cv = $('bigpond').querySelector('canvas'), px = cv.getContext('2d').getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data;
+    check($('bigpond').querySelectorAll('.an').length === SHOP.length && px[3] > 0, 'the pond opens with every animal in it, and is painted');
+    $('pondback').click(); await wait(50); check(!$('map').hidden && $('pond-screen').hidden, 'home on the pond page goes back to the map');
     $('daily').click(); await wait(50); check(txt('lvl') === T.daily && pop().startsWith(T.t_daily), 'the daily river opens with only its own tip'); press(T.gotIt); await wait(50); check(!pop(), 'no more tips on the daily river');
     await solve(30, dayKey(new Date())); check(pop().startsWith(T.dailyWon) && tokens() === 30, 'winning the daily river pays 5 tokens'); press(T.map); await wait(50);
     check(txt('daily').startsWith(T.dailyDone), 'the map marks the daily river as done');
@@ -1465,7 +1468,7 @@ async function uiTests(errors) {
       el.dataset.f = 0; // its first picture shows now, so its size can be measured below
     });
     [...pondFl, ...Object.values(pets)].forEach(o => { o.w2 = o.el.offsetWidth / 2; o.h2 = o.el.offsetHeight / 2; });
-    const put = (o, flip, dy = 0) => { o.el.style.transform = 'translate(' + Math.round(o.x - o.w2) + 'px,' + Math.round(o.y - o.h2 + dy) + 'px)' + (flip ? ' scaleX(-1)' : ''); };
+    const put = (o, flip, dy = 0, turn = 0) => { o.el.style.transform = 'translate(' + Math.round(o.x - o.w2) + 'px,' + Math.round(o.y - o.h2 + dy) + 'px)' + (turn ? ' rotate(' + turn.toFixed(2) + 'rad)' : '') + (flip ? ' scaleX(-1)' : ''); }; // turn: seen-from-above animals face the way they swim
     const show = (o, k) => { if (o.f !== k) { o.f = k; o.el.dataset.f = k; } };
     // the water, each frame: calm water drifts slowly, the current runs, light glints move about, the waterfall tumbles
     const wx = water.getContext('2d'), img = wx.createImageData(w, ht), px = new Uint32Array(img.data.buffer);
@@ -1488,7 +1491,19 @@ async function uiTests(errors) {
       wx.putImageData(img, 0, 0);
     };
     const near3 = (o, n) => pondFl.map((f, k) => [Math.hypot(f.x - o.x, f.y - o.y), k]).filter(([, k]) => k !== n).sort((a, b) => a[0] - b[0]).slice(0, 3); // the frog's next pads: the closest few
-    const ring = (o, k, sp, flipWhen) => { o.a += sp; o.x = (cx + Math.cos(o.a) * rx * k) * PX; o.y = (cy + Math.sin(o.a) * ry * k) * PX; return flipWhen(Math.sin(o.a)); }; // a swim round the pond
+    const inWater = (o, x, y) => [[0, 0], [o.w2 * .8, 0], [-o.w2 * .8, 0], [0, o.h2 * .7], [0, -o.h2 * .7]].every(([a, b]) => { const v = pondAt(x + a, y + b); return v === 2 || v === 3; }); // its whole body in the water, never on stones or land
+    const roam = (o, speed, turn, dt) => { // heads for a spot in open water, turning gradually, so its path curves; returns its heading
+      for (let k = 0; !o.goal && k < 40; k++) { const g = [(cx + (Math.random() * 2 - 1) * rx) * PX, (cy + (Math.random() * 2 - 1) * ry) * PX]; if (inWater(o, ...g) && Math.hypot(g[0] - o.x, g[1] - o.y) > 60) o.goal = g; }
+      if (!o.goal) return o.ang || 0;
+      if (o.ang === undefined) o.ang = Math.atan2(o.goal[1] - o.y, o.goal[0] - o.x);
+      const want = Math.atan2(o.goal[1] - o.y, o.goal[0] - o.x), diff = Math.atan2(Math.sin(want - o.ang), Math.cos(want - o.ang));
+      o.ang += Math.max(-turn * dt, Math.min(turn * dt, diff));
+      const nx = o.x + Math.cos(o.ang) * speed * dt, ny = o.y + Math.sin(o.ang) * speed * dt;
+      if (inWater(o, nx, ny)) { o.x = nx; o.y = ny; } else { o.goal = null; o.ang += Math.PI / 2 * (Math.random() < .5 ? 1 : -1) * dt * 4; } // about to touch the shore: turn away, choose again
+      if (Math.hypot(o.goal ? o.goal[0] - o.x : 0, o.goal ? o.goal[1] - o.y : 0) < 12) o.goal = null;
+      return o.ang;
+    };
+    ['koi', 'turtle', 'duck'].forEach(id => { const o = pets[id]; if (!o) return; for (let k = 0; k < 200; k++) { const x = (cx + (Math.random() * 2 - 1) * rx) * PX, y = (cy + (Math.random() * 2 - 1) * ry) * PX; if (inWater(o, x, y)) { o.x = x; o.y = y; break; } } }); // each swimmer starts somewhere in open water
     let last = performance.now(), wt = -1e9;
     (function frame(now) {
       if (run !== pondRun || $('pond-screen').hidden) return; // page rebuilt or left
@@ -1508,9 +1523,9 @@ async function uiTests(errors) {
         put(f);
       });
       const q = pets;
-      if (q.koi) { const o = q.koi; o.x += 70 * dt; if (o.x > W + 50 || o.x < lip * PX) o.x = (lip + 4) * PX; o.y = yc(o.x / PX) * PX; show(o, [0, 1, 0, 2][Math.floor(t * 8) % 4]); put(o, false, Math.round(Math.sin(t * 2)) * 5); } // swims the river round and round
-      if (q.turtle) { const o = q.turtle; show(o, Math.floor(t * 2.5) % 2); put(o, ring(o, .42, -dt * .06, s => s < 0)); } // slow, small circles
-      if (q.duck) { const o = q.duck; show(o, Math.floor(t * 3) % 2); put(o, ring(o, .66, dt * .11, s => s > 0), o.f * 5); } // round the pond, bobbing
+      if (q.koi) { const o = q.koi, a = roam(o, 55, 1.6, dt); show(o, [0, 1, 0, 2][Math.floor(t * 8) % 4]); put(o, false, 0, a + Math.sin(t * 5) * .08); } // roams the pond, its body swaying as its tail swishes
+      if (q.turtle) { const o = q.turtle, a = roam(o, 14, .5, dt); show(o, Math.floor(t * 2.5) % 2); put(o, false, 0, a); } // slow, wide turns
+      if (q.duck) { const o = q.duck, a = roam(o, 26, 1, dt); show(o, Math.floor(t * 3) % 2); put(o, Math.cos(a) < 0, o.f * 4); } // seen from the side: faces left or right
       if (q.dragonfly) { const o = q.dragonfly; // darts to a spot over the pond, hovers, darts on
         if (o.tx === undefined || (o.hold && t > o.hold)) { o.tx = (cx + (Math.random() * 2 - 1) * rx * .9) * PX; o.ty = (cy + (Math.random() * 2 - 1) * ry * .9) * PX; o.hold = 0; }
         const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
