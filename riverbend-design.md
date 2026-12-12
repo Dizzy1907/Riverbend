@@ -6,7 +6,7 @@ A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs
 ## Core play
 - Grid of river tiles: straight, bend, T-split, end (spring / flower).
 - Tap (or focus + Enter/Space) a tile = rotate 90°. That costs 1 turn. Undo turns the last tile back; the turn stays spent.
-- Goal: water from the spring(s) reaches every flower. Watered flowers bloom: the pad stays dried until the water is at its centre, then the colour grows outward from there. Water flows pixel by pixel, about a second per tile: a round front whose outline wobbles as it goes, in a bend the front swings round the inner corner, at a fork it splits, and it runs on into the next tile as soon as it touches the edge. Turning a tile turns the water in it; cut-off water drains from its upstream end. The win screen comes only when every flower has its full colour (the water speeds up if much river is still dry).
+- Goal: water from the spring(s) reaches every flower. Watered flowers bloom: the pad stays dried until the water is at its centre, then the colour grows outward from there. Water flows pixel by pixel, about a second per tile: a round front whose outline wobbles as it goes, in a bend the front swings round the inner corner, at a fork it splits, and it runs on into the next tile as soon as it touches the edge. Turning a tile turns the water in it; cut-off water drains from its upstream end, in every cut-off tile at once. The win screen comes only when every flower has its full colour (the water speeds up if much river is still dry).
 - Water flows live from where it enters each tile, so you always see what is connected.
 
 ## Rules
