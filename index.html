@@ -1369,15 +1369,13 @@ async function uiTests(errors) {
     dragonfly: [[['.wwww...wwww...', 'wWWWWw.wWWWWw..', '.bcbcbcbcbBBEE.', 'wWWWWw.wWWWWw..', '.wwww...wwww...'], // wings out
       ['wWWWw..wWWWw...', '.wwww...wwww...', '.bcbcbcbcbBBEE.', '...............', '...............']], // wings up
       { w: '#bfe0ff', W: '#eef8ff', b: '#2a7ac0', c: '#5ab0e8', B: '#1a5a9a', E: '#103050' }],
-    duck: [[0, 1].map(k => ['..........kkk...', '.........kGGGk..', '........kGhGGek.', '........kGGGGkyy', '.........kwwwk..', '...kk...kBBBBk..', k ? '.kTTTkkkBBBBBk..' : '..kTTkkkBBBBBk..', '.kTTggggggBBBk..', 'kTggWWWWWgggBk..', 'kgggWbbbWgggggk.', '.kgggggggggggk..', '..kkkkkkkkkkk...', k ? '.r....r..r......' : '...r..r....r....']), // a mallard paddling: green head, white collar, brown chest, blue wing patch
+    duck: [[0, 1].map(k => ['..............kkkk....', '.............kGGGGk...', '............kGGhhGGk..', '............kGGGGeGkyy', '.............kGGGGkyy.', '..............kwwk....', '.kk...........kBBBk...', 'kTTk.....kkkkkBBBBBk..', 'kTTTkkkkkgggggBBBBBk..', '.kTTggggWWWWWgggBBBk..', '..kgggWWbbbWWggggggk..', '..kggggWWWWWggggggk...', '...kgggggggggggggk....', '....kkkkkkkkkkkkk.....', k ? '..rr.....rr.....rr....' : '...rr.....rr.....rr...']), // a mallard swimming, from the side: raised green head, white collar, brown chest, grey body, blue wing patch, upturned tail
       { k: '#2a2018', G: '#2f8a4a', h: '#5fbf6a', e: '#1a1010', y: '#f0b020', w: '#f3ece0', B: '#8a4a2a', T: '#3b3b3b', g: '#b8b4a8', W: '#d8d4c8', b: '#3a6ad0', r: '#e0f4ff' }],
     turtle: [[['..ff.......ff..', '...ff.kkk.ff...', '....kkSsSkk....', '...kSsHsHsSk...', '..kSsHsSsHsSkhh', '.tkSHsSsSsHSkhe', '..kSsHsSsHsSkhh', '...kSsHsHsSk...', '....kkSsSkk....', '...ff.kkk.ff...', '..ff.......ff..'], // seen from above: shell plates, flippers reaching out
       ['...............', '.....f.kkk.f...', '....kkSsSkkf...', '...kSsHsHsSk...', '..kSsHsSsHsSkhh', 'wtkSHsSsSsHSkhe', '..kSsHsSsHsSkhh', '...kSsHsHsSk...', '....kkSsSkkf...', '.....f.kkk.f...', '...............']], // flippers pulled in, a little wake
       { k: '#2f3a1a', S: '#5a7a30', s: '#8fae4a', H: '#b8cc6a', f: '#9ac86a', h: '#9ac86a', e: '#1a1010', t: '#7aa850', w: '#e0f4ff' }],
-    koi: [[['......ooww......', 'oo..oowwwoooo...', 'ooooowwooooowwo.', 'oooowwwoooooooeo', 'ooooooooowwwoo..', 'oo..oooooooo....', '......oooo......'], // orange and white patches, tail straight
-      ['......ooww......', '....oowwwoooo...', '.oooowwooooowwo.', 'oooowwwoooooooeo', 'ooooooooowwwoo..', 'ooo.oooooooo....', 'oo....oooo......'], // tail down
-      ['oo....ooww......', 'ooo.oowwwoooo...', 'ooooowwooooowwo.', '.ooowwwoooooooeo', '.oooooooowwwoo..', '....oooooooo....', '......oooo......']], // tail up
-      { o: '#ff7a2a', w: '#fffaf0', e: '#1a1010' }],
+    koi: [[['..............ff........', 'TT.........OOOfOOO......', 'TTT......OOoowwwooOO....', '.TTT...OOoowwwwwooooeO..', '..TTTOooowwoooooobbooooO', '.TTT...OOooooowwooooeO..', 'TTT......OOoooowwoOO....', 'TT.........OOOfOOO......', '..............ff........'], ['..............ff........', '...........OOOfOOO......', 'TT.......OOoowwwooOO....', 'TTT....OOoowwwwwooooeO..', '.TTT.OooowwoooooobbooooO', '..TTT..OOooooowwooooeO..', '.TTT.....OOoooowwoOO....', 'TTT........OOOfOOO......', 'TT............ff........'], ['TT............ff........', 'TTT........OOOfOOO......', '.TTT.....OOoowwwooOO....', '..TTT..OOoowwwwwooooeO..', '.TTT.OooowwoooooobbooooO', 'TTT....OOooooowwooooeO..', 'TT.......OOoooowwoOO....', '...........OOOfOOO......', '..............ff........']], // seen from above: orange and white patches, a black spot, side fins, its fan tail swishing
+      { o: '#ff7a2a', O: '#d8561a', w: '#fffaf0', b: '#2a2020', e: '#1a1010', T: '#ffab70', f: '#ffc49a' }],
     bridge: [[['KK....KK', 'KKppppKK', ...[0, 1, 2].flatMap(() => ['kRppppRk', 'kRddddRk', 'kRppppRk', 'kRppppRk', 'kRddddRk', 'kRppppRk', 'KKppppKK']), 'KK....KK']], // seen from above: planks between two rails, a post at each end
       { K: '#4a2e18', k: '#5a3a20', R: '#a87448', p: '#c49060', d: '#8a5a30' }]
   };
@@ -1390,56 +1388,69 @@ async function uiTests(errors) {
       x2.putImageData(d, 0, 0); done(c.toDataURL());
     }; img.src = paintFrame(N, i, 'flower', { side: 0, k: 0 });
   }));
-  const PONDPX = 6; // one pond pixel is this many screen pixels
+  const PONDPX = 4; // one pond pixel is this many screen pixels
   let pondRun = 0, pondFl = [], pondAt = () => 0; // pondRun: id of the running pond loop; pondAt(x, y): what is at a screen point: 0 land, 2 calm water, 3 stream
-  function openPond() { // the pond page: a pond in a meadow, a river flowing in on the left and out on the right, round and round forever
+  function openPond() { // the pond page: a stone-rimmed pond in a lush meadow; a waterfall pours in on the left, a stream leaves under the bridge on the right, round and round forever
     const have = album(), mine = owned(), p = $('bigpond'), W = innerWidth, H = innerHeight, PX = PONDPX, run = ++pondRun;
     $('wallet').innerHTML = icon('coin') + say('tokensN', tokens()); $('storebtn').textContent = say('store');
     $('pondempty').textContent = say('pondEmpty'); $('pondempty').hidden = !!have.length;
     p.setAttribute('role', 'img'); p.setAttribute('aria-label', say('myPond') + ': ' + have.length + '/15 ' + say('flower') + (mine.length ? ', ' + mine.map(id => say('i_' + id)).join(', ') : ''));
     p.textContent = '';
     const water = document.createElement('canvas'), w = water.width = Math.ceil(W / PX), ht = water.height = Math.ceil(H / PX); p.appendChild(water);
-    // the shape, in pond pixels: a round pond with a wobbly shore, and a river whose current runs through its middle
-    const cx = w * .52, cy = ht * .56, rx = w * .4, ry = ht * .32, rw = Math.max(3, ht * .045), yc = x => cy + Math.sin(x / w * Math.PI * 2) * rw * .5; // yc: the river's middle; the same at both ends, so it loops
-    const inPond = (x, y) => { const dx = (x - cx) / rx, dy = (y - cy) / ry, th = Math.atan2(dy, dx); return Math.hypot(dx, dy) < 1 + .07 * Math.sin(3 * th + 1) + .05 * Math.sin(5 * th + 2) + .03 * Math.sin(9 * th); };
-    const mask = new Uint8Array(w * ht);
-    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
-      const d = Math.abs(y + .5 - yc(x + .5));
-      const inP = inPond(x + .5, y + .5);
-      mask[y * w + x] = (inP ? d < rw * 1.5 : d < rw) ? 3 : inP ? 2 : 0;
-    }
+    // the shape, in pond pixels: a round pond; its current runs from the waterfall on the left to the stream on the right
+    const cx = w * .5, cy = ht * .55, rx = w * .36, ry = ht * .3, rw = Math.max(4, ht * .04), yc = x => cy + Math.sin(x / w * Math.PI * 2) * rw * .4; // yc: the current's middle
+    const inPond = (x, y) => { const dx = (x - cx) / rx, dy = (y - cy) / ry, th = Math.atan2(dy, dx); return Math.hypot(dx, dy) < 1 + .06 * Math.sin(3 * th + 1) + .04 * Math.sin(5 * th + 2) + .02 * Math.sin(9 * th); };
+    let lip = 0; while (lip < cx && !inPond(lip, cy)) lip++; let rim = Math.ceil(cx); while (rim < w && inPond(rim, cy)) rim++; // where the waterfall comes in, and where the stream goes out
+    const mask = new Uint8Array(w * ht); // 0 land, 2 calm water, 3 the current, 4 the waterfall
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const d = Math.abs(y + .5 - yc(x + .5)), inP = inPond(x + .5, y + .5);
+      mask[y * w + x] = inP ? (d < rw * 1.5 ? 3 : 2) : x > cx && d < rw ? 3 : x < lip && x >= lip - 9 && d < rw * .8 ? 4 : 0; }
     const m = (x, y) => x < 0 || y < 0 || x >= w || y >= ht ? -1 : mask[y * w + x];
-    pondAt = (sx, sy) => { const v = m(Math.floor(sx / PX), Math.floor(sy / PX)); return v >= 0 ? v : Math.abs(sy / PX - yc(sx / PX)) < rw ? 3 : 0; }; // off screen only the river goes on
-    const col = c => (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0, Wc = POND[0];
-    // the meadow and shore, painted once: grass with tufts and tiny flowers, sand and pebbles at the water, reeds with cattails
-    const G = ['#5fae5c', '#57a454', '#68b864'].map(col), GD = col('#4a9a4c'), SAND = col('#e0c890'), SAND2 = col('#c9aa70'), REED = col('#4f8a34'), CAT = col('#8a5a2a'), PEB = col('#a49d91'), DOTS = ['#ffd65a', '#ff9ab3', '#ffffff'].map(col), LG = ['#6fc068', '#7acb70'].map(col), DG = ['#4f9e50', '#478f48'].map(col);
-    const land = new Uint32Array(w * ht), near = new Uint8Array(w * ht);
-    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x; if (mask[i]) continue;
-      let n = 9; for (let r = 1; r <= 3 && n > 3; r++) for (let a = -r; a <= r; a++) if (m(x + a, y - r) > 0 || m(x + a, y + r) > 0 || m(x - r, y + a) > 0 || m(x + r, y + a) > 0) { n = r; break; }
-      const hh = hash(x, y, 21); near[i] = n;
-      const patch = Math.sin(x * .11 + y * .05) + Math.sin(y * .13 - x * .04 + 2) + Math.sin((x + y) * .07 + 4); // big soft patches of lighter and darker grass
-      land[i] = n === 1 ? (hh % 7 === 0 ? PEB : hh % 4 ? SAND : SAND2) : n === 2 ? (hh % 3 ? SAND2 : GD) : n === 3 ? GD : hh % 67 === 0 ? DOTS[hh % 3] : hh % 13 === 0 ? GD : patch > 1 ? (hh % 3 ? LG[0] : LG[1]) : patch < -1 ? (hh % 3 ? DG[0] : DG[1]) : G[hh % 3];
-    }
-    for (let y = 3; y < ht; y++) for (let x = 0; x < w; x++) if (near[y * w + x] === 2 && hash(x, y, 22) % 7 === 0 && !mask[(y - 1) * w + x] && !mask[(y - 2) * w + x]) { land[y * w + x] = REED; land[(y - 1) * w + x] = REED; land[(y - 2) * w + x] = CAT; } // reeds
-    const free = (x0, y0, r) => { for (let y = y0 - r - 1; y <= y0 + r + 1; y++) for (let x = x0 - r - 1; x <= x0 + r + 1; x++) if (x < 0 || y < 0 || x >= w || y >= ht || mask[y * w + x] || near[y * w + x] < 9 || (y < 9 && x < 32)) return false; return true; }; // all meadow, away from the shore and the top bar
-    const dab = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < ht && !mask[y * w + x]) land[y * w + x] = col(c); };
-    const blob = (x0, y0, r, cols) => { for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = Math.hypot(x, y + .3); if (d < r + .4 && Math.hypot(x - 1, y - 1) >= r + .4) dab(x0 + x + 1, y0 + y + 1, '#3d7e3e'); } // its shadow, down to the right
-      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d < r + .4) dab(x0 + x, y0 + y, d > r - .6 ? cols[0] : x + y < -r * .6 ? cols[2] : hash(x, y, x0) % 5 ? cols[1] : cols[0]); } };
-    for (let gy = 4; gy < ht - 4; gy += 11) for (let gx = 4; gx < w - 4; gx += 11) { // things in the meadow, on a loose grid
-      const hh = hash(gx, gy, 51), x = gx + hh % 7 - 3, y = gy + (hh >>> 4) % 7 - 3, kind = (hh >>> 9) % 10;
-      if (kind < 2 && free(x, y, 5)) blob(x, y, 4 + hh % 2, ['#2f6e34', '#3f8c44', '#62b25a']); // a tree, seen from above
-      else if (kind < 4 && free(x, y, 3)) { blob(x, y, 2, ['#3b7a3c', '#4f9a4c', '#74c066']); if (hh % 2) [[-1, -1], [1, 0], [0, 1], [-1, 1], [1, -2]].forEach(([a, b], k) => { if (hash(a, b, hh) % 3) dab(x + a, y + b, k % 2 ? '#c8304a' : hh % 4 < 2 ? '#e8405a' : '#5a4ab8'); }); } // a bush, half of them with red or blue berries
-      else if (kind === 4 && free(x, y, 2)) { [[0, 0], [1, 0], [-1, 0], [0, -1], [1, -1]].forEach(([a, b]) => dab(x + a, y + b, b ? '#c9c2b6' : '#a49d91')); dab(x + 2, y, '#7d776e'); dab(x, y + 1, '#4f8a44'); } // a rock
-      else if (kind === 5 && free(x, y, 3)) { for (let b = -2; b <= 2; b++) for (let a = -3; a <= 3; a++) { const e = (a / 3.2) ** 2 + (b / 2.2) ** 2; if (e < 1) dab(x + a, y + b, b < -.5 && a < 1 ? '#d4cdc2' : a + b > 1.5 ? '#7d776e' : '#a8a196'); else if (e < 1.5 && a + b > 0) dab(x + a, y + b, '#3d7e3e'); } dab(x - 1, y - 1, '#ece6dc'); } // a boulder, lit from the top left, with its shadow
-      else if (kind === 9 && free(x, y, 2)) [[0, 0], [2, 1], [-1, 2], [1, -2], [-2, -1]].forEach(([a, b], k) => { dab(x + a, y + b, k % 2 ? '#b5aea2' : '#8f887d'); dab(x + a + 1, y + b, '#6f695f'); }); // a few pebbles
-      else if (kind < 7 && free(x, y, 2)) { const c = ['#ff9ab3', '#ffd65a', '#ffffff', '#c9b3ff'][hh % 4]; [[0, 0], [2, -1], [-1, 1], [1, 2], [-2, -1], [3, 1]].forEach(([a, b], k) => { if (hash(a, b, hh) % 4) { dab(x + a, y + b, c); dab(x + a, y + b + 1, '#3f8c44'); } }); } // a patch of flowers
-      else if (kind === 7 && free(x, y, 1)) { dab(x, y, '#d8402a'); dab(x + 1, y, '#e4573f'); dab(x, y - 1, '#e4573f'); dab(x + 1, y - 1, '#fff4e0'); dab(x, y + 1, '#f3e2c2'); } // a mushroom
-    }
-    const edge = new Uint8Array(w * ht); // 1: the stream's edge, 2: the bank's shadow on the water
-    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const v = mask[y * w + x]; if (!v) continue; if (m(x, y - 1) === 0) edge[y * w + x] = 2; else if (v === 3 && (m(x, y - 1) === 2 || m(x, y + 1) === 2)) edge[y * w + x] = 1; }
+    pondAt = (sx, sy) => { const v = m(Math.floor(sx / PX), Math.floor(sy / PX)); return v >= 0 ? v : sx > 0 && Math.abs(sy / PX - yc(sx / PX)) < rw ? 3 : 0; }; // off screen to the right, only the stream goes on
+    const col = c => (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0;
+    const land = new Uint32Array(w * ht), hasLand = new Uint8Array(w * ht);
+    const dab = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < ht && !mask[y * w + x]) { land[y * w + x] = col(c); hasLand[y * w + x] = 1; } };
+    // stones all round the shore, half in the water; gaps for the waterfall and the stream
+    const stones = [], keep = (x, y) => !(Math.abs(y - cy) < rw + 3 && (x < cx ? x < lip + 6 : x > rim - 6));
+    for (let a = 0, k = 0; a < Math.PI * 2; k++) { const r = 3 + hash(k, 1, 77) % 3; let ex = cx + Math.cos(a) * rx, ey = cy + Math.sin(a) * ry; for (let s = 0; s < 40 && inPond(ex, ey); s++) { ex += Math.cos(a) * .6; ey += Math.sin(a) * .6; }
+      if (keep(ex, ey)) stones.push([ex, ey, r * 1.2, r]); a += (r * 1.7) / Math.hypot(rx * Math.sin(a), ry * Math.cos(a)); }
+    [[lip - 3, cy - rw - 3, 5, 4], [lip - 4, cy + rw + 2, 5, 4], [lip - 9, cy - rw, 4, 3], [lip - 9, cy + rw, 4, 3], [lip - 13, cy, 4, 4]].forEach(s => stones.push(s)); // the rocks the waterfall pours over
+    stones.forEach(([sx, sy, ax, ay], k) => { for (let y = Math.floor(sy - ay - 1); y <= sy + ay + 1; y++) for (let x = Math.floor(sx - ax - 1); x <= sx + ax + 1; x++) {
+      const e = ((x + .5 - sx) / ax) ** 2 + ((y + .5 - sy) / ay) ** 2; if (e > 1 || x < 0 || y < 0 || x >= w || y >= ht) continue; mask[y * w + x] = 0;
+      const lx = (x + .5 - sx) / ax, ly = (y + .5 - sy) / ay, c = e > .78 ? '#5e564b' : lx + ly < -.7 ? (ly < -.4 && hash(k, x, 5) % 3 === 0 ? '#86a85a' : '#e2d8c8') : lx + ly > .6 ? '#8a8070' : hash(x, y, k) % 9 ? '#b8ad9a' : '#a39886';
+      land[y * w + x] = col(c); hasLand[y * w + x] = 2; } }); // lit from the top left, a little moss on some tops
+    // how far each meadow pixel is from the water and stones, for the lush rim
+    const dist = new Uint8Array(w * ht).fill(99); let q = [];
+    for (let i = 0; i < w * ht; i++) if (mask[i] || hasLand[i] === 2) { dist[i] = 0; q.push(i); }
+    for (let d = 1; d <= 14 && q.length; d++) { const nq = []; for (const i of q) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < w * ht && dist[j] === 99 && Math.abs(j % w - i % w) <= 1) { dist[j] = d; nq.push(j); } q = nq; }
+    // the meadow: grass in light and dark patches, small flowers
+    const G = ['#5fae5c', '#57a454', '#68b864'].map(col), LG = ['#6fc068', '#7acb70'].map(col), DG = ['#4f9e50', '#478f48'].map(col), DOTS = ['#ffd65a', '#ff9ab3', '#ffffff'].map(col);
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (mask[i] || hasLand[i]) continue; const hh = hash(x, y, 21), patch = Math.sin(x * .07 + y * .03) + Math.sin(y * .09 - x * .03 + 2) + Math.sin((x + y) * .05 + 4);
+      land[i] = hh % 97 === 0 ? DOTS[hh % 3] : patch > 1 ? (hh % 3 ? LG[0] : LG[1]) : patch < -1 ? (hh % 3 ? DG[0] : DG[1]) : G[hh % 3]; }
+    const blob = (x0, y0, r, cols) => { for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = Math.hypot(x, y); if (d < r + .4 && Math.hypot(x - 1, y - 1.5) >= r + .4) dab(x0 + x + 1, y0 + y + 1.5, '#3a7a3c'); } // its shadow
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d < r + .4) dab(x0 + x, y0 + y, d > r - .7 ? cols[0] : x + y < -r * .5 ? cols[2] : hash(x, y, x0 * 7 + y0) % 4 ? cols[1] : cols[0]); } };
+    const fern = (x0, y0) => [[-3, -2], [-2, -3], [0, -4], [2, -3], [3, -2], [-3, 0], [3, 0]].forEach(([a, b]) => { for (let s = 0; s <= 4; s++) dab(x0 + a * s / 4, y0 + b * s / 4, s > 3 ? '#8fd070' : s > 1 ? '#4fae4c' : '#3a8a3c'); });
+    const pinks = (x0, y0) => [[0, 0], [3, -1], [-2, 2], [2, 3]].forEach(([a, b], k) => { if (hash(a, b, x0 + y0) % 4 === 0 && k) return; [[0, -1], [-1, 0], [1, 0], [0, 1]].forEach(([c, d]) => dab(x0 + a + c, y0 + b + d, (c + d) % 2 ? '#e85a8a' : '#ff86a6')); dab(x0 + a, y0 + b, '#ffd0dc'); dab(x0 + a + 1, y0 + b + 1, '#c8406a'); });
+    const top = (x, y) => y * PX < 64 && x * PX < 300; // the bar of buttons
+    for (let y = 2; y < ht - 1; y += 3) for (let x = 2; x < w - 1; x += 3) { const i = y * w + x, d = dist[i], hh = hash(x, y, 61); if (mask[i] || hasLand[i] === 2 || top(x, y)) continue;
+      if (d >= 2 && d <= 7 && hh % 3 === 0) blob(x + hh % 3 - 1, y + (hh >>> 3) % 3 - 1, 2 + hh % 3, hh % 2 ? ['#2f6e34', '#3f8c44', '#6cbc5c'] : ['#3b7a3c', '#55a04c', '#8ccc6a']); // lush bushes round the rim
+      else if (d >= 2 && d <= 9 && hh % 11 === 1) pinks(x, y); // pink flowers, as in a garden pond
+      else if (d >= 1 && d <= 6 && hh % 9 === 2) fern(x, y); }
+    for (let gy = 6; gy < ht - 4; gy += 15) for (let gx = 6; gx < w - 4; gx += 15) { const hh = hash(gx, gy, 51), x = gx + hh % 9 - 4, y = gy + (hh >>> 4) % 9 - 4, kind = (hh >>> 9) % 8; if (top(x, y) || dist[y * w + x] < 12) continue; // further out: trees, bushes, flowers, stones
+      if (kind < 2) blob(x, y, 6 + hh % 2, ['#2f6e34', '#3f8c44', '#62b25a']); else if (kind < 4) { blob(x, y, 3, ['#3b7a3c', '#4f9a4c', '#74c066']); if (hh % 2) [[-1, -1], [1, 0], [0, 1], [-1, 1], [1, -2]].forEach(([a, b], k) => dab(x + a, y + b, k % 2 ? '#c8304a' : '#e8405a')); }
+      else if (kind === 4) pinks(x, y); else if (kind === 5) { for (let b = -2; b <= 2; b++) for (let a = -3; a <= 3; a++) { const e = (a / 3.2) ** 2 + (b / 2.2) ** 2; if (e < 1) dab(x + a, y + b, b < -.5 && a < 1 ? '#d4cdc2' : a + b > 1.5 ? '#7d776e' : '#a8a196'); } } else if (kind === 6) fern(x, y); }
+    // water: deeper and darker near the stones, bright turquoise in the middle; a few clusters of lily pads lie still on it
+    const depth = new Uint8Array(w * ht); q = []; for (let i = 0; i < w * ht; i++) if (mask[i] === 2 || mask[i] === 3) { if ([i - 1, i + 1, i - w, i + w].some(j => j < 0 || j >= w * ht || !(mask[j] === 2 || mask[j] === 3))) { depth[i] = 1; q.push(i); } }
+    for (let d = 2; d <= 16 && q.length; d++) { const nq = []; for (const i of q) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < w * ht && (mask[j] === 2 || mask[j] === 3) && !depth[j]) { depth[j] = d; nq.push(j); } q = nq; }
+    const WATER = ['#1d5682', '#22679a', '#2a7fb0', '#3196c4', '#3aaad4', '#44bcdf'].map(col), shade = i => WATER[Math.min(5, ((depth[i] || 16) - 1) / 3 | 0)];
+    const pads = new Uint32Array(w * ht); // still lily pads, painted over the water
+    for (let k = 0; k < 40; k++) { const hh = hash(k, 3, 91), x0 = Math.round(cx + ((hh % 1000) / 500 - 1) * rx * .85), y0 = Math.round(cy + (((hh >>> 10) % 1000) / 500 - 1) * ry * .85);
+      if (m(x0, y0) !== 2 || depth[y0 * w + x0] < 2) continue;
+      for (let n = 0; n < 3 + hh % 4; n++) { const r = 2.2 + hash(k, n, 2) % 2, px0 = x0 + (hash(k, n, 4) % 9) - 4, py0 = y0 + (hash(k, n, 6) % 7) - 3, nx = hash(k, n, 8) % 2 ? 1 : -1;
+        for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.hypot(x, y), i = (py0 + y) * w + px0 + x; if (d > r + .3 || m(px0 + x, py0 + y) !== 2 || (x * nx > 0 && y < 0 && Math.abs(x * nx + y) < .8)) continue; pads[i] = col(d > r - .6 ? '#2f6e2a' : x + y < -1 ? '#7cc35a' : '#4f9e3c'); }
+        if (hash(k, n, 10) % 5 === 0) { pads[py0 * w + px0] = col(hash(k, n, 12) % 2 ? '#ff9ab3' : '#fffdf4'); } } }
+    const FOAM = col('#e8f8ff'), SPARK = col('#d8f6ff'), STREAK = col('#8fd8ee'), FALL = ['#e8f8ff', '#bfe8f6', '#7cc8e6'].map(col), SHADOW = col('#174a70');
     const add = (cls, html) => { const el = document.createElement('span'); el.className = cls; el.innerHTML = html; p.appendChild(el); return el; };
-    const wet = (x, y) => pondAt(x, y) >= 2, fits = (x, y) => wet(x, y) && wet(x - 18, y) && wet(x + 18, y) && wet(x, y - 16) && wet(x, y + 16); // a flower's pad all in water
+    const wet = (x, y) => { const v = pondAt(x, y); return v === 2 || v === 3; }, fits = (x, y) => wet(x, y) && wet(x - 18, y) && wet(x + 18, y) && wet(x, y - 16) && wet(x, y + 16); // a flower's pad all in water
     pondFl = [];
     have.forEach(k => { let x = cx * PX, y = (cy - ry * .55) * PX; // each kind starts on calm water, apart from the others
       for (let a = 0; a < 80; a++) { const hh = hash(k, a, 9), tx = (cx + ((hh % 1000) / 500 - 1) * rx * .85) * PX, ty = (cy + (((hh >>> 10) % 1000) / 500 - 1) * ry * .85) * PX;
@@ -1449,28 +1460,29 @@ async function uiTests(errors) {
     p.querySelectorAll('img[data-i]').forEach(im => padOnly(+im.dataset.i).then(u => { im.src = u; }));
     const pets = {};
     ['koi', 'turtle', 'duck', 'frog', 'dragonfly', 'bridge'].filter(id => mine.includes(id)).forEach(id => { // drawn bottom to top: the koi under, the bridge over all
-      const el = add('an ' + id, PETS[id][0].map((fr, k) => art(fr, PETS[id][1], id === 'bridge' ? 6 : 4, 'f' + k)).join(''));
+      const el = add('an ' + id, PETS[id][0].map((fr, k) => art(fr, PETS[id][1], id === 'bridge' ? 6 : id === 'duck' || id === 'koi' ? 3 : 4, 'f' + k)).join(''));
       pets[id] = { el, x: cx * PX, y: (cy + ry * .9) * PX, a: hash(id.length, 3, 7) % 628 / 100, f: 0, dir: 1, on: 0, js: -1, next: 0 };
       el.dataset.f = 0; // its first picture shows now, so its size can be measured below
     });
     [...pondFl, ...Object.values(pets)].forEach(o => { o.w2 = o.el.offsetWidth / 2; o.h2 = o.el.offsetHeight / 2; });
     const put = (o, flip, dy = 0) => { o.el.style.transform = 'translate(' + Math.round(o.x - o.w2) + 'px,' + Math.round(o.y - o.h2 + dy) + 'px)' + (flip ? ' scaleX(-1)' : ''); };
     const show = (o, k) => { if (o.f !== k) { o.f = k; o.el.dataset.f = k; } };
-    // the water, each frame: calm water drifts slowly, the stream runs fast, both with streaks that travel with them
+    // the water, each frame: calm water drifts slowly, the current runs, light glints move about, the waterfall tumbles
     const wx = water.getContext('2d'), img = wx.createImageData(w, ht), px = new Uint32Array(img.data.buffer);
-    const A = col(Wc.a), B = col(Wc.b), RIP = col(Wc.rip), DARK = col(Wc.dark), LA = col('#4fa3c4'), LB = col('#4a9dbd'), FOAM = col('#e0f4ff'), LRIP = col('#7cc4dc');
     const FAST = 50, CALM = 6; // screen px a second
     const paintWater = t => {
-      const sf = Math.floor(t * FAST / PX), sc = Math.floor(t * CALM / PX);
+      const sf = Math.floor(t * FAST / PX), sc = Math.floor(t * CALM / PX), fall = Math.floor(t * 14);
       for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x, v = mask[i];
         if (!v) { px[i] = land[i]; continue; }
-        const lane = v === 3, xs = x - (lane ? sf : sc), every = lane ? 19 : 41, band = ((y + Math.round(Math.sin(xs * .13) * 1.5)) >> 2) & 1;
-        let c = lane ? (band ? LB : LA) : band ? B : A;
-        if (edge[i] === 2) c = DARK; // the bank's shadow
-        else if (edge[i] === 1) { if ((x + y) & 1) c = DARK; } // the stream's edge, dithered
-        else if ((xs & 3) < 3 && hash(xs >> 2, y, 11) % every === 0) c = lane ? (hash(xs >> 2, y, 12) % 4 ? LRIP : FOAM) : RIP; // streaks, a few white with foam in the stream
-        else if (m(x, y - 1) === v && (xs & 3) < 3 && hash(xs >> 2, y - 1, 11) % every === 0) c = DARK; // each streak's trough, one row below it
+        if (v === 4) { px[i] = FALL[(x + fall + (hash(0, y, 3) % 3)) % 3]; continue; } // the waterfall pouring in
+        const lane = v === 3, xs = x - (lane ? sf : sc);
+        let c = shade(i);
+        if (y > 0 && (mask[i - w] === 0 || mask[i - w] === 4) && hasLand[i - w]) c = SHADOW; // the stones' shadow on the water
+        else if (pads[i]) c = pads[i];
+        else if (x < lip + 7 && Math.abs(y - yc(x)) < rw && hash(x, y, fall) % 3 === 0) c = FOAM; // foam where the waterfall lands
+        else if ((xs & 3) < 3 && hash(xs >> 2, y, 11) % (lane ? 23 : 53) === 0) c = lane ? STREAK : SPARK; // streaks in the current, glints on calm water
+        else if (hash(x, y, Math.floor(t * 2)) % 997 === 0) c = SPARK; // a glint here and there
         px[i] = c;
       }
       wx.putImageData(img, 0, 0);
@@ -1492,11 +1504,11 @@ async function uiTests(errors) {
         pondFl.forEach(o => { const dx = f.x - o.x, dy = f.y - o.y, d = Math.hypot(dx, dy); if (o !== f && d < 60) { bx += dx / (d || 1) * (60 - d) * 1.2; by += dy / (d || 1) * (60 - d) * 1.2; } }); // pads that bump into each other drift apart
         const nx = f.x + (bx + f.vx) * dt, ny = f.y + (by + f.vy) * dt;
         if (fits(nx, ny)) { f.x = nx; f.y = ny; } else if (fits(nx, f.y)) { f.x = nx; f.vy *= -.4; } else if (fits(f.x, ny)) { f.y = ny; f.vx *= -.4; } else { f.vx *= -.4; f.vy *= -.4; }
-        if (f.x > W + 40) f.x -= W + 80; else if (f.x < -40) f.x += W + 80; // out with the river on the right, back in on the left
+        if (f.x > W + 40) { f.x = (lip + 6) * PX; f.y = yc(lip + 6) * PX; } // out with the stream on the right, back in with the waterfall on the left
         put(f);
       });
       const q = pets;
-      if (q.koi) { const o = q.koi; o.x += 70 * dt; if (o.x > W + 50) o.x -= W + 100; o.y = yc(o.x / PX) * PX; show(o, [0, 1, 0, 2][Math.floor(t * 8) % 4]); put(o, false, Math.round(Math.sin(t * 2)) * 5); } // swims the river round and round
+      if (q.koi) { const o = q.koi; o.x += 70 * dt; if (o.x > W + 50 || o.x < lip * PX) o.x = (lip + 4) * PX; o.y = yc(o.x / PX) * PX; show(o, [0, 1, 0, 2][Math.floor(t * 8) % 4]); put(o, false, Math.round(Math.sin(t * 2)) * 5); } // swims the river round and round
       if (q.turtle) { const o = q.turtle; show(o, Math.floor(t * 2.5) % 2); put(o, ring(o, .42, -dt * .06, s => s < 0)); } // slow, small circles
       if (q.duck) { const o = q.duck; show(o, Math.floor(t * 3) % 2); put(o, ring(o, .66, dt * .11, s => s > 0), o.f * 5); } // round the pond, bobbing
       if (q.dragonfly) { const o = q.dragonfly; // darts to a spot over the pond, hovers, darts on
@@ -1520,7 +1532,7 @@ async function uiTests(errors) {
           const c = near3(o, -1); if (t > o.next && c.length && c[0][0] < 160) leap(null, c[0][1]); } // tired of swimming: up onto the nearest pad
         put(o, o.dir < 0);
       }
-      if (q.bridge) { const o = q.bridge; let left = 0; while (left < cx && !inPond(left, cy)) left++; o.x = left * PX / 2; o.y = yc(left / 2) * PX; show(o, 0); put(o); } // across the river, halfway between the edge and the pond
+      if (q.bridge) { const o = q.bridge, at = (rim + w) / 2; o.x = Math.min(at * PX, W - o.w2); o.y = yc(at) * PX; show(o, 0); put(o); } // across the stream, halfway between the pond and the edge
       if (!still.matches) requestAnimationFrame(frame); // motion off: one still picture
     })(performance.now());
   }
