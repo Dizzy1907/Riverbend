@@ -816,6 +816,12 @@ async function uiTests(errors) {
     press(T.restart); await wait(50);
     check(!pop() && parseInt(txt('lives')) === lives4 - 1 && txt('turns') === T.turns.replace('{0}', s4.lv.turnLimit) && turned().join() === before4.join() && $('restart').disabled, 'Restart costs a life and deals the first board again with every move back');
     $('maplink').click(); await wait(50);
+    { const reached = JSON.parse(localStorage.getItem('riverbend.v1')).unlocked, livesWere = localStorage.getItem('riverbend.lives'); // relax mode: every level reached in normal mode opens, even with no lives left
+      localStorage.setItem('riverbend.lives', JSON.stringify({ n: 0, since: Date.now() })); $('relax').click(); await wait(50);
+      const levels = [...$('grid').querySelectorAll('button')], open = levels.filter(b => !b.disabled).map(b => parseInt(b.textContent));
+      let opened = 0; for (const l of open) { levels[l - 1].click(); await wait(30); if (!$('board-screen').hidden && txt('turns') === T.noLimit && txt('lvl') === T.level.replace('{0}', l)) opened++; $('maplink').click(); await wait(30); }
+      check(open.length === reached && open.every((l, k) => l === k + 1) && opened === reached && levels.slice(reached).every(b => b.disabled), 'relax mode plays every level up to the furthest reached in normal mode (' + reached + '), even with no lives, and none past it');
+      $('relax').click(); localStorage.setItem('riverbend.lives', livesWere); await wait(30); }
     $('gear').click(); check(!$('settings').hidden, 'the gear opens the settings');
     $('lang').click(); await wait(50); const langs = buttons().map(b => b.textContent);
     check(langs.length === 7 && langs.filter(l => l.includes('✓')).length === 1 && langs[0].includes('✓'), 'the language list shows 6 languages with English ticked');
