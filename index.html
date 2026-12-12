@@ -275,10 +275,10 @@ function resume(snap, level, seed, relax, lives) { // the saved attempt, or null
   return Object.assign(s, { tiles: snap.tiles.slice(), turnsLeft: relax ? Infinity : snap.turnsLeft, losses: snap.losses, moves, hist: snap.hist.slice() });
 }
 
-function undo(s) { // turn the last tapped tile back; the turn stays spent
+function undo(s) { // turn the last tapped tile back, once: only the last move can be undone; the turn stays spent
   if (s.status !== 'play' || !s.hist || !s.hist.length) return s;
   const i = s.hist[s.hist.length - 1], tiles = s.tiles.slice(); tiles[i] = rot(rot(rot(tiles[i])));
-  return Object.assign({}, s, { tiles, hist: s.hist.slice(0, -1), status: isWon(s.lv, tiles) ? 'won' : 'play' });
+  return Object.assign({}, s, { tiles, hist: [], status: isWon(s.lv, tiles) ? 'won' : 'play' });
 }
 
 // ad rewards
@@ -605,8 +605,9 @@ function runTests() {
     let u = newAttempt(3); const t0 = u.tiles.slice(), i0 = u.lv.river.find(i => i !== u.lv.spring);
     assert(undo(u) === u, 'nothing to undo');
     u = undo(tap(tap(u, i0), i0));
-    assert(u.tiles[i0] === rot(t0[i0]) && u.turnsLeft === u.lv.turnLimit - 2 && u.hist.length === 1, 'undo turns tile back, keeps turn spent');
-    u = undo(u); assert(u.tiles.join() === t0.join() && u.hist.length === 0, 'undo back to the start');
+    assert(u.tiles[i0] === rot(t0[i0]) && u.turnsLeft === u.lv.turnLimit - 2, 'undo turns tile back, keeps turn spent');
+    assert(undo(u) === u && u.hist.length === 0, 'only the last move can be undone: a second undo does nothing');
+    u = undo(tap(u, i0)); assert(u.tiles[i0] === rot(t0[i0]), 'after a new move, undo works again');
     // ad rewards: a hint points at a river tile that still needs turning; following hints always wins
     let hs = newAttempt(12), guard = 0;
     while (hs.status === 'play' && guard++ < 200) { const i = hint(hs); assert(i >= 0 && hs.lv.river.includes(i) && hs.tiles[i] !== hs.lv.solved[i], 'hint is a river tile that needs turning'); hs = tap(hs, i); }
