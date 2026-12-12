@@ -791,6 +791,11 @@ async function uiTests(errors) {
     $('undo').click(); await wait(30); check(txt('turns') === T.turns.replace('{0}', s2.lv.turnLimit - 1), 'Undo turns the tile back, the move stays spent');
     for (let k = 1; k < s2.lv.turnLimit; k++) tapTile(i2); await wait(250);
     check(txt('lives').startsWith('4') && txt('turns') === T.turns.replace('{0}', s2.lv.turnLimit), 'running out of moves costs a life and starts the level over');
+    const tips = async () => { for (let k = 0; k < 5 && pop() && !buttons().some(b => b.textContent.trim() === T.next); k++) { press(T.gotIt); await wait(30); } };
+    await solve(2); press(T.next); await wait(50); await tips(); await solve(3); press(T.next); await wait(50); await tips(); // on to level 4, the first with obstacles
+    const s4 = newAttempt(4, undefined, false, 5), turned = () => [...$('board').querySelectorAll('[data-i] .r')].map(r => r.style.transform), before4 = turned(), t4 = s4.lv.river.find(i => !s4.lv.locks.includes(i) && !s4.lv.springs.includes(i));
+    tapTile(t4); await wait(30); $('undo').click(); await wait(30); const after4 = turned();
+    check(txt('lvl') === T.level.replace('{0}', 4) && s4.lv.blocks.length && after4.every((r, i) => i === t4 || r === before4[i]), 'Undo turns back only the last tile, never an obstacle or any other tile');
     $('maplink').click(); await wait(50);
     $('gear').click(); check(!$('settings').hidden, 'the gear opens the settings');
     $('lang').click(); await wait(50); const langs = buttons().map(b => b.textContent);
@@ -1699,7 +1704,7 @@ async function uiTests(errors) {
     tiles.forEach((g, i) => {
       const m0 = st.lv.tiles[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
       const k = (turnsNeeded(m0, st.tiles[i]) - vis[i] / 90) % p; // forward steps only: never spins back
-      const d = (k + p) % p; vis[i] += back && d === p - 1 ? -90 : d * 90;
+      const d = (k + p) % p; vis[i] += back && d && d === p - 1 ? -90 : d * 90; // d 0: this tile did not turn (an obstacle, or a shape that looks the same every way)
       g.querySelector('.r').style.transform = 'rotate(' + vis[i] + 'deg)';
       if (w.has(i) && !g.classList.contains('w')) fed.push(i);
       g.classList.toggle('w', w.has(i));
