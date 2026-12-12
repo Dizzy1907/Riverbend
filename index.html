@@ -112,7 +112,7 @@ body.still .t.hint{animation:none;opacity:.55}
 .pond canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .pond .fl,.pond .an{position:absolute;left:0;top:0;line-height:0;pointer-events:none} /* placed each frame by the pond loop */
 .pond .fl{width:56px;height:56px;overflow:hidden}.pond .fl img{width:98px;height:98px;margin:-21px;image-rendering:pixelated;animation:bob 3s steps(2) infinite;animation-delay:calc(var(--k) * -.4s)}
-.pond .an svg{display:none}.an[data-f="0"] .f0,.an[data-f="1"] .f1,.an[data-f="2"] .f2{display:block} /* one pixel-art frame at a time */
+.pond .an svg{display:none}.an[data-f="0"] .f0,.an[data-f="1"] .f1,.an[data-f="2"] .f2,.an[data-f="3"] .f3,.an[data-f="4"] .f4{display:block} /* one pixel-art frame at a time */
 .an.koi{opacity:.85}
 #pond-screen{position:fixed;inset:0}
 #pondempty{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);margin:0;background:var(--card);border:3px solid var(--ink);padding:10px 16px;width:max-content;max-width:90vw;text-align:center;box-shadow:0 4px 0 var(--ink)}
@@ -1362,8 +1362,10 @@ async function uiTests(errors) {
   const PETS = { // pixel-art frames, facing right: k outline, then each animal's own colours
     frog: [[['.........', '.kk...kk.', 'kwek.kwek', 'kgggggggk', 'kgggggggk', '.kgdddgk.', 'kgk.k.kgk', 'kk.....kk'], // sit
       ['.........', '.kk...kk.', 'kwek.kwek', 'kgggggggk', 'kgggggggk', '.kglllgk.', 'kgk.k.kgk', 'kk.....kk'], // croak: the throat puffs
-      ['.kk...kk.', 'kwek.kwek', 'kgggggggk', '.kgggggk.', '..kgdgk..', '.kgk.kgk.', 'kgk...kgk', 'kk.....kk']], // jump: legs out
-      { k: '#1f4a1a', g: '#6cbf4a', d: '#4f8f3c', l: '#d8f0a0', w: '#ffffff', e: '#1a1010' }],
+      ['.kk...kk.', 'kwek.kwek', 'kgggggggk', '.kgggggk.', '..kgdgk..', '.kgk.kgk.', 'kgk...kgk', 'kk.....kk'], // jump: legs out
+      ['gg..kkkk...', '..gkGGGGkk.', '...kGGGGGek', '...kGGGGGGk', '...kGGGGGek', '..gkGGGGkk.', 'gg..kkkk...'], // swimming, seen from above: legs kicked back
+      ['...gkkkk...', 'w..gGGGGkk.', '...kGGGGGek', '...kGGGGGGk', '...kGGGGGek', 'w..gGGGGkk.', '...gkkkk...']], // legs drawn in, a ripple behind
+      { k: '#1f4a1a', g: '#6cbf4a', d: '#4f8f3c', l: '#d8f0a0', w: '#ffffff', e: '#1a1010', G: '#6cbf4a' }],
     dragonfly: [[['.ww...ww...', 'wwww.wwww..', 'bbbbbbbbbkk', 'wwww.wwww..', '.ww...ww...'], ['wwww.wwww..', '.ww...ww...', 'bbbbbbbbbkk', '...........', '...........']], { w: '#dff4ff', b: '#3a8fd0', k: '#1a3a6a' }],
     duck: [[0, 1].map(k => ['.......kkk..', '......kgggk.', '......kgekoo', '.......kwk..', 'kk...kkwwk..', k ? 'kwkwkwwwwwk.' : 'kwwkkwwwwwk.', 'kwwwwbbwwwk.', '.kwwwwwwwk..', '..kkkkkkk...', k ? '....r....r..' : '..r....r....']), // paddling: wing and wake change
       { k: '#3b2a20', g: '#2f8a4a', e: '#1a1010', o: '#f0a020', w: '#f3ece0', b: '#a8885a', r: '#e0f4ff' }],
@@ -1406,15 +1408,28 @@ async function uiTests(errors) {
     pondAt = (sx, sy) => { const v = m(Math.floor(sx / PX), Math.floor(sy / PX)); return v >= 0 ? v : Math.abs(sy / PX - yc(sx / PX)) < rw ? 3 : 0; }; // off screen only the river goes on
     const col = c => (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0, Wc = POND[0];
     // the meadow and shore, painted once: grass with tufts and tiny flowers, sand and pebbles at the water, reeds with cattails
-    const G = ['#5fae5c', '#57a454', '#68b864'].map(col), GD = col('#4a9a4c'), SAND = col('#e0c890'), SAND2 = col('#c9aa70'), REED = col('#4f8a34'), CAT = col('#8a5a2a'), PEB = col('#a49d91'), DOTS = ['#ffd65a', '#ff9ab3', '#ffffff'].map(col);
+    const G = ['#5fae5c', '#57a454', '#68b864'].map(col), GD = col('#4a9a4c'), SAND = col('#e0c890'), SAND2 = col('#c9aa70'), REED = col('#4f8a34'), CAT = col('#8a5a2a'), PEB = col('#a49d91'), DOTS = ['#ffd65a', '#ff9ab3', '#ffffff'].map(col), LG = ['#6fc068', '#7acb70'].map(col), DG = ['#4f9e50', '#478f48'].map(col);
     const land = new Uint32Array(w * ht), near = new Uint8Array(w * ht);
     for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; if (mask[i]) continue;
       let n = 9; for (let r = 1; r <= 3 && n > 3; r++) for (let a = -r; a <= r; a++) if (m(x + a, y - r) > 0 || m(x + a, y + r) > 0 || m(x - r, y + a) > 0 || m(x + r, y + a) > 0) { n = r; break; }
       const hh = hash(x, y, 21); near[i] = n;
-      land[i] = n === 1 ? (hh % 7 === 0 ? PEB : hh % 4 ? SAND : SAND2) : n === 2 ? (hh % 3 ? SAND2 : GD) : n === 3 ? GD : hh % 67 === 0 ? DOTS[hh % 3] : hh % 13 === 0 ? GD : G[hh % 3];
+      const patch = Math.sin(x * .11 + y * .05) + Math.sin(y * .13 - x * .04 + 2) + Math.sin((x + y) * .07 + 4); // big soft patches of lighter and darker grass
+      land[i] = n === 1 ? (hh % 7 === 0 ? PEB : hh % 4 ? SAND : SAND2) : n === 2 ? (hh % 3 ? SAND2 : GD) : n === 3 ? GD : hh % 67 === 0 ? DOTS[hh % 3] : hh % 13 === 0 ? GD : patch > 1 ? (hh % 3 ? LG[0] : LG[1]) : patch < -1 ? (hh % 3 ? DG[0] : DG[1]) : G[hh % 3];
     }
     for (let y = 3; y < ht; y++) for (let x = 0; x < w; x++) if (near[y * w + x] === 2 && hash(x, y, 22) % 7 === 0 && !mask[(y - 1) * w + x] && !mask[(y - 2) * w + x]) { land[y * w + x] = REED; land[(y - 1) * w + x] = REED; land[(y - 2) * w + x] = CAT; } // reeds
+    const free = (x0, y0, r) => { for (let y = y0 - r - 1; y <= y0 + r + 1; y++) for (let x = x0 - r - 1; x <= x0 + r + 1; x++) if (x < 0 || y < 0 || x >= w || y >= ht || mask[y * w + x] || near[y * w + x] < 9 || (y < 9 && x < 32)) return false; return true; }; // all meadow, away from the shore and the top bar
+    const dab = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < ht && !mask[y * w + x]) land[y * w + x] = col(c); };
+    const blob = (x0, y0, r, cols) => { for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = Math.hypot(x, y + .3); if (d < r + .4 && Math.hypot(x - 1, y - 1) >= r + .4) dab(x0 + x + 1, y0 + y + 1, '#3d7e3e'); } // its shadow, down to the right
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d < r + .4) dab(x0 + x, y0 + y, d > r - .6 ? cols[0] : x + y < -r * .6 ? cols[2] : hash(x, y, x0) % 5 ? cols[1] : cols[0]); } };
+    for (let gy = 4; gy < ht - 4; gy += 11) for (let gx = 4; gx < w - 4; gx += 11) { // things in the meadow, on a loose grid
+      const hh = hash(gx, gy, 51), x = gx + hh % 7 - 3, y = gy + (hh >>> 4) % 7 - 3, kind = (hh >>> 9) % 10;
+      if (kind < 2 && free(x, y, 5)) blob(x, y, 4 + hh % 2, ['#2f6e34', '#3f8c44', '#62b25a']); // a tree, seen from above
+      else if (kind < 4 && free(x, y, 3)) blob(x, y, 2, ['#3b7a3c', '#4f9a4c', '#74c066']); // a bush
+      else if (kind === 4 && free(x, y, 2)) { [[0, 0], [1, 0], [-1, 0], [0, -1], [1, -1]].forEach(([a, b]) => dab(x + a, y + b, b ? '#c9c2b6' : '#a49d91')); dab(x + 2, y, '#7d776e'); dab(x, y + 1, '#4f8a44'); } // a rock
+      else if (kind < 7 && free(x, y, 2)) { const c = ['#ff9ab3', '#ffd65a', '#ffffff', '#c9b3ff'][hh % 4]; [[0, 0], [2, -1], [-1, 1], [1, 2], [-2, -1], [3, 1]].forEach(([a, b], k) => { if (hash(a, b, hh) % 4) { dab(x + a, y + b, c); dab(x + a, y + b + 1, '#3f8c44'); } }); } // a patch of flowers
+      else if (kind === 7 && free(x, y, 1)) { dab(x, y, '#d8402a'); dab(x + 1, y, '#e4573f'); dab(x, y - 1, '#e4573f'); dab(x + 1, y - 1, '#fff4e0'); dab(x, y + 1, '#f3e2c2'); } // a mushroom
+    }
     const edge = new Uint8Array(w * ht); // 1: the stream's edge, 2: the bank's shadow on the water
     for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const v = mask[y * w + x]; if (!v) continue; if (m(x, y - 1) === 0) edge[y * w + x] = 2; else if (v === 3 && (m(x, y - 1) === 2 || m(x, y + 1) === 2)) edge[y * w + x] = 1; }
     const add = (cls, html) => { const el = document.createElement('span'); el.className = cls; el.innerHTML = html; p.appendChild(el); return el; };
@@ -1484,12 +1499,19 @@ async function uiTests(errors) {
         if (d > 3) { const s = Math.min(d, 110 * dt); o.x += dx / d * s; o.y += dy / d * s; if (Math.abs(dx) > 2) o.dir = dx < 0 ? -1 : 1; } else if (!o.hold) o.hold = t + .8 + Math.random() * 2;
         show(o, Math.floor(t * 18) % 2); put(o, o.dir < 0, Math.round(Math.sin(t * 3)) * 5);
       }
-      if (q.frog) { const o = q.frog, pad = k => pondFl[k] ? [pondFl[k].x, pondFl[k].y] : [cx * PX, (cy + ry * 1.02) * PX]; // rides a flower, hops to a nearby one now and then; no flowers: waits on the shore
-        if (!o.next) o.next = t + 2;
-        if (o.js >= 0) { const u = (t - o.js) / .7, [ax, ay] = o.from, [bx, by] = pad(o.to);
-          if (u >= 1) { o.on = o.to; o.js = -1; o.next = t + 2 + Math.random() * 4; } else { o.x = ax + (bx - ax) * u; o.y = ay + (by - ay) * u - Math.sin(Math.PI * u) * 50; o.dir = bx < ax ? -1 : 1; show(o, 2); } }
-        if (o.js < 0) { [o.x, o.y] = pad(o.on); show(o, t % 3.4 < .4 ? 1 : 0);
-          const c = near3(o, o.on); if (c.length && t > o.next && c[0][0] < 400) { o.from = [o.x, o.y]; o.to = c[Math.floor(Math.random() * c.length)][1]; o.js = t; } }
+      if (q.frog) { const o = q.frog; // sits on a pad, hops to another or dives in; swims about kicking its legs; climbs onto a pad again
+        const padAt = k => [pondFl[k].x, pondFl[k].y], wetSpot = () => { for (let k = 0; k < 30; k++) { const x = (cx + (Math.random() * 2 - 1) * rx * .8) * PX, y = (cy + (Math.random() * 2 - 1) * ry * .8) * PX; if (fits(x, y) && fits((x + o.x) / 2, (y + o.y) / 2)) return [x, y]; } return [o.x, o.y]; };
+        const leap = (to, pad) => { o.from = [o.x, o.y]; o.to = to; o.toPad = pad; o.js = t; };
+        if (!o.mode) { o.mode = pondFl.length ? 'pad' : 'swim'; o.on = 0; o.next = t + 2; if (o.mode === 'swim') { const [x, y] = wetSpot(); o.x = x; o.y = y; } }
+        if (o.js >= 0) { const u = Math.min(1, (t - o.js) / .7), [ax, ay] = o.from, [bx, by] = o.toPad >= 0 ? padAt(o.toPad) : o.to;
+          o.x = ax + (bx - ax) * u; o.y = ay + (by - ay) * u - Math.sin(Math.PI * u) * 45; o.dir = bx < ax ? -1 : 1; show(o, 2);
+          if (u >= 1) { o.js = -1; o.mode = o.toPad >= 0 ? 'pad' : 'swim'; o.on = o.toPad; o.next = t + 2 + Math.random() * 4; o.goal = null; } }
+        else if (o.mode === 'pad') { [o.x, o.y] = padAt(o.on); show(o, t % 3.4 < .4 ? 1 : 0);
+          if (t > o.next) { const c = near3(o, o.on); if (c.length && c[0][0] < 400 && Math.random() < .55) leap(null, c[Math.floor(Math.random() * c.length)][1]); else leap(wetSpot(), -1); } }
+        else { if (!o.goal) o.goal = wetSpot(); const dx = o.goal[0] - o.x, dy = o.goal[1] - o.y, d = Math.hypot(dx, dy), kick = Math.floor(t * 3) % 2; // kick, glide, kick
+          if (d > 4) { const s = Math.min(d, (kick ? 45 : 20) * dt); o.x += dx / d * s; o.y += dy / d * s; if (Math.abs(dx) > 2) o.dir = dx < 0 ? -1 : 1; } else o.goal = null;
+          show(o, 3 + kick);
+          const c = near3(o, -1); if (t > o.next && c.length && c[0][0] < 160) leap(null, c[0][1]); } // tired of swimming: up onto the nearest pad
         put(o, o.dir < 0);
       }
       if (q.bridge) { const o = q.bridge; let left = 0; while (left < cx && !inPond(left, cy)) left++; o.x = left * PX / 2; o.y = yc(left / 2) * PX; show(o, 0); put(o); } // across the river, halfway between the edge and the pond
