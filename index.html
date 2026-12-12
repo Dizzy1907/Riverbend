@@ -108,7 +108,7 @@ body.still .t.hint{animation:none;opacity:.55}
 .nb{white-space:nowrap}.modes{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px}
 #settings{position:absolute;right:0;top:54px;display:flex;flex-direction:column;gap:10px;background:var(--card);border:3px solid var(--ink);padding:12px;box-shadow:4px 4px 0 var(--ink)}#settings button{text-align:left;white-space:nowrap}
 .t.locked{cursor:default}
-.crk{display:none}.cracked .crk{display:inline}
+.crk{display:none}.cracked .crk{display:inline}.gopen .gp{display:none}
 .pond{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:manipulation;background:#5fae5c}
 .pond canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .pond .fl,.pond .an{position:absolute;left:0;top:0;line-height:0;pointer-events:none} /* placed each frame by the pond loop */
@@ -171,6 +171,7 @@ function levelParams(level) { // slow climb: the board grows in long bands, one 
 const OBSTACLES_FROM = 4, STRAYS_FROM = 10, LOCKS_FROM = 15, TWO_SPRINGS_FROM = 25; // new things come in one at a time
 const seasonOf = level => { const sz = levelParams(level).size; return sz < 7 ? sz - 3 : Math.floor((level - 56) / 10) % 4; }; // 0 spring, 1 summer, 2 autumn, 3 winter
 const ICE_FROM = 36; // winter levels from here have frozen tiles
+const GATES_FROM = 45; // from here some levels have a gate that opens once a certain flower blooms
 
 function turnsNeeded(from, to) {
   let n = 0;
@@ -178,21 +179,26 @@ function turnsNeeded(from, to) {
   return n;
 }
 
-function watered(size, tiles, spring) { // spring: one index or a list
+function watered(size, tiles, spring, shut) { // spring: one index or a list; shut: tiles water may not enter (closed gates)
   const seen = new Set([].concat(spring)), q = [...seen];
   while (q.length) {
     const i = q.pop(), x = i % size, y = (i / size) | 0;
     for (const [bit, dx, dy, opp] of DIRS) {
       const nx = x + dx, ny = y + dy, j = ny * size + nx;
-      if (nx < 0 || ny < 0 || nx >= size || ny >= size || seen.has(j)) continue;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size || seen.has(j) || shut && shut.has(j)) continue;
       if ((tiles[i] & bit) && (tiles[j] & opp)) { seen.add(j); q.push(j); }
     }
   }
   return seen;
 }
 
+function closedGates(lv, tiles) { // gates whose flower has no water yet; an opened gate may water another gate's flower, so look again
+  const shut = new Set((lv.gates || []).map(g => g.at));
+  for (let open = true; open;) { open = false; const w = watered(lv.size, tiles, lv.springs, shut); for (const g of lv.gates || []) if (shut.has(g.at) && w.has(g.key)) { shut.delete(g.at); open = true; } }
+  return shut;
+}
 function isWon(lv, tiles) {
-  const w = watered(lv.size, tiles, lv.springs);
+  const w = watered(lv.size, tiles, lv.springs, closedGates(lv, tiles));
   return lv.flowers.every(f => w.has(f));
 }
 
@@ -223,7 +229,7 @@ function makeLevel(level, seed = level) {
   }
   const locks = []; // locked tiles: river tiles dealt already right that never turn, a clue for their neighbours
   if (level >= LOCKS_FROM) { const cand = [...seen].filter(i => !springs.includes(i)); for (let k = 1 + Math.floor(r() * 3); k-- && cand.length;) locks.push(cand.splice(Math.floor(r() * cand.length), 1)[0]); }
-  const lv = { size, tiles: null, solved, spring, springs, flowers, blocks, locks, ice: [], river: [...seen], minTurns: 0, turnLimit: 0 };
+  const lv = { size, tiles: null, solved, spring, springs, flowers, blocks, locks, ice: [], gates: [], river: [...seen], minTurns: 0, turnLimit: 0 };
   let tiles, minTurns;
   do {
     tiles = solved.map((m, i) => { for (let k = Math.floor(r() * 4); k--;) m = rot(m); return locks.includes(i) ? solved[i] : m; });
@@ -232,6 +238,12 @@ function makeLevel(level, seed = level) {
   if (level >= ICE_FROM && seasonOf(level) === 3) { // winter: 2-4 river tiles that need turning are frozen, two taps per quarter turn; picked last so the board is the same
     const cand = [...seen].filter(i => !springs.includes(i) && !locks.includes(i) && tiles[i] !== solved[i]);
     for (let k = 2 + Math.floor(r() * 3); k-- && cand.length;) { const i = cand.splice(Math.floor(r() * cand.length), 1)[0]; lv.ice.push(i); minTurns += turnsNeeded(tiles[i], solved[i]); }
+  }
+  if (level >= GATES_FROM && r() < .6) { // a gate on a river tile with flowers behind it; its key is a flower the water reaches without passing the gate
+    const cand = [...seen].filter(i => !springs.includes(i) && !flowers.includes(i) && !locks.includes(i) && !lv.ice.includes(i)).map(at => {
+      const reach = watered(size, solved, springs, new Set([at])), keys = flowers.filter(f => reach.has(f));
+      return keys.length && flowers.some(f => !reach.has(f)) ? { at, keys } : null; }).filter(Boolean);
+    if (cand.length) { const c = cand[Math.floor(r() * cand.length)]; lv.gates.push({ at: c.at, key: c.keys[Math.floor(r() * c.keys.length)] }); }
   }
   return Object.assign(lv, { tiles, minTurns, turnLimit: minTurns + slack });
 }
@@ -337,7 +349,7 @@ const STR = {
     t_relax: 'Relax mode', b_relax: 'No turn limit, no lives to lose.\nWins here give no stars and open no new levels.',
     t_help: 'Stuck?', b_help: 'Tap {0} Tip and watch a short ad to see a tile to turn.\nLow on turns? You get +5 instead.\nOut of lives? An ad gives you one more.',
     t_daily: 'Daily river', b_daily: 'A new river every day, made from the date.\nWin it to get a ✓ on the map.',
-    myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15", replay: "Play again", restart: "Restart", restartAsk: "Start this level over? It costs {0} 1 life.", restartFree: "Start this level over?", goals: "Goals", g_stars: "Earn {0} stars", g_perfect: "Get 3 stars on {0} levels", g_flowers: "Collect {0} flowers", g_streak: "Win the daily river {0} days in a row", g_level: "Reach level {0}", g_pond: "Bring {0} friends to your pond", i_bench: "Bench", i_lantern: "Stone lantern", i_fireflies: "Fireflies", i_fountain: "Fountain", i_heron: "Heron", t_ice: "Frozen tiles", b_ice: "Winter has frozen some tiles. Tap once to crack the ice, then again to turn the tile.", icy: "frozen"
+    myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15", replay: "Play again", restart: "Restart", restartAsk: "Start this level over? It costs {0} 1 life.", restartFree: "Start this level over?", goals: "Goals", g_stars: "Earn {0} stars", g_perfect: "Get 3 stars on {0} levels", g_flowers: "Collect {0} flowers", g_streak: "Win the daily river {0} days in a row", g_level: "Reach level {0}", g_pond: "Bring {0} friends to your pond", i_bench: "Bench", i_lantern: "Stone lantern", i_fireflies: "Fireflies", i_fountain: "Fountain", i_heron: "Heron", t_ice: "Frozen tiles", b_ice: "Winter has frozen some tiles. Tap once to crack the ice, then again to turn the tile.", icy: "frozen", t_gates: "Gates", b_gates: "A wooden gate holds the water back. It opens once the flower with the little gate sign blooms, so water that one first.", gate: "gate", gateKey: "opens the gate"
   },
   tr: {
     sub: 'Taşları çevir, su her çiçeğe ulaşsın.', subRelax: 'Rahat mod: hamle sınırı yok, yıldız yok, acele yok.',
@@ -362,7 +374,7 @@ const STR = {
     t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, can kaybı yok.\nBurada kazanmak yıldız vermez, yeni bölüm açmaz.',
     t_help: 'Takıldın mı?', b_help: '{0} İpucu’na dokun, kısa bir reklam izle, çevrilecek taşı gör.\nHamlen azsa yerine +5 hamle alırsın.\nCanın bittiyse bir reklam bir can verir.',
     t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir.\nKazanırsan haritada ✓ çıkar.',
-    myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15", replay: "Tekrar oyna", restart: "Yeniden başla", restartAsk: "Bölüme baştan başlansın mı? {0} 1 can harcar.", restartFree: "Bölüme baştan başlansın mı?", goals: "Hedefler", g_stars: "{0} yıldız kazan", g_perfect: "{0} bölümde 3 yıldız al", g_flowers: "{0} çiçek topla", g_streak: "Günlük nehri {0} gün üst üste kazan", g_level: "{0}. bölüme ulaş", g_pond: "Göletine {0} dost getir", i_bench: "Bank", i_lantern: "Taş fener", i_fireflies: "Ateş böcekleri", i_fountain: "Fıskiye", i_heron: "Balıkçıl", t_ice: "Donmuş taşlar", b_ice: "Kış bazı taşları dondurdu. Buzu kırmak için bir kez dokun, sonra taşı çevirmek için tekrar dokun.", icy: "donmuş"
+    myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15", replay: "Tekrar oyna", restart: "Yeniden başla", restartAsk: "Bölüme baştan başlansın mı? {0} 1 can harcar.", restartFree: "Bölüme baştan başlansın mı?", goals: "Hedefler", g_stars: "{0} yıldız kazan", g_perfect: "{0} bölümde 3 yıldız al", g_flowers: "{0} çiçek topla", g_streak: "Günlük nehri {0} gün üst üste kazan", g_level: "{0}. bölüme ulaş", g_pond: "Göletine {0} dost getir", i_bench: "Bank", i_lantern: "Taş fener", i_fireflies: "Ateş böcekleri", i_fountain: "Fıskiye", i_heron: "Balıkçıl", t_ice: "Donmuş taşlar", b_ice: "Kış bazı taşları dondurdu. Buzu kırmak için bir kez dokun, sonra taşı çevirmek için tekrar dokun.", icy: "donmuş", t_gates: "Kapaklar", b_gates: "Tahta bir kapak suyu tutuyor. Küçük kapak işaretli çiçek açınca açılır; önce onu sula.", gate: "kapak", gateKey: "kapağı açar"
   },
   es: {
     sub: 'Gira las piezas para que el agua llegue a cada flor.', subRelax: 'Modo relax: sin límite de movimientos, sin estrellas, sin prisa.',
@@ -387,7 +399,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos ni vidas que perder.\nGanar aquí no da estrellas ni abre niveles.',
     t_help: '¿Atascado?', b_help: 'Toca {0} Pista y mira un anuncio corto para ver qué pieza girar.\n¿Pocos movimientos? Recibes +5.\n¿Sin vidas? Un anuncio te da una más.',
     t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha.\nGánalo para ver un ✓ en el mapa.',
-    myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15", replay: "Jugar de nuevo", restart: "Reiniciar", restartAsk: "¿Empezar el nivel de nuevo? Cuesta {0} 1 vida.", restartFree: "¿Empezar el nivel de nuevo?", goals: "Metas", g_stars: "Gana {0} estrellas", g_perfect: "Consigue 3 estrellas en {0} niveles", g_flowers: "Colecciona {0} flores", g_streak: "Gana el río del día {0} días seguidos", g_level: "Llega al nivel {0}", g_pond: "Lleva {0} amigos a tu estanque", i_bench: "Banco", i_lantern: "Farol de piedra", i_fireflies: "Luciérnagas", i_fountain: "Fuente", i_heron: "Garza", t_ice: "Fichas heladas", b_ice: "El invierno ha helado algunas fichas. Toca una vez para romper el hielo y otra para girarla.", icy: "helada"
+    myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15", replay: "Jugar de nuevo", restart: "Reiniciar", restartAsk: "¿Empezar el nivel de nuevo? Cuesta {0} 1 vida.", restartFree: "¿Empezar el nivel de nuevo?", goals: "Metas", g_stars: "Gana {0} estrellas", g_perfect: "Consigue 3 estrellas en {0} niveles", g_flowers: "Colecciona {0} flores", g_streak: "Gana el río del día {0} días seguidos", g_level: "Llega al nivel {0}", g_pond: "Lleva {0} amigos a tu estanque", i_bench: "Banco", i_lantern: "Farol de piedra", i_fireflies: "Luciérnagas", i_fountain: "Fuente", i_heron: "Garza", t_ice: "Fichas heladas", b_ice: "El invierno ha helado algunas fichas. Toca una vez para romper el hielo y otra para girarla.", icy: "helada", t_gates: "Compuertas", b_gates: "Una compuerta de madera retiene el agua. Se abre cuando florece la flor con la señal de compuerta, así que riega esa primero.", gate: "compuerta", gateKey: "abre la compuerta"
   },
   de: {
     sub: 'Dreh die Teile, bis das Wasser jede Blume erreicht.', subRelax: 'Entspannt: kein Zuglimit, keine Sterne, keine Eile.',
@@ -412,7 +424,7 @@ const STR = {
     t_relax: 'Entspannt', b_relax: 'Kein Zuglimit, keine Leben zu verlieren.\nSiege geben hier keine Sterne und öffnen keine Level.',
     t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp und sieh eine kurze Werbung: Sie zeigt dir ein Teil zum Drehen.\nWenig Züge? Dann gibt es +5.\nKeine Leben? Eine Werbung gibt dir eins.',
     t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut.\nGewinne ihn für ein ✓ auf der Karte.',
-    myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15", replay: "Nochmal spielen", restart: "Neustart", restartAsk: "Level neu starten? Kostet {0} 1 Leben.", restartFree: "Level neu starten?", goals: "Ziele", g_stars: "Sammle {0} Sterne", g_perfect: "Hol 3 Sterne in {0} Levels", g_flowers: "Sammle {0} Blumen", g_streak: "Gewinne den Tagesfluss {0} Tage in Folge", g_level: "Erreiche Level {0}", g_pond: "Bring {0} Freunde in deinen Teich", i_bench: "Bank", i_lantern: "Steinlaterne", i_fireflies: "Glühwürmchen", i_fountain: "Brunnen", i_heron: "Reiher", t_ice: "Gefrorene Felder", b_ice: "Der Winter hat einige Felder gefroren. Tippe einmal, um das Eis zu brechen, und noch einmal, um das Feld zu drehen.", icy: "gefroren"
+    myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15", replay: "Nochmal spielen", restart: "Neustart", restartAsk: "Level neu starten? Kostet {0} 1 Leben.", restartFree: "Level neu starten?", goals: "Ziele", g_stars: "Sammle {0} Sterne", g_perfect: "Hol 3 Sterne in {0} Levels", g_flowers: "Sammle {0} Blumen", g_streak: "Gewinne den Tagesfluss {0} Tage in Folge", g_level: "Erreiche Level {0}", g_pond: "Bring {0} Freunde in deinen Teich", i_bench: "Bank", i_lantern: "Steinlaterne", i_fireflies: "Glühwürmchen", i_fountain: "Brunnen", i_heron: "Reiher", t_ice: "Gefrorene Felder", b_ice: "Der Winter hat einige Felder gefroren. Tippe einmal, um das Eis zu brechen, und noch einmal, um das Feld zu drehen.", icy: "gefroren", t_gates: "Schleusen", b_gates: "Ein Holztor hält das Wasser zurück. Es öffnet sich, sobald die Blume mit dem kleinen Torzeichen blüht – gieß sie zuerst.", gate: "Tor", gateKey: "öffnet das Tor"
   },
   fr: {
     sub: 'Tourne les tuiles pour que l’eau atteigne chaque fleur.', subRelax: 'Mode zen : pas de limite, pas d’étoiles, pas de stress.',
@@ -437,7 +449,7 @@ const STR = {
     t_relax: 'Mode zen', b_relax: 'Pas de limite de coups, pas de vies à perdre.\nGagner ici ne donne pas d’étoiles et n’ouvre pas de niveaux.',
     t_help: 'Bloqué ?', b_help: 'Touche {0} Indice et regarde une courte pub pour voir une tuile à tourner.\nPeu de coups ? Tu en reçois 5 de plus.\nPlus de vies ? Une pub t’en donne une.',
     t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date.\nGagne-la pour avoir un ✓ sur la carte.',
-    myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15", replay: "Rejouer", restart: "Recommencer", restartAsk: "Recommencer le niveau ? Cela coûte {0} 1 vie.", restartFree: "Recommencer le niveau ?", goals: "Objectifs", g_stars: "Gagne {0} étoiles", g_perfect: "Obtiens 3 étoiles sur {0} niveaux", g_flowers: "Collectionne {0} fleurs", g_streak: "Gagne la rivière du jour {0} jours d’affilée", g_level: "Atteins le niveau {0}", g_pond: "Amène {0} amis dans ton étang", i_bench: "Banc", i_lantern: "Lanterne de pierre", i_fireflies: "Lucioles", i_fountain: "Fontaine", i_heron: "Héron", t_ice: "Tuiles gelées", b_ice: "L’hiver a gelé quelques tuiles. Touche une fois pour briser la glace, puis encore pour tourner la tuile.", icy: "gelée"
+    myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15", replay: "Rejouer", restart: "Recommencer", restartAsk: "Recommencer le niveau ? Cela coûte {0} 1 vie.", restartFree: "Recommencer le niveau ?", goals: "Objectifs", g_stars: "Gagne {0} étoiles", g_perfect: "Obtiens 3 étoiles sur {0} niveaux", g_flowers: "Collectionne {0} fleurs", g_streak: "Gagne la rivière du jour {0} jours d’affilée", g_level: "Atteins le niveau {0}", g_pond: "Amène {0} amis dans ton étang", i_bench: "Banc", i_lantern: "Lanterne de pierre", i_fireflies: "Lucioles", i_fountain: "Fontaine", i_heron: "Héron", t_ice: "Tuiles gelées", b_ice: "L’hiver a gelé quelques tuiles. Touche une fois pour briser la glace, puis encore pour tourner la tuile.", icy: "gelée", t_gates: "Vannes", b_gates: "Une vanne en bois retient l’eau. Elle s’ouvre quand la fleur au petit signe de vanne fleurit : arrose-la d’abord.", gate: "vanne", gateKey: "ouvre la vanne"
   },
   pt: {
     sub: 'Gire as peças para a água chegar a cada flor.', subRelax: 'Modo relax: sem limite de jogadas, sem estrelas, sem pressa.',
@@ -462,7 +474,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas, sem vidas a perder.\nVencer aqui não dá estrelas nem abre níveis.',
     t_help: 'Travou?', b_help: 'Toque em {0} Dica e veja um anúncio curto para saber qual peça girar.\nPoucas jogadas? Você ganha +5.\nSem vidas? Um anúncio dá mais uma.',
     t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data.\nVença para ganhar um ✓ no mapa.',
-    myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15", replay: "Jogar de novo", restart: "Reiniciar", restartAsk: "Recomeçar o nível? Custa {0} 1 vida.", restartFree: "Recomeçar o nível?", goals: "Metas", g_stars: "Ganhe {0} estrelas", g_perfect: "Consiga 3 estrelas em {0} níveis", g_flowers: "Colecione {0} flores", g_streak: "Vença o rio do dia {0} dias seguidos", g_level: "Chegue ao nível {0}", g_pond: "Leve {0} amigos ao seu lago", i_bench: "Banco", i_lantern: "Lanterna de pedra", i_fireflies: "Vaga-lumes", i_fountain: "Fonte", i_heron: "Garça", t_ice: "Peças congeladas", b_ice: "O inverno congelou algumas peças. Toque uma vez para quebrar o gelo e outra para girar a peça.", icy: "congelada"
+    myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15", replay: "Jogar de novo", restart: "Reiniciar", restartAsk: "Recomeçar o nível? Custa {0} 1 vida.", restartFree: "Recomeçar o nível?", goals: "Metas", g_stars: "Ganhe {0} estrelas", g_perfect: "Consiga 3 estrelas em {0} níveis", g_flowers: "Colecione {0} flores", g_streak: "Vença o rio do dia {0} dias seguidos", g_level: "Chegue ao nível {0}", g_pond: "Leve {0} amigos ao seu lago", i_bench: "Banco", i_lantern: "Lanterna de pedra", i_fireflies: "Vaga-lumes", i_fountain: "Fonte", i_heron: "Garça", t_ice: "Peças congeladas", b_ice: "O inverno congelou algumas peças. Toque uma vez para quebrar o gelo e outra para girar a peça.", icy: "congelada", t_gates: "Comportas", b_gates: "Uma comporta de madeira segura a água. Ela abre quando a flor com o sinal de comporta floresce, então regue essa primeiro.", gate: "comporta", gateKey: "abre a comporta"
   }
 };
 
@@ -494,8 +506,8 @@ function flowField(m, side, front) { // front: true = when the water's front get
 }
 // d: 0 dry, else how far from the spring + 1; live: fed by a spring, the rest is cut off and drains; ent[i]: how water runs into tile i (side, e = how far it has come);
 // from[i]: the tile that passes water to tile i, -1 for none. Turning a tile breaks its links, so cut-off water only keeps running where they still hold.
-function waterGrid(size, tiles, springs) {
-  const w = size * TPX, g = { size, w, step: 0, idle: false, springs, m: [], ent: [], cuts: [], from: new Int16Array(size * size).fill(-1), d: new Float32Array(w * w), live: new Uint8Array(w * w), touch: new Int32Array(size * size) };
+function waterGrid(size, tiles, springs, shut = []) { // shut: closed gates, no water goes in until they open
+  const w = size * TPX, g = { size, w, step: 0, idle: false, springs, shut: new Set(shut), m: [], ent: [], cuts: [], from: new Int16Array(size * size).fill(-1), d: new Float32Array(w * w), live: new Uint8Array(w * w), touch: new Int32Array(size * size) };
   tiles.forEach((m, i) => turnWater(g, i, 0, m));
   linkWater(g); return g;
 }
@@ -517,7 +529,7 @@ const beside = (g, p) => [p - g.w, p + g.w, p % g.w ? p - 1 : -1, (p + 1) % g.w 
 function nextTiles(g, i) { // [tile, side it is entered by, distance] for each neighbour this tile's fed water touches
   const out = [], n = g.size;
   DIRS.forEach(([bit, dx, dy, opp], k) => { const x = i % n + dx, y = Math.floor(i / n) + dy, j = y * n + x, p = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(e => edgeAt(g, i, k, e)).find(e => g.live[e]);
-    if (g.m[i] & bit && x >= 0 && y >= 0 && x < n && y < n && g.m[j] & opp && p !== undefined) out.push([j, (k + 2) % 4, g.d[p] + 1]); });
+    if (g.m[i] & bit && x >= 0 && y >= 0 && x < n && y < n && g.m[j] & opp && p !== undefined && !g.shut.has(j)) out.push([j, (k + 2) % 4, g.d[p] + 1]); });
   return out;
 }
 function enterTile(g, i, side, base, from) { // fed water comes in; water still lying there that it touches is fed again at once
@@ -538,6 +550,7 @@ function linkWater(g) { // after a turn: which tiles do the springs still feed? 
   cut.forEach((ps, t) => { let r = t; for (let k = 0; k < cut.length && g.from[r] >= 0 && cut[g.from[r]]; k++) r = g.from[r]; (bodies[r] ||= []).push(...ps); });
   Object.values(bodies).forEach(all => { all.sort((a, b) => g.d[a] - g.d[b]); g.cuts.push({ all, k: 0, t: g.d[all[0]] }); });
 }
+const setGate = (g, at, open) => { if (open) { g.shut.delete(at); g.idle = false; } else { g.shut.add(at); linkWater(g); } }; // open: the water wakes and flows in; shut: what lies past it drains
 function unfeed(g, i) { g.ent[i] = null; for (let y = 0; y < TPX; y++) g.live.fill(0, waterAt(g, i, 0, y), waterAt(g, i, 0, y) + TPX); }
 function stepWater(g) { // one step, one pixel along the stream; false once nothing moves any more
   if (g.idle) return false;
@@ -714,6 +727,19 @@ function runTests() {
       assert(undo(b).tiles[i] === m0 && cracked(undo(b), i) && undo(undo(b)).tiles[i] === m0 && !cracked(undo(undo(b)), i), 'undo turns back, then freezes again');
       for (const k of s.lv.river) while (s.tiles[k] !== s.lv.solved[k] && s.status === 'play') s = tap(s, k);
       assert(s.status === 'won' && s.moves === s.lv.minTurns && starsOf(s) === 3, 'tapping only what is needed on a winter level wins 3 stars'); }
+    // gates: from level 45, on a river tile with flowers behind it, opened by a flower the water reaches first
+    { let gated = 0; for (let L = 1; L <= 120; L++) { const lv = makeLevel(L); if (!lv.gates.length) { assert(L >= GATES_FROM || true, ''); continue; } gated++;
+        const [{ at, key }] = lv.gates, reach = watered(lv.size, lv.solved, lv.springs, new Set([at]));
+        assert(L >= GATES_FROM && lv.gates.length === 1 && lv.river.includes(at) && !lv.springs.includes(at) && !lv.flowers.includes(at) && !lv.locks.includes(at) && !lv.ice.includes(at), 'a gate sits on a plain river tile ' + L);
+        assert(lv.flowers.includes(key) && reach.has(key) && lv.flowers.some(f => !reach.has(f)), 'its flower is reached without it, and other flowers wait behind it ' + L);
+        assert(isWon(lv, lv.solved) && !closedGates(lv, lv.solved).size && !isWon(lv, lv.tiles), 'the solved board opens the gate and wins ' + L);
+        const cut = lv.solved.slice(); cut[key] = rot(cut[key]);
+        assert(closedGates(lv, cut).has(at) && !isWon(lv, cut), 'with its flower dry the gate stays shut ' + L); }
+      assert(gated > 20 && makeLevel(GATES_FROM - 1).gates.length === 0, 'gates show up from level ' + GATES_FROM + ' on: ' + gated);
+      const lv = makeLevel(Array.from({ length: 60 }, (_, k) => GATES_FROM + k).find(L => makeLevel(L).gates.length)), { at } = lv.gates[0];
+      const g = waterGrid(lv.size, lv.solved, lv.springs, [at]); for (let k = 0; k < 4000 && stepWater(g); k++);
+      const before = !g.ent[at]; setGate(g, at, true); for (let k = 0; k < 4000 && stepWater(g); k++);
+      assert(before && g.ent[at], 'no water goes through a shut gate; once it opens the water flows on'); }
     // goals: progress capped at the target, each collected once, only when reached
     { const c = { stars: 12, perfect: 3, flowers: 5, streak: 2, level: 26, pond: 0 }, gl = goalList(c, ['flowers5']);
       assert(gl.length === 12 && gl.find(g => g.id === 'stars10').done && gl.find(g => g.id === 'stars30').have === 12 && !gl.find(g => g.id === 'stars30').done, 'goals count progress up to their target');
@@ -1067,6 +1093,8 @@ async function uiTests(errors) {
     for (let n = still.matches ? 9999 : Math.min(40, Math.floor(owed)); n > 0 && moving; n--) {
       owed--; moving = stepWater(water);
       flowers.forEach(g => { if (growBloom(g)) { changed.add(g.i); moving = true; } });
+      st.lv.gates.forEach(({ at, key }) => { const open = tiles[key].bloom > 0; if (open === !water.shut.has(at)) return; // a gate opens as its flower blooms, and shuts again if it dries
+        setGate(water, at, open); tiles[at].classList.toggle('gopen', open); moving = true; });
     }
     if (!moving || owed < 0) owed = 0;
     tiles.forEach((g, i) => { if (g.fresh || changed.has(i) || water.touch[i] > before) { g.fresh = false; drawWater(i); } });
@@ -1828,26 +1856,31 @@ async function uiTests(errors) {
       [[3, 8], [4, 7], [5, 6], [6, 5], [7, 4], [8, 3], [3, 10], [4, 9], [15, 21], [16, 20], [17, 19], [18, 18], [19, 17], [20, 16], [21, 15]].forEach(([x, y]) => el('rect', { x, y, width: 1, height: 1, fill: '#ffffff', class: 'frost' }, tiles[i]));
       [[5, 8], [6, 9], [7, 9], [8, 10], [9, 11], [10, 11], [11, 12], [12, 12], [13, 13], [14, 14], [15, 14], [16, 15], [17, 16], [18, 16], [12, 13], [12, 14], [11, 15], [11, 16], [10, 17], [14, 13], [15, 12], [16, 11], [17, 11]].forEach(([x, y]) => el('rect', { x, y, width: 1, height: 1, fill: '#2f6f99', class: 'crk' }, tiles[i]));
     });
+    const GATE = ['kkkkkkkkkkkk', 'kPPPPPPPPPPk', 'kppppppppppk', 'kkkkkkkkkkkk', 'kPPPPPPPPPPk', 'kpppppyyppppk'.slice(0, 12), 'kkkkkkkkkkkk', 'kPPPPPPPPPPk', 'kppppppppppk', 'kkkkkkkkkkkk'], SIGN = ['kkkkk', 'kPPPk', 'kkkkk', 'kPPPk', 'kkkkk'], GC = { k: '#4a2e18', P: '#d39a5c', p: '#a06a38', y: '#e8c050' };
+    st.lv.gates.forEach(({ at, key }) => { // a wooden hatch over the middle; once open only its four corner pegs stay
+      GATE.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') el('rect', { x: 6 + x, y: 7 + y, width: 1, height: 1, fill: GC[c], class: (x === 0 || x === 11) && (y === 0 || y === 9) ? '' : 'gp' }, tiles[at]); }));
+      SIGN.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') el('rect', { x: 18 + x, y: 1 + y, width: 1, height: 1, fill: GC[c] }, tiles[key]); }));
+    });
     tiles.forEach((g, i) => { // tiles fade in one after another; each turnable tile is a focusable button for keyboards and screen readers
       g.style.setProperty('--k', i);
       const kind = st.lv.springs.includes(i) ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : st.lv.blocks.includes(i) ? 'obstacle' : st.lv.locks.includes(i) ? 'locked' : 'tile', what = say(kind);
-      g.base = what + (st.lv.ice.includes(i) ? ', ' + say('icy') : '') + ', ' + say('row', Math.floor(i / size) + 1) + ', ' + say('col', i % size + 1); g.setAttribute('aria-label', g.base); // render adds open sides and water
+      g.base = what + (st.lv.ice.includes(i) ? ', ' + say('icy') : '') + (st.lv.gates.some(t => t.at === i) ? ', ' + say('gate') : '') + (st.lv.gates.some(t => t.key === i) ? ', ' + say('gateKey') : '') + ', ' + say('row', Math.floor(i / size) + 1) + ', ' + say('col', i % size + 1); g.setAttribute('aria-label', g.base); // render adds open sides and water
       if (kind === 'obstacle' || kind === 'locked') g.setAttribute('aria-disabled', 'true'); else { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); }
     });
     addFlies(svg, size * 25 + 1);
-    water = waterGrid(size, st.tiles, st.lv.springs); tiles.forEach((g, i) => { g.q = (vis[i] / 90 % 4 + 4) % 4; g.fresh = true; });
+    water = waterGrid(size, st.tiles, st.lv.springs, st.lv.gates.map(t => t.at)); tiles.forEach((g, i) => { g.q = (vis[i] / 90 % 4 + 4) % 4; g.fresh = true; });
     render();
     tips();
   }
 
   function render(back) { // back: undo, so the tile turns back; returns tiles the water newly reaches
     st.lv.ice.forEach(i => tiles[i].classList.toggle('cracked', cracked(st, i)));
-    const n = st.lv.size, sps = st.lv.springs, dist = new Map(sps.map(s => [s, 0])), entry = new Map(sps.map(s => [s, 0])), q = sps.slice();
+    const shut = closedGates(st.lv, st.tiles), n = st.lv.size, sps = st.lv.springs, dist = new Map(sps.map(s => [s, 0])), entry = new Map(sps.map(s => [s, 0])), q = sps.slice();
     while (q.length) { // walk the river from the spring: steps taken and the side water enters each tile (0 N, 1 E, 2 S, 3 W)
       const a = q.shift(), x = a % n, y = (a / n) | 0;
       for (const [bit, dx, dy, opp] of DIRS) {
         const bx = x + dx, by = y + dy, b = by * n + bx;
-        if (bx < 0 || by < 0 || bx >= n || by >= n || dist.has(b) || !(st.tiles[a] & bit) || !(st.tiles[b] & opp)) continue;
+        if (bx < 0 || by < 0 || bx >= n || by >= n || dist.has(b) || shut.has(b) || !(st.tiles[a] & bit) || !(st.tiles[b] & opp)) continue;
         dist.set(b, dist.get(a) + 1); entry.set(b, Math.log2(opp)); q.push(b);
       }
     }
@@ -1889,6 +1922,7 @@ async function uiTests(errors) {
     ['locks', () => st.lv.locks.length > 0, say('t_locks'), say('b_locks')],
     ['springs', () => st.lv.springs.length > 1, say('t_springs'), say('b_springs')],
     ['ice', () => st.lv.ice.length > 0, say('t_ice'), say('b_ice')],
+    ['gates', () => st.lv.gates.length > 0, say('t_gates'), say('b_gates')],
     ['relax', () => st.relax, say('t_relax'), say('b_relax')],
     ['help', () => level >= 5, say('t_help'), say('b_help', icon('play'))],
     ['daily', () => true, say('t_daily'), say('b_daily')]
