@@ -1360,19 +1360,23 @@ async function uiTests(errors) {
   const addTokens = n => store('riverbend.tokens', String(tokens() + n));
   const owned = () => { const o = readJSON('riverbend.owned', []); return Array.isArray(o) ? o.filter(id => SHOP.some(s => s[0] === id)) : []; };
   const PETS = { // pixel-art frames, facing right: k outline, then each animal's own colours
-    frog: [[['.........', '.kk...kk.', 'kwek.kwek', 'kgggggggk', 'kgggggggk', '.kgdddgk.', 'kgk.k.kgk', 'kk.....kk'], // sit
-      ['.........', '.kk...kk.', 'kwek.kwek', 'kgggggggk', 'kgggggggk', '.kglllgk.', 'kgk.k.kgk', 'kk.....kk'], // croak: the throat puffs
-      ['.kk...kk.', 'kwek.kwek', 'kgggggggk', '.kgggggk.', '..kgdgk..', '.kgk.kgk.', 'kgk...kgk', 'kk.....kk'], // jump: legs out
-      ['gg..kkkk...', '..gkGGGGkk.', '...kGGGGGek', '...kGGGGGGk', '...kGGGGGek', '..gkGGGGkk.', 'gg..kkkk...'], // swimming, seen from above: legs kicked back
-      ['...gkkkk...', 'w..gGGGGkk.', '...kGGGGGek', '...kGGGGGGk', '...kGGGGGek', 'w..gGGGGkk.', '...gkkkk...']], // legs drawn in, a ripple behind
-      { k: '#1f4a1a', g: '#6cbf4a', d: '#4f8f3c', l: '#d8f0a0', w: '#ffffff', e: '#1a1010', G: '#6cbf4a' }],
-    dragonfly: [[['.ww...ww...', 'wwww.wwww..', 'bbbbbbbbbkk', 'wwww.wwww..', '.ww...ww...'], ['wwww.wwww..', '.ww...ww...', 'bbbbbbbbbkk', '...........', '...........']], { w: '#dff4ff', b: '#3a8fd0', k: '#1a3a6a' }],
-    duck: [[0, 1].map(k => ['.......kkk..', '......kgggk.', '......kgekoo', '.......kwk..', 'kk...kkwwk..', k ? 'kwkwkwwwwwk.' : 'kwwkkwwwwwk.', 'kwwwwbbwwwk.', '.kwwwwwwwk..', '..kkkkkkk...', k ? '....r....r..' : '..r....r....']), // paddling: wing and wake change
-      { k: '#3b2a20', g: '#2f8a4a', e: '#1a1010', o: '#f0a020', w: '#f3ece0', b: '#a8885a', r: '#e0f4ff' }],
-    turtle: [[['..h.....h...', '...hkkkkh...', '..kSsSsSk...', '.kSsSsSsSkhh', '.kSsSsSsSkhe', '..kSsSsSk...', '...hkkkkh...', '..h.....h...'], // seen from above, flippers reaching out
-      ['....h..h....', '...hkkkkh...', 'w.kSsSsSk...', '.kSsSsSsSkhh', '.kSsSsSsSkhe', 'w.kSsSsSk...', '...hkkkkh...', '....h..h....']], // flippers pulled in, a little wake behind
-      { k: '#2f3a1a', S: '#6a8a3a', s: '#8fae4a', h: '#9ac86a', e: '#1a1010', w: '#e0f4ff' }],
-    koi: [[['...ooo....', 'o.owwoooo.', 'ooowwwoooe', 'o.oooowwo.', '...ooo....'], ['...ooo....', '..owwoooo.', 'ooowwwoooe', 'oooooowwo.', '...ooo....'], ['...ooo....', 'ooowwoooo.', 'ooowwwoooe', '..oooowwo.', '...ooo....']], // tail swishes
+    frog: [[['..kkk...kkk..', '.kwwek.kewwk.', '.kwekgggkewk.', 'kgggggggggggk', 'kggmmmmmmmggk', '.kgggggggggk.', 'kgdgggLgggdgk', 'kgdggLLLggdgk', 'kggdgLLLgdggk', '.kgkkgggkkgk.', 'kkk..kkk..kkk'], // sitting
+      ['..kkk...kkk..', '.kwwek.kewwk.', '.kwekgggkewk.', 'kgggggggggggk', 'kggmmmmmmmggk', '.kgggggggggk.', 'kgdgLLLLLgdgk', 'kgdLLLLLLLdgk', 'kggdLLLLLdggk', '.kgkkgggkkgk.', 'kkk..kkk..kkk'], // croaking: the throat puffs out
+      ['..kkk...kkk..', '.kwwek.kewwk.', '.kwekgggkewk.', 'kgggggggggggk', 'kggmmmmmmmggk', '.kgggLLLgggk.', '..kggLLLggk..', '..kgk...kgk..', '.kgk.....kgk.', '.kgk.....kgk.', 'kgk.......kgk', 'kk.........kk'], // jumping: legs out
+      ['dd....kkk....', '.dd.kkgggkk..', '...kgdgggggek', '..kgggdgggggk', '...kgdgggggek', '.dd.kkgggkk..', 'dd....kkk....'], // swimming, seen from above: legs kicked back
+      ['.....kkk.....', '...dkkgggkk..', 'w..kgdgggggek', '..kgggdgggggk', 'w..kgdgggggek', '...dkkgggkk..', '.....kkk.....']], // legs drawn in, a ripple behind
+      { k: '#1f4a1a', g: '#6cbf4a', d: '#4f8f3c', w: '#ffffff', e: '#1a1010', m: '#2f5a24', L: '#d8f0a0' }],
+    dragonfly: [[['.wwww...wwww...', 'wWWWWw.wWWWWw..', '.bcbcbcbcbBBEE.', 'wWWWWw.wWWWWw..', '.wwww...wwww...'], // wings out
+      ['wWWWw..wWWWw...', '.wwww...wwww...', '.bcbcbcbcbBBEE.', '...............', '...............']], // wings up
+      { w: '#bfe0ff', W: '#eef8ff', b: '#2a7ac0', c: '#5ab0e8', B: '#1a5a9a', E: '#103050' }],
+    duck: [[0, 1].map(k => ['..........kkk...', '.........kGGGk..', '........kGhGGek.', '........kGGGGkyy', '.........kwwwk..', '...kk...kBBBBk..', k ? '.kTTTkkkBBBBBk..' : '..kTTkkkBBBBBk..', '.kTTggggggBBBk..', 'kTggWWWWWgggBk..', 'kgggWbbbWgggggk.', '.kgggggggggggk..', '..kkkkkkkkkkk...', k ? '.r....r..r......' : '...r..r....r....']), // a mallard paddling: green head, white collar, brown chest, blue wing patch
+      { k: '#2a2018', G: '#2f8a4a', h: '#5fbf6a', e: '#1a1010', y: '#f0b020', w: '#f3ece0', B: '#8a4a2a', T: '#3b3b3b', g: '#b8b4a8', W: '#d8d4c8', b: '#3a6ad0', r: '#e0f4ff' }],
+    turtle: [[['..ff.......ff..', '...ff.kkk.ff...', '....kkSsSkk....', '...kSsHsHsSk...', '..kSsHsSsHsSkhh', '.tkSHsSsSsHSkhe', '..kSsHsSsHsSkhh', '...kSsHsHsSk...', '....kkSsSkk....', '...ff.kkk.ff...', '..ff.......ff..'], // seen from above: shell plates, flippers reaching out
+      ['...............', '.....f.kkk.f...', '....kkSsSkkf...', '...kSsHsHsSk...', '..kSsHsSsHsSkhh', 'wtkSHsSsSsHSkhe', '..kSsHsSsHsSkhh', '...kSsHsHsSk...', '....kkSsSkkf...', '.....f.kkk.f...', '...............']], // flippers pulled in, a little wake
+      { k: '#2f3a1a', S: '#5a7a30', s: '#8fae4a', H: '#b8cc6a', f: '#9ac86a', h: '#9ac86a', e: '#1a1010', t: '#7aa850', w: '#e0f4ff' }],
+    koi: [[['......ooww......', 'oo..oowwwoooo...', 'ooooowwooooowwo.', 'oooowwwoooooooeo', 'ooooooooowwwoo..', 'oo..oooooooo....', '......oooo......'], // orange and white patches, tail straight
+      ['......ooww......', '....oowwwoooo...', '.oooowwooooowwo.', 'oooowwwoooooooeo', 'ooooooooowwwoo..', 'ooo.oooooooo....', 'oo....oooo......'], // tail down
+      ['oo....ooww......', 'ooo.oowwwoooo...', 'ooooowwooooowwo.', '.ooowwwoooooooeo', '.oooooooowwwoo..', '....oooooooo....', '......oooo......']], // tail up
       { o: '#ff7a2a', w: '#fffaf0', e: '#1a1010' }],
     bridge: [[['KK....KK', 'KKppppKK', ...[0, 1, 2].flatMap(() => ['kRppppRk', 'kRddddRk', 'kRppppRk', 'kRppppRk', 'kRddddRk', 'kRppppRk', 'KKppppKK']), 'KK....KK']], // seen from above: planks between two rails, a post at each end
       { K: '#4a2e18', k: '#5a3a20', R: '#a87448', p: '#c49060', d: '#8a5a30' }]
@@ -1425,8 +1429,10 @@ async function uiTests(errors) {
     for (let gy = 4; gy < ht - 4; gy += 11) for (let gx = 4; gx < w - 4; gx += 11) { // things in the meadow, on a loose grid
       const hh = hash(gx, gy, 51), x = gx + hh % 7 - 3, y = gy + (hh >>> 4) % 7 - 3, kind = (hh >>> 9) % 10;
       if (kind < 2 && free(x, y, 5)) blob(x, y, 4 + hh % 2, ['#2f6e34', '#3f8c44', '#62b25a']); // a tree, seen from above
-      else if (kind < 4 && free(x, y, 3)) blob(x, y, 2, ['#3b7a3c', '#4f9a4c', '#74c066']); // a bush
+      else if (kind < 4 && free(x, y, 3)) { blob(x, y, 2, ['#3b7a3c', '#4f9a4c', '#74c066']); if (hh % 2) [[-1, -1], [1, 0], [0, 1], [-1, 1], [1, -2]].forEach(([a, b], k) => { if (hash(a, b, hh) % 3) dab(x + a, y + b, k % 2 ? '#c8304a' : hh % 4 < 2 ? '#e8405a' : '#5a4ab8'); }); } // a bush, half of them with red or blue berries
       else if (kind === 4 && free(x, y, 2)) { [[0, 0], [1, 0], [-1, 0], [0, -1], [1, -1]].forEach(([a, b]) => dab(x + a, y + b, b ? '#c9c2b6' : '#a49d91')); dab(x + 2, y, '#7d776e'); dab(x, y + 1, '#4f8a44'); } // a rock
+      else if (kind === 5 && free(x, y, 3)) { for (let b = -2; b <= 2; b++) for (let a = -3; a <= 3; a++) { const e = (a / 3.2) ** 2 + (b / 2.2) ** 2; if (e < 1) dab(x + a, y + b, b < -.5 && a < 1 ? '#d4cdc2' : a + b > 1.5 ? '#7d776e' : '#a8a196'); else if (e < 1.5 && a + b > 0) dab(x + a, y + b, '#3d7e3e'); } dab(x - 1, y - 1, '#ece6dc'); } // a boulder, lit from the top left, with its shadow
+      else if (kind === 9 && free(x, y, 2)) [[0, 0], [2, 1], [-1, 2], [1, -2], [-2, -1]].forEach(([a, b], k) => { dab(x + a, y + b, k % 2 ? '#b5aea2' : '#8f887d'); dab(x + a + 1, y + b, '#6f695f'); }); // a few pebbles
       else if (kind < 7 && free(x, y, 2)) { const c = ['#ff9ab3', '#ffd65a', '#ffffff', '#c9b3ff'][hh % 4]; [[0, 0], [2, -1], [-1, 1], [1, 2], [-2, -1], [3, 1]].forEach(([a, b], k) => { if (hash(a, b, hh) % 4) { dab(x + a, y + b, c); dab(x + a, y + b + 1, '#3f8c44'); } }); } // a patch of flowers
       else if (kind === 7 && free(x, y, 1)) { dab(x, y, '#d8402a'); dab(x + 1, y, '#e4573f'); dab(x, y - 1, '#e4573f'); dab(x + 1, y - 1, '#fff4e0'); dab(x, y + 1, '#f3e2c2'); } // a mushroom
     }
@@ -1443,7 +1449,7 @@ async function uiTests(errors) {
     p.querySelectorAll('img[data-i]').forEach(im => padOnly(+im.dataset.i).then(u => { im.src = u; }));
     const pets = {};
     ['koi', 'turtle', 'duck', 'frog', 'dragonfly', 'bridge'].filter(id => mine.includes(id)).forEach(id => { // drawn bottom to top: the koi under, the bridge over all
-      const el = add('an ' + id, PETS[id][0].map((fr, k) => art(fr, PETS[id][1], id === 'bridge' ? 6 : 5, 'f' + k)).join(''));
+      const el = add('an ' + id, PETS[id][0].map((fr, k) => art(fr, PETS[id][1], id === 'bridge' ? 6 : 4, 'f' + k)).join(''));
       pets[id] = { el, x: cx * PX, y: (cy + ry * .9) * PX, a: hash(id.length, 3, 7) % 628 / 100, f: 0, dir: 1, on: 0, js: -1, next: 0 };
       el.dataset.f = 0; // its first picture shows now, so its size can be measured below
     });
