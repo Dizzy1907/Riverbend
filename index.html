@@ -1173,7 +1173,7 @@ async function uiTests(errors) {
     face(fromLeft ? 1 : -1); $('critters').appendChild(b);
     await b.animate([{ transform: at(sx, sy) }, { transform: at((sx + x) / 2, Math.min(sy, y) - 50) }, { transform: at(x, y) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' }).finished;
     b.classList.remove('flying');
-    for (let t = rand(4000, 9000); t > 0 && (map ? onMap() : onBoard()); t -= 600) { // sit: peck now and then, sometimes turn round
+    for (let t = rand(4000, 9000); t > 0 && (map ? onMap() : !$('board-screen').hidden && !still.matches); t -= 600) { // a win doesn't scare it off // sit: peck now and then, sometimes turn round
       b.classList.toggle('peck', Math.random() < .3);
       if (Math.random() < .12) face(b.style.getPropertyValue('--f') === '1' ? -1 : 1);
       await nap(600);
@@ -1656,7 +1656,7 @@ async function uiTests(errors) {
   function start(l, seed) {
     const relaxNow = relaxOn && !seed; // the daily river is always scored
     if (!relaxNow && getLives().n <= 0) { noLives(l, seed); return; }
-    level = l; daily = seed || 0; clearTimeout(winT); onBloomed = null;
+    level = l; daily = seed || 0; clearTimeout(winT); onBloomed = null; $('critters').textContent = ''; // visitors belong to the board that is going
     st = resume(readJSON('riverbend.resume', {})[runKey()], l, seed, relaxNow, getLives().n) || newAttempt(l, seed, relaxNow, getLives().n); // continue where it was left
     vis = st.tiles.map((m, i) => turnsNeeded(st.lv.tiles[i], m) * 90); // a resumed board starts already turned, no spin
     const sz = st.lv.size; // daily river follows the real month; levels follow the board size, then cycle every 10 levels
@@ -1830,7 +1830,7 @@ async function uiTests(errors) {
       const won = (st.relax ? '' : '<div class="s">' + stars(starsOf(st)) + '</div>') + (got ? '<div>' + icon('coin') + ' ' + say('earned', got) + '</div>' : '');
       if (!daily) { progress = recordWin(loadProgress(), level, st.relax ? 0 : starsOf(st)); saveProgress(progress); } // saved now; relax wins earn no star, so open nothing
       else { const sk = nextStreak(streak(), daily); store('riverbend.daily', String(daily)); store('riverbend.streak', JSON.stringify(sk)); }
-      $('critters').textContent = '';
+      // the sparrow and caterpillar stay and finish their visit
       wonAt = performance.now(); onBloomed = () => { sound(SND.win); buzz([20, 60, 40]); if (daily) {
         const sk = streak();
         overlay(say('dailyWon') + won + '<div>' + icon('fire') + say(sk.n === 1 ? 'day1' : 'daysRow', sk.n) + '</div>', [[say('map'), showMap]]);
