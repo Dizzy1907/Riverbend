@@ -114,9 +114,12 @@ body.still .t.hint{animation:none;opacity:.55}
 .pond .fl{width:56px;height:56px;overflow:hidden}.pond .fl img{width:98px;height:98px;margin:-21px;image-rendering:pixelated;animation:bob 3s steps(2) infinite;animation-delay:calc(var(--k) * -.4s)}
 .pond .an svg{display:none}.an[data-f="0"] .f0,.an[data-f="1"] .f1,.an[data-f="2"] .f2,.an[data-f="3"] .f3,.an[data-f="4"] .f4{display:block} /* one pixel-art frame at a time */
 .an.koi{opacity:.85}
+.pond .shade{position:absolute;inset:0;pointer-events:none;z-index:5}.pond .glow{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(#ffe48a99,#ffd65a33 45%,transparent 70%);pointer-events:none;z-index:6}
+.pond .ff{position:absolute;left:0;top:0;width:6px;height:6px;background:#fffbd0;box-shadow:0 0 10px 6px #e8f070aa;pointer-events:none;z-index:6;animation:ff 1.6s steps(4) infinite alternate}@keyframes ff{from{opacity:.25}to{opacity:1}}
+body.still .pond .ff{animation:none}
 #pond-screen{position:fixed;inset:0}
 #pondempty{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);margin:0;background:var(--card);border:3px solid var(--ink);padding:10px 16px;width:max-content;max-width:90vw;text-align:center;box-shadow:0 4px 0 var(--ink)}
-.pbar{position:fixed;top:14px;left:14px;display:flex;gap:10px;align-items:center}@media(max-width:600px){.pbar{top:auto;bottom:14px;left:50%;transform:translateX(-50%)}#pondempty{bottom:74px}} /* phones: the top is taken by lives and settings */#wallet{white-space:nowrap;display:flex;gap:8px;align-items:center;background:var(--card);border:3px solid var(--ink);padding:4px 12px;min-height:40px;box-shadow:0 4px 0 var(--ink);font-size:20px}
+.pbar{position:fixed;top:14px;left:14px;display:flex;gap:10px;align-items:center;z-index:7}@media(max-width:600px){.pbar{top:auto;bottom:14px;left:50%;transform:translateX(-50%)}#pondempty{bottom:74px}} /* phones: the top is taken by lives and settings */#wallet{white-space:nowrap;display:flex;gap:8px;align-items:center;background:var(--card);border:3px solid var(--ink);padding:4px 12px;min-height:40px;box-shadow:0 4px 0 var(--ink);font-size:20px}
 .shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shop button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:20px}.shop svg{height:24px;width:auto}
 .wave{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:6px;background:#62afcb;box-shadow:6px 6px 0 #33768f;animation:sway var(--t) steps(12) var(--dl) infinite alternate}@keyframes sway{to{transform:translateX(48px)}}
 body:not(.menu) .wave{display:none} /* board ponds change with the season; these are the menu's spring water */
@@ -325,7 +328,7 @@ const STR = {
     t_relax: 'Relax mode', b_relax: 'No turn limit, no lives to lose.\nWins here give no stars and open no new levels.',
     t_help: 'Stuck?', b_help: 'Tap {0} Tip and watch a short ad to see a tile to turn.\nLow on turns? You get +5 instead.\nOut of lives? An ad gives you one more.',
     t_daily: 'Daily river', b_daily: 'A new river every day, made from the date.\nWin it to get a ✓ on the map.',
-    myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15", replay: "Play again", restart: "Restart", restartAsk: "Start this level over? It costs {0} 1 life.", restartFree: "Start this level over?", goals: "Goals", g_stars: "Earn {0} stars", g_perfect: "Get 3 stars on {0} levels", g_flowers: "Collect {0} flowers", g_streak: "Win the daily river {0} days in a row", g_level: "Reach level {0}", g_pond: "Bring {0} friends to your pond"
+    myPond: "My pond", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15", replay: "Play again", restart: "Restart", restartAsk: "Start this level over? It costs {0} 1 life.", restartFree: "Start this level over?", goals: "Goals", g_stars: "Earn {0} stars", g_perfect: "Get 3 stars on {0} levels", g_flowers: "Collect {0} flowers", g_streak: "Win the daily river {0} days in a row", g_level: "Reach level {0}", g_pond: "Bring {0} friends to your pond", i_bench: "Bench", i_lantern: "Stone lantern", i_fireflies: "Fireflies", i_fountain: "Fountain", i_heron: "Heron"
   },
   tr: {
     sub: 'Taşları çevir, su her çiçeğe ulaşsın.', subRelax: 'Rahat mod: hamle sınırı yok, yıldız yok, acele yok.',
@@ -350,7 +353,7 @@ const STR = {
     t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, can kaybı yok.\nBurada kazanmak yıldız vermez, yeni bölüm açmaz.',
     t_help: 'Takıldın mı?', b_help: '{0} İpucu’na dokun, kısa bir reklam izle, çevrilecek taşı gör.\nHamlen azsa yerine +5 hamle alırsın.\nCanın bittiyse bir reklam bir can verir.',
     t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir.\nKazanırsan haritada ✓ çıkar.',
-    myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15", replay: "Tekrar oyna", restart: "Yeniden başla", restartAsk: "Bölüme baştan başlansın mı? {0} 1 can harcar.", restartFree: "Bölüme baştan başlansın mı?", goals: "Hedefler", g_stars: "{0} yıldız kazan", g_perfect: "{0} bölümde 3 yıldız al", g_flowers: "{0} çiçek topla", g_streak: "Günlük nehri {0} gün üst üste kazan", g_level: "{0}. bölüme ulaş", g_pond: "Göletine {0} dost getir"
+    myPond: "Göletim", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15", replay: "Tekrar oyna", restart: "Yeniden başla", restartAsk: "Bölüme baştan başlansın mı? {0} 1 can harcar.", restartFree: "Bölüme baştan başlansın mı?", goals: "Hedefler", g_stars: "{0} yıldız kazan", g_perfect: "{0} bölümde 3 yıldız al", g_flowers: "{0} çiçek topla", g_streak: "Günlük nehri {0} gün üst üste kazan", g_level: "{0}. bölüme ulaş", g_pond: "Göletine {0} dost getir", i_bench: "Bank", i_lantern: "Taş fener", i_fireflies: "Ateş böcekleri", i_fountain: "Fıskiye", i_heron: "Balıkçıl"
   },
   es: {
     sub: 'Gira las piezas para que el agua llegue a cada flor.', subRelax: 'Modo relax: sin límite de movimientos, sin estrellas, sin prisa.',
@@ -375,7 +378,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos ni vidas que perder.\nGanar aquí no da estrellas ni abre niveles.',
     t_help: '¿Atascado?', b_help: 'Toca {0} Pista y mira un anuncio corto para ver qué pieza girar.\n¿Pocos movimientos? Recibes +5.\n¿Sin vidas? Un anuncio te da una más.',
     t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha.\nGánalo para ver un ✓ en el mapa.',
-    myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15", replay: "Jugar de nuevo", restart: "Reiniciar", restartAsk: "¿Empezar el nivel de nuevo? Cuesta {0} 1 vida.", restartFree: "¿Empezar el nivel de nuevo?", goals: "Metas", g_stars: "Gana {0} estrellas", g_perfect: "Consigue 3 estrellas en {0} niveles", g_flowers: "Colecciona {0} flores", g_streak: "Gana el río del día {0} días seguidos", g_level: "Llega al nivel {0}", g_pond: "Lleva {0} amigos a tu estanque"
+    myPond: "Mi estanque", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15", replay: "Jugar de nuevo", restart: "Reiniciar", restartAsk: "¿Empezar el nivel de nuevo? Cuesta {0} 1 vida.", restartFree: "¿Empezar el nivel de nuevo?", goals: "Metas", g_stars: "Gana {0} estrellas", g_perfect: "Consigue 3 estrellas en {0} niveles", g_flowers: "Colecciona {0} flores", g_streak: "Gana el río del día {0} días seguidos", g_level: "Llega al nivel {0}", g_pond: "Lleva {0} amigos a tu estanque", i_bench: "Banco", i_lantern: "Farol de piedra", i_fireflies: "Luciérnagas", i_fountain: "Fuente", i_heron: "Garza"
   },
   de: {
     sub: 'Dreh die Teile, bis das Wasser jede Blume erreicht.', subRelax: 'Entspannt: kein Zuglimit, keine Sterne, keine Eile.',
@@ -400,7 +403,7 @@ const STR = {
     t_relax: 'Entspannt', b_relax: 'Kein Zuglimit, keine Leben zu verlieren.\nSiege geben hier keine Sterne und öffnen keine Level.',
     t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp und sieh eine kurze Werbung: Sie zeigt dir ein Teil zum Drehen.\nWenig Züge? Dann gibt es +5.\nKeine Leben? Eine Werbung gibt dir eins.',
     t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut.\nGewinne ihn für ein ✓ auf der Karte.',
-    myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15", replay: "Nochmal spielen", restart: "Neustart", restartAsk: "Level neu starten? Kostet {0} 1 Leben.", restartFree: "Level neu starten?", goals: "Ziele", g_stars: "Sammle {0} Sterne", g_perfect: "Hol 3 Sterne in {0} Levels", g_flowers: "Sammle {0} Blumen", g_streak: "Gewinne den Tagesfluss {0} Tage in Folge", g_level: "Erreiche Level {0}", g_pond: "Bring {0} Freunde in deinen Teich"
+    myPond: "Mein Teich", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15", replay: "Nochmal spielen", restart: "Neustart", restartAsk: "Level neu starten? Kostet {0} 1 Leben.", restartFree: "Level neu starten?", goals: "Ziele", g_stars: "Sammle {0} Sterne", g_perfect: "Hol 3 Sterne in {0} Levels", g_flowers: "Sammle {0} Blumen", g_streak: "Gewinne den Tagesfluss {0} Tage in Folge", g_level: "Erreiche Level {0}", g_pond: "Bring {0} Freunde in deinen Teich", i_bench: "Bank", i_lantern: "Steinlaterne", i_fireflies: "Glühwürmchen", i_fountain: "Brunnen", i_heron: "Reiher"
   },
   fr: {
     sub: 'Tourne les tuiles pour que l’eau atteigne chaque fleur.', subRelax: 'Mode zen : pas de limite, pas d’étoiles, pas de stress.',
@@ -425,7 +428,7 @@ const STR = {
     t_relax: 'Mode zen', b_relax: 'Pas de limite de coups, pas de vies à perdre.\nGagner ici ne donne pas d’étoiles et n’ouvre pas de niveaux.',
     t_help: 'Bloqué ?', b_help: 'Touche {0} Indice et regarde une courte pub pour voir une tuile à tourner.\nPeu de coups ? Tu en reçois 5 de plus.\nPlus de vies ? Une pub t’en donne une.',
     t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date.\nGagne-la pour avoir un ✓ sur la carte.',
-    myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15", replay: "Rejouer", restart: "Recommencer", restartAsk: "Recommencer le niveau ? Cela coûte {0} 1 vie.", restartFree: "Recommencer le niveau ?", goals: "Objectifs", g_stars: "Gagne {0} étoiles", g_perfect: "Obtiens 3 étoiles sur {0} niveaux", g_flowers: "Collectionne {0} fleurs", g_streak: "Gagne la rivière du jour {0} jours d’affilée", g_level: "Atteins le niveau {0}", g_pond: "Amène {0} amis dans ton étang"
+    myPond: "Mon étang", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15", replay: "Rejouer", restart: "Recommencer", restartAsk: "Recommencer le niveau ? Cela coûte {0} 1 vie.", restartFree: "Recommencer le niveau ?", goals: "Objectifs", g_stars: "Gagne {0} étoiles", g_perfect: "Obtiens 3 étoiles sur {0} niveaux", g_flowers: "Collectionne {0} fleurs", g_streak: "Gagne la rivière du jour {0} jours d’affilée", g_level: "Atteins le niveau {0}", g_pond: "Amène {0} amis dans ton étang", i_bench: "Banc", i_lantern: "Lanterne de pierre", i_fireflies: "Lucioles", i_fountain: "Fontaine", i_heron: "Héron"
   },
   pt: {
     sub: 'Gire as peças para a água chegar a cada flor.', subRelax: 'Modo relax: sem limite de jogadas, sem estrelas, sem pressa.',
@@ -450,7 +453,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas, sem vidas a perder.\nVencer aqui não dá estrelas nem abre níveis.',
     t_help: 'Travou?', b_help: 'Toque em {0} Dica e veja um anúncio curto para saber qual peça girar.\nPoucas jogadas? Você ganha +5.\nSem vidas? Um anúncio dá mais uma.',
     t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data.\nVença para ganhar um ✓ no mapa.',
-    myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15", replay: "Jogar de novo", restart: "Reiniciar", restartAsk: "Recomeçar o nível? Custa {0} 1 vida.", restartFree: "Recomeçar o nível?", goals: "Metas", g_stars: "Ganhe {0} estrelas", g_perfect: "Consiga 3 estrelas em {0} níveis", g_flowers: "Colecione {0} flores", g_streak: "Vença o rio do dia {0} dias seguidos", g_level: "Chegue ao nível {0}", g_pond: "Leve {0} amigos ao seu lago"
+    myPond: "Meu lago", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15", replay: "Jogar de novo", restart: "Reiniciar", restartAsk: "Recomeçar o nível? Custa {0} 1 vida.", restartFree: "Recomeçar o nível?", goals: "Metas", g_stars: "Ganhe {0} estrelas", g_perfect: "Consiga 3 estrelas em {0} níveis", g_flowers: "Colecione {0} flores", g_streak: "Vença o rio do dia {0} dias seguidos", g_level: "Chegue ao nível {0}", g_pond: "Leve {0} amigos ao seu lago", i_bench: "Banco", i_lantern: "Lanterna de pedra", i_fireflies: "Vaga-lumes", i_fountain: "Fonte", i_heron: "Garça"
   }
 };
 
@@ -553,7 +556,7 @@ function dailyGift(g, today) { // g: { day, n } as saved; the new state and its 
 }
 const starTokens = (before, after) => 2 * Math.max(0, after - (before || 0)); // replays only pay for stars above the best
 const winTokens = (daily, doneToday, relax, before, after) => daily ? (doneToday ? 0 : 5) : relax ? 0 : starTokens(before, after); // doneToday: read before this win is saved
-const SHOP = [['frog', 15], ['dragonfly', 20], ['duck', 30], ['turtle', 40], ['koi', 50], ['bridge', 80]];
+const SHOP = [['frog', 15], ['dragonfly', 20], ['duck', 30], ['turtle', 40], ['koi', 50], ['bridge', 80], ['bench', 25], ['lantern', 35], ['fireflies', 45], ['fountain', 60], ['heron', 70]];
 function buy(tokens, owned, id) { // the wallet after buying, or null when it cannot be bought
   const it = SHOP.find(s => s[0] === id);
   return !it || owned.includes(id) || tokens < it[1] ? null : { tokens: tokens - it[1], owned: owned.concat(id) };
@@ -846,12 +849,12 @@ async function uiTests(errors) {
     localStorage.setItem('riverbend.tokens', '40'); $('album').click(); await wait(100);
     check(!$('pond-screen').hidden && txt('wallet') === T.tokensN.replace('{0}', 40) && $('bigpond').querySelectorAll('.fl').length === JSON.parse(localStorage.getItem('riverbend.album')).length, 'the pond page shows the tokens and every collected flower');
     $('storebtn').click(); await wait(50); const shop = $('ov').querySelectorAll('[data-buy]');
-    check(shop.length === 6 && [...shop].filter(b => b.disabled).length === 2, 'the store shows 6 items, those over 40 tokens greyed out');
+    check(shop.length === SHOP.length && [...shop].filter(b => b.disabled).length === SHOP.filter(s => s[1] > 40).length, 'the store shows every item, those over 40 tokens greyed out');
     $('ov').querySelector('[data-buy="frog"]').click(); await wait(50);
     check(tokens() === 25 && $('bigpond').querySelector('.an.frog') && $('ov').querySelector('[data-buy="frog"]').disabled, 'buying the frog costs 15 and puts it in the pond');
     press(T.close); localStorage.setItem('riverbend.owned', JSON.stringify(SHOP.map(s => s[0]))); $('pondback').click(); $('album').click(); await wait(300);
     const cv = $('bigpond').querySelector('canvas'), px = cv.getContext('2d').getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data;
-    check($('bigpond').querySelectorAll('.an').length === SHOP.length && px[3] > 0, 'the pond opens with every animal in it, and is painted');
+    check($('bigpond').querySelectorAll('.an').length === SHOP.length - 1 && $('bigpond').querySelectorAll('.ff').length > 0 && px[3] > 0, 'the pond opens with every animal in it, and is painted');
     $('pondback').click(); await wait(50); check(!$('map').hidden && $('pond-screen').hidden, 'home on the pond page goes back to the map');
     $('daily').click(); await wait(50); check(txt('lvl') === T.daily && pop().startsWith(T.t_daily), 'the daily river opens with only its own tip'); press(T.gotIt); await wait(50); check(!pop(), 'no more tips on the daily river');
     await solve(30, dayKey(new Date())); check(pop().startsWith(T.dailyWon) && tokens() === 30, 'winning the daily river pays 5 tokens'); press(T.map); await wait(50);
@@ -1433,6 +1436,14 @@ async function uiTests(errors) {
       { k: '#2f3a1a', S: '#5a7a30', s: '#8fae4a', H: '#b8cc6a', f: '#9ac86a', h: '#9ac86a', e: '#1a1010', t: '#7aa850', w: '#e0f4ff' }],
     koi: [[['..............ff........', 'TT.........OOOfOOO......', 'TTT......OOoowwwooOO....', '.TTT...OOoowwwwwooooeO..', '..TTTOooowwoooooobbooooO', '.TTT...OOooooowwooooeO..', 'TTT......OOoooowwoOO....', 'TT.........OOOfOOO......', '..............ff........'], ['..............ff........', '...........OOOfOOO......', 'TT.......OOoowwwooOO....', 'TTT....OOoowwwwwooooeO..', '.TTT.OooowwoooooobbooooO', '..TTT..OOooooowwooooeO..', '.TTT.....OOoooowwoOO....', 'TTT........OOOfOOO......', 'TT............ff........'], ['TT............ff........', 'TTT........OOOfOOO......', '.TTT.....OOoowwwooOO....', '..TTT..OOoowwwwwooooeO..', '.TTT.OooowwoooooobbooooO', 'TTT....OOooooowwooooeO..', 'TT.......OOoooowwoOO....', '...........OOOfOOO......', '..............ff........']], // seen from above: orange and white patches, a black spot, side fins, its fan tail swishing
       { o: '#ff7a2a', O: '#d8561a', w: '#fffaf0', b: '#2a2020', e: '#1a1010', T: '#ffab70', f: '#ffc49a' }],
+    lantern: [[['...k...', '..kSk..', '.kSSSk.', 'kSSSSSk', '.kWLWk.', '.kWLWk.', 'kSSSSSk', '..kSk..', '..kSk..', '.kSSSk.', 'kSSSSSk']], { S: '#b5aea2', W: '#8a8478', k: '#4f4a42', L: '#ffd65a' }], // a stone lantern; its window glows at night
+    bench: [[['kkkkkkkkkkkkkk', 'kPPPPPPPPPPPPk', 'kkkkkkkkkkkkkk', 'kPPPPPPPPPPPPk', 'kkkkkkkkkkkkkk', '.kk........kk.', '.kk........kk.']], { P: '#c49060', k: '#5a3a20' }],
+    fountain: [[['.....ww.....', '....w..w....', '...w.ww.w...', '.....ww.....', '..kkkkkkkk..', '.kSSSSSSSSk.', 'kSbbbbbbbbSk', 'kSbbbbbbbbSk', '.kSSSSSSSSk.', '..kkkkkkkk..'],
+      ['....w..w....', '...w.ww.w...', '.....ww.....', '....w..w....', '..kkkkkkkk..', '.kSSSSSSSSk.', 'kSbbbbbbbbSk', 'kSbbbbbbbbSk', '.kSSSSSSSSk.', '..kkkkkkkk..']], { w: '#e8f8ff', S: '#c9c2b6', b: '#5fb8e0', k: '#5e564b' }], // a little stone fountain, splashing
+    heron: [[['.......kk...', '......kWWk..', '......kWeWyy', '.......kWk..', '.......kWk..', '......kWk...', '.....kWk....', '...kkGGk....', '..kGGGGGk...', '.kGGGGGGGk..', 'kGGgggGGGk..', '.kGGGGGGk...', '..kkkkkk....', '....k..k....', '....k..k....', '...kk.kk....'],
+      ['............', '............', '.......kk...', '......kWWk..', '......kWeWk.', '.....kWk.yy.', '.....kWk..y.', '...kkGGk....', '..kGGGGGk...', '.kGGGGGGGk..', 'kGGgggGGGk..', '.kGGGGGGk...', '..kkkkkk....', '....k..k....', '....k..k....', '...kk.kk....']], // standing; dipping its head to fish
+      { G: '#9aa8b0', g: '#6f7c86', W: '#f3f6f8', k: '#3b4048', e: '#1a1010', y: '#e8b020' }],
+    fireflies: [[['.y.', 'yYy', '.y.']], { y: '#e8f070', Y: '#fffbd0' }], // the store's picture; in the pond they are glowing dots
     bridge: [[['KK....KK', 'KKppppKK', ...[0, 1, 2].flatMap(() => ['kRppppRk', 'kRddddRk', 'kRppppRk', 'kRppppRk', 'kRddddRk', 'kRppppRk', 'KKppppKK']), 'KK....KK']], // seen from above: planks between two rails, a post at each end
       { K: '#4a2e18', k: '#5a3a20', R: '#a87448', p: '#c49060', d: '#8a5a30' }]
   };
@@ -1516,12 +1527,26 @@ async function uiTests(errors) {
       pondFl.push({ el, x, y, vx: 0, vy: 0, ph: hash(k, 5, 3) % 628 / 100 }); });
     p.querySelectorAll('img[data-i]').forEach(im => padOnly(+im.dataset.i).then(u => { im.src = u; }));
     const pets = {};
-    ['koi', 'turtle', 'duck', 'frog', 'dragonfly', 'bridge'].filter(id => mine.includes(id)).forEach(id => { // drawn bottom to top: the koi under, the bridge over all
-      const el = add('an ' + id, PETS[id][0].map((fr, k) => art(fr, PETS[id][1], id === 'bridge' ? 6 : id === 'duck' || id === 'koi' ? 3 : 4, 'f' + k)).join(''));
+    ['fountain', 'koi', 'turtle', 'duck', 'frog', 'heron', 'bench', 'lantern', 'dragonfly', 'bridge'].filter(id => mine.includes(id)).forEach(id => { // drawn bottom to top: the koi under, the bridge over all
+      const el = add('an ' + id, PETS[id][0].map((fr, k) => art(fr, PETS[id][1], id === 'bridge' ? 6 : id === 'duck' || id === 'koi' || id === 'heron' ? 3 : 4, 'f' + k)).join(''));
       pets[id] = { el, x: cx * PX, y: (cy + ry * .9) * PX, a: hash(id.length, 3, 7) % 628 / 100, f: 0, dir: 1, on: 0, js: -1, next: 0 };
       el.dataset.f = 0; // its first picture shows now, so its size can be measured below
     });
     [...pondFl, ...Object.values(pets)].forEach(o => { o.w2 = o.el.offsetWidth / 2; o.h2 = o.el.offsetHeight / 2; });
+    const shore = (a, out) => { // a spot on the meadow just past the stones, in direction a from the middle
+      for (let r = .8; r < 1.6; r += .01) { const x = Math.round(cx + Math.cos(a) * rx * r), y = Math.round(cy + Math.sin(a) * ry * r), i = y * w + x; if (x >= 0 && y >= 0 && x < w && y < ht && !mask[i] && hasLand[i] !== 2 && dist[i] >= out) return [x * PX, y * PX]; }
+      return [cx * PX, cy * PX]; };
+    const wade = a => { for (let r = 1.1; r > .3; r -= .01) { const x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r; if (m(Math.round(x), Math.round(y)) === 2 && depth[Math.round(y) * w + Math.round(x)] >= 4) return [x * PX, y * PX]; } return [cx * PX, cy * PX]; }; // shallow water near the stones
+    if (pets.lantern) [pets.lantern.x, pets.lantern.y] = shore(-.7, 3);
+    if (pets.bench) [pets.bench.x, pets.bench.y] = shore(2.3, 8);
+    if (pets.fountain) [pets.fountain.x, pets.fountain.y] = [(cx + rx * .3) * PX, (cy - ry * .45) * PX];
+    if (pets.heron) [pets.heron.x, pets.heron.y] = wade(1.95);
+    const hour = +new URLSearchParams(location.search).get('hour') || new Date().getHours(); // ?hour=22 shows the pond at night
+    const night = hour >= 21 || hour < 6, dusk = hour >= 18 && hour < 21, dawn = hour >= 6 && hour < 8;
+    if (night || dusk || dawn) add('shade', '').style.background = night ? 'rgba(14,22,70,.55)' : dusk ? 'rgba(255,110,40,.2)' : 'rgba(255,160,180,.16)';
+    if (pets.lantern && (night || dusk)) { const g = add('glow', ''); g.style.transform = 'translate(' + Math.round(pets.lantern.x) + 'px,' + Math.round(pets.lantern.y - 10) + 'px)'; }
+    const flies = mine.includes('fireflies') ? [...Array(night ? 12 : 6)].map((_, k) => ({ el: add('ff', ''), x: (cx + (Math.random() * 2 - 1) * rx) * PX, y: (cy + (Math.random() * 2 - 1) * ry) * PX, a: Math.random() * 7, k })) : [];
+    flies.forEach(f => { if (!night) f.el.style.opacity = .5; });
     const put = (o, flip, dy = 0, turn = 0) => { o.el.style.transform = 'translate(' + Math.round(o.x - o.w2) + 'px,' + Math.round(o.y - o.h2 + dy) + 'px)' + (turn ? ' rotate(' + turn.toFixed(2) + 'rad)' : '') + (flip ? ' scaleX(-1)' : ''); }; // turn: seen-from-above animals face the way they swim
     const show = (o, k) => { if (o.f !== k) { o.f = k; o.el.dataset.f = k; } };
     // the water, each frame: calm water drifts slowly, the current runs, light glints move about, the waterfall tumbles
@@ -1602,6 +1627,12 @@ async function uiTests(errors) {
         put(o, o.dir < 0);
       }
       if (q.bridge) { const o = q.bridge, at = (rim + w) / 2; o.x = Math.min(at * PX, W - o.w2); o.y = yc(at) * PX; show(o, 0); put(o); } // across the stream, halfway between the pond and the edge
+      if (q.fountain) { show(q.fountain, Math.floor(t * 4) % 2); put(q.fountain); }
+      if (q.lantern) { show(q.lantern, 0); put(q.lantern); }
+      if (q.bench) { show(q.bench, 0); put(q.bench); }
+      if (q.heron) { show(q.heron, t % 6 < .6 ? 1 : 0); put(q.heron, true); } // stands still, now and then dips to fish
+      flies.forEach(f => { f.a += (Math.sin(t * .7 + f.k) * 1.5) * dt; f.x += Math.cos(f.a) * 18 * dt; f.y += Math.sin(f.a) * 18 * dt; // drifting, turning slowly
+        if (Math.hypot((f.x / PX - cx) / rx, (f.y / PX - cy) / ry) > 1.15) f.a += Math.PI * dt * 2; f.el.style.transform = 'translate(' + Math.round(f.x) + 'px,' + Math.round(f.y) + 'px)'; });
       if (!still.matches) requestAnimationFrame(frame); // motion off: one still picture
     })(performance.now());
   }
