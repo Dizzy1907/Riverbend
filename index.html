@@ -740,6 +740,73 @@ window.addEventListener('load', () => {
   lines.forEach(l => console.log(l));
   document.body.append(Object.assign(document.createElement('pre'), { textContent: lines.join('\n') }));
 });
+// screen checks: ?uitest clicks through the real screens the way a player would, then writes the results into <pre id="uitest">.
+// app/uitest.js runs them in a hidden Chrome or Edge. They play with a fresh save and put the old one back when done.
+if (new URLSearchParams(location.search).has('uitest')) {
+  const mine = Object.keys(localStorage).filter(k => k.startsWith('riverbend'));
+  if (!sessionStorage.getItem('riverbend.uitest.saved')) sessionStorage.setItem('riverbend.uitest.saved', JSON.stringify(mine.map(k => [k, localStorage.getItem(k)])));
+  mine.forEach(k => localStorage.removeItem(k));
+  [['lang', 'en'], ['motion', 'off'], ['mute', '1']].forEach(([k, v]) => localStorage.setItem('riverbend.' + k, v)); // motion off: water and win screens come at once
+  if (/HeadlessChrome/.test(navigator.userAgent)) window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16); // a hidden browser draws no frames; the water and the win card wait for frames
+  const errors = []; window.addEventListener('error', e => errors.push(e.message));
+  window.addEventListener('load', () => setTimeout(() => uiTests(errors), 200));
+}
+async function uiTests(errors) {
+  const out = [], $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+  const state = () => ' | saw: pop-up [' + pop().slice(0, 70) + '] buttons [' + buttons().map(b => b.textContent.trim()).join('/') + '] level [' + txt('lvl') + '] ' + txt('turns') + ' lives ' + txt('lives') + ' tokens ' + tokens();
+  const check = (ok, name) => out.push((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : state())), T = STR.en, txt = id => $(id).textContent.replace(/\s+/g, ' ').trim();
+  const pop = () => $('ov').classList.contains('on') ? txt('ov') : '', buttons = () => [...$('ov').querySelectorAll('.b button')];
+  const press = label => { const b = buttons().find(b => b.textContent.trim() === label); if (b) b.click(); return !!b; };
+  const tokens = () => +(localStorage.getItem('riverbend.tokens') || 0), tile = i => $('board').querySelector('[data-i="' + i + '"]');
+  const tapTile = i => tile(i).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  const solve = async (lv, seed) => { let s = newAttempt(lv, seed, false, 5); while (hint(s) >= 0) { const i = hint(s); tapTile(i); s = tap(s, i); } await wait(250); };
+  try {
+    check(pop().startsWith(T.giftTitle), 'first visit of the day: the gift pop-up shows');
+    press(T.collect); await wait(50);
+    check(!pop() && tokens() === 3 && txt('album').endsWith('3'), 'collecting the gift adds 3 tokens and shows them on the map');
+    check($('grid').querySelectorAll('button').length > 3 && txt('pageno') === T.page.replace('{0}', 1), 'the map shows a page of levels');
+    $('grid').querySelector('button').click(); await wait(50);
+    check(!$('board-screen').hidden && txt('lvl') === T.level.replace('{0}', 1), 'level 1 opens');
+    check(pop().startsWith(T.t_basics), 'level 1 shows the welcome tip');
+    press(T.gotIt); await wait(50); check(!pop(), 'Got it closes the tip');
+    await solve(1);
+    check(pop().startsWith(T.won) && buttons().map(b => b.textContent.trim()).join('|') === [T.next, T.replay, T.map].join('|'), 'a win shows the win card with Next, Play again and Map');
+    check(tokens() === 9 && JSON.parse(localStorage.getItem('riverbend.v1')).unlocked === 2, 'a 3-star win pays 6 tokens and opens level 2');
+    press(T.replay); await wait(50);
+    check(!pop() && txt('lvl') === T.level.replace('{0}', 1) && txt('turns') === T.turns.replace('{0}', makeLevel(1).turnLimit), 'Play again restarts level 1 with all its moves');
+    await solve(1); check(tokens() === 9, 'winning a level again pays no more tokens');
+    press(T.map); await wait(50);
+    check(!pop() && !$('map').hidden && $('board-screen').hidden, 'Map on the win card closes it and shows the map');
+    $('grid').querySelectorAll('button')[1].click(); await wait(50);
+    check(txt('lvl') === T.level.replace('{0}', 2) && pop().startsWith(T.t_hearts), 'level 2 opens with the lives tip'); press(T.gotIt); await wait(50);
+    const s2 = newAttempt(2, undefined, false, 5), i2 = s2.lv.river.find(i => !s2.lv.locks.includes(i) && !s2.lv.springs.includes(i)) ?? s2.lv.river.find(i => !s2.lv.locks.includes(i));
+    tapTile(i2); await wait(30); check(!$('undo').disabled, 'a move turns Undo on');
+    $('undo').click(); await wait(30); check(txt('turns') === T.turns.replace('{0}', s2.lv.turnLimit - 1), 'Undo turns the tile back, the move stays spent');
+    for (let k = 1; k < s2.lv.turnLimit; k++) tapTile(i2); await wait(250);
+    check(txt('lives').startsWith('4') && txt('turns') === T.turns.replace('{0}', s2.lv.turnLimit), 'running out of moves costs a life and starts the level over');
+    $('maplink').click(); await wait(50);
+    $('gear').click(); check(!$('settings').hidden, 'the gear opens the settings');
+    $('lang').click(); await wait(50); const langs = buttons().map(b => b.textContent);
+    check(langs.length === 7 && langs.filter(l => l.includes('✓')).length === 1 && langs[0].includes('✓'), 'the language list shows 6 languages with English ticked');
+    press(T.close); await wait(50);
+    $('book').click(); await wait(50); check($('ov').querySelectorAll('.book > span').length === 15 && $('ov').querySelectorAll('.book .pic').length === JSON.parse(localStorage.getItem('riverbend.album')).length, 'the flower book shows 15 places, the collected flowers filled in'); press(T.close);
+    localStorage.setItem('riverbend.tokens', '40'); $('album').click(); await wait(100);
+    check(!$('pond-screen').hidden && txt('wallet') === T.tokensN.replace('{0}', 40) && $('bigpond').querySelectorAll('.fl').length === JSON.parse(localStorage.getItem('riverbend.album')).length, 'the pond page shows the tokens and every collected flower');
+    $('storebtn').click(); await wait(50); const shop = $('ov').querySelectorAll('[data-buy]');
+    check(shop.length === 6 && [...shop].filter(b => b.disabled).length === 2, 'the store shows 6 items, those over 40 tokens greyed out');
+    $('ov').querySelector('[data-buy="frog"]').click(); await wait(50);
+    check(tokens() === 25 && $('bigpond').querySelector('.an.frog') && $('ov').querySelector('[data-buy="frog"]').disabled, 'buying the frog costs 15 and puts it in the pond');
+    press(T.close); $('pondback').click(); await wait(50); check(!$('map').hidden && $('pond-screen').hidden, 'home on the pond page goes back to the map');
+    $('daily').click(); await wait(50); check(txt('lvl') === T.daily && pop().startsWith(T.t_daily), 'the daily river opens with only its own tip'); press(T.gotIt); await wait(50); check(!pop(), 'no more tips on the daily river');
+    await solve(30, dayKey(new Date())); check(pop().startsWith(T.dailyWon) && tokens() === 30, 'winning the daily river pays 5 tokens'); press(T.map); await wait(50);
+    check(txt('daily').startsWith(T.dailyDone), 'the map marks the daily river as done');
+  } catch (e) { check(false, 'the checks themselves crashed: ' + e.message); }
+  check(!errors.length, 'no errors on the page' + (errors.length ? ': ' + errors.join('; ') : ''));
+  out.push(out.every(l => l.startsWith('PASS')) ? 'UI ALL PASS' : 'UI SOME FAILED');
+  const saved = JSON.parse(sessionStorage.getItem('riverbend.uitest.saved') || '[]'); sessionStorage.removeItem('riverbend.uitest.saved');
+  Object.keys(localStorage).filter(k => k.startsWith('riverbend')).forEach(k => localStorage.removeItem(k)); saved.forEach(([k, v]) => localStorage.setItem(k, v)); // the player's own save comes back
+  document.body.append(Object.assign(document.createElement('pre'), { id: 'uitest', textContent: out.join('\n') }));
+}
 </script>
 <script id="ui">
 (function () {

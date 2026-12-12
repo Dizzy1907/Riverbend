@@ -19,6 +19,8 @@ cd app
 npm test
 ```
 
+This runs the rule tests, then the screen checks: a hidden Chrome or Edge opens `index.html?uitest` and clicks through the game like a player (gift, levels, win card, lives, undo, settings, flower book, pond and store, daily river). Your own save is put back afterwards.
+
 ## Android app
 
 `app/` wraps the game with [Capacitor](https://capacitorjs.com). Needs Node.js and Android Studio. On Windows:
