@@ -1054,7 +1054,7 @@ window.addEventListener('load', () => {
 });
 // screen checks: ?uitest clicks through the real screens the way a player would, then writes the results into <pre id="uitest">.
 // app/uitest.js runs them in a hidden Chrome or Edge. They play with a fresh save and put the old one back when done.
-if (new URLSearchParams(location.search).has('uitest')) {
+if (new URLSearchParams(location.search).has('uitest') && ['', 'localhost', '127.0.0.1'].includes(location.hostname)) { // local only: it plays on a blanked save, so a link to the live site must never start it
   const mine = Object.keys(localStorage).filter(k => k.startsWith('riverbend'));
   if (!sessionStorage.getItem('riverbend.uitest.saved')) sessionStorage.setItem('riverbend.uitest.saved', JSON.stringify(mine.map(k => [k, localStorage.getItem(k)])));
   mine.forEach(k => localStorage.removeItem(k));
