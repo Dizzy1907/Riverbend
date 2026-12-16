@@ -1415,6 +1415,31 @@ async function uiTests(errors) {
     return fd;
   }
 
+  // each season dresses the tiles: petals, sandy banks with pebbles, fallen leaves, snow. Channels and water stay as they are, so the puzzle reads the same
+  const BANK = ['#f4bd5c', '#cab48a', '#ffe291', '#e2cda9'];
+  function seasonLook(i, get, set, isGrass) {
+    const isBank = c => BANK.includes(c), atBank = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isBank(get(x + a, y + b)));
+    const scatter = (count, salt, cols, shape, byBank) => { // the same spots on every repaint of a tile
+      const spots = [];
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (isGrass(get(x, y)) && (!byBank || atBank(x, y))) spots.push([hash(x, y, i + salt), x, y]);
+      spots.sort((a, b) => a[0] - b[0]).slice(0, count).forEach(([h, x, y]) => shape.forEach(([a, b], k) => { if (isGrass(get(x + a, y + b))) set(x + a, y + b, cols[(h + k) % cols.length]); }));
+    };
+    const dot = [[0, 0], [1, 0], [0, 1]], plus = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+    if (season === 0) { scatter(4, 201, ['#ff96be', '#ffbed7', '#ff78aa'], dot); scatter(1, 202, ['#ffffff'], plus); }
+    if (season === 1) {
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (isBank(get(x, y))) set(x, y, hash(x, y, i) % 9 === 0 ? '#e6cf96' : '#faeab0');
+      const sand = c => c === '#faeab0' || c === '#e6cf96';
+      for (let k = 0, y = 0; y < T && k < 4; y++) for (let x = 0; x < T && k < 4; x++) if (isGrass(get(x, y)) && sand(get(x + 1, y) || get(x, y + 1)) && hash(x, y, i + 211) % 5 === 0) { k++; dot.forEach(([a, b], n) => { if (isGrass(get(x + a, y + b))) set(x + a, y + b, ['#9696a0', '#bebec8', '#6e6e78'][n]); }); }
+      scatter(1, 212, ['#fff078'], plus);
+    }
+    if (season === 2) { scatter(5, 221, ['#e25023', '#f5821e', '#b4321e', '#f5b428'], [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]], true); scatter(2, 222, ['#e25023', '#96321c'], dot); }
+    if (season === 3) {
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (isBank(get(x, y))) set(x, y, '#ffffff');
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const below = get(x, y + 1); if (get(x, y) === '#ffffff' && (below === '#7c3e21' || below === '#0d93e6')) set(x, y, '#96cdf0'); } // the snow's blue edge over the channel
+      scatter(5, 231, ['#ffffff', '#ffffff', '#c4e2fa'], [[0, 0], [1, 0], [-1, 0], [0, -1], [1, 1]], true);
+    }
+  }
+
   function paintFrame(m, i, kind, frame) {
     const chan = kind === 'block' || !m ? () => false : chanOf(m), // no channel at all: plain grass (practice boards have such tiles)
        depth = depthOf(chan), C = [], isGrass = c => GRASS.includes(c), fd = frame === 'dry' ? null : frame.side < 4 ? flowField(m, frame.side, false) : flowDist(chan);
@@ -1504,6 +1529,7 @@ async function uiTests(errors) {
       rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.' && isGrass(get(ox + x + 1, oy + y + 2))) set(ox + x + 1, oy + y + 2, '#40842b'); }));
       stamp(rows, col, ox, oy);
     }
+    seasonLook(i, get, set, isGrass);
     if (SEASON[season]) C.forEach((c, k) => { C[k] = SEASON[season][c] || c; });
     const G = C, gw = T, Z = 8, cv = document.createElement('canvas'); cv.width = cv.height = T * 8; // painted 8x so browsers that smooth images still show crisp pixels
     const ctx = cv.getContext('2d');
