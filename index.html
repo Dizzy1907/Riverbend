@@ -124,6 +124,9 @@ body.still .pond .ff{animation:none}
 #pondempty{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);margin:0;background:var(--card);border:3px solid var(--ink);padding:10px 16px;width:max-content;max-width:90vw;text-align:center;box-shadow:0 4px 0 var(--ink)}
 .pbar{position:fixed;top:14px;left:14px;display:flex;gap:10px;align-items:center;z-index:7}@media(max-width:600px){.pbar{top:auto;bottom:14px;left:50%;transform:translateX(-50%)}#pondempty{bottom:74px}} /* phones: the top is taken by lives and settings */
 .pbar>*{height:40px;min-height:0;margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap} /* one height, the same as lives and settings */
+#findbtn{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);white-space:nowrap;z-index:7}#findbtn:active{transform:translate(-50%,4px)}@media(max-width:600px){#findbtn{bottom:130px}}
+#hop{position:fixed;inset:0;z-index:8;overflow:hidden;touch-action:manipulation;cursor:pointer;background:#4eae4b}#hopbg{position:absolute;left:0;top:0;image-rendering:pixelated}#hopback{position:absolute;left:14px;top:14px;z-index:1}
+#hopsvg{position:absolute;overflow:visible;outline:none}/* visible: a jump at the home bank rises above the field */#hop .tip{z-index:1;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);margin:0;width:max-content;max-width:90vw;text-align:center;background:var(--card);border:3px solid var(--ink);padding:8px 14px;box-shadow:0 4px 0 var(--ink)}
 .shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shop button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:20px}.shop svg{height:24px;width:auto}
 .wave{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:6px;background:#4eaacb;box-shadow:6px 6px 0 #26728f;animation:sway var(--t) steps(12) var(--dl) infinite alternate}@keyframes sway{to{transform:translateX(48px)}}
 body:not(.menu) .wave{display:none} /* board ponds change with the season; these are the menu's spring water */
@@ -144,7 +147,7 @@ body.still .pond *,body.still .spark,body.still .wave,body.still .lily{animation
 <div id="sky" aria-hidden="true"><canvas id="backdrop"></canvas></div>
 <div id="app">
 <div id="map"><h1>Riverbend</h1><p class="sub">Turn the tiles so the water reaches every flower.</p><svg class="hero w" id="hero" viewBox="0 0 126 26" aria-hidden="true"></svg><div class="modes"><button id="daily"></button><button id="album"></button><button id="book"></button><button id="goals"></button></div><div id="grid"></div><div id="pager"><button id="prevp" aria-label="Previous page"></button><span id="pageno"></span><button id="nextp" aria-label="Next page"></button></div></div>
-<div id="pond-screen" hidden><div class="pond" id="bigpond"></div><div class="pbar"><button id="pondback"></button><button id="daynight"></button><button id="storebtn"></button></div><p class="tip" id="pondempty" hidden></p></div>
+<div id="pond-screen" hidden><div class="pond" id="bigpond"></div><div class="pbar"><button id="pondback"></button><button id="daynight"></button><button id="storebtn"></button></div><button id="findbtn" hidden></button><div id="hop" hidden><canvas id="hopbg"></canvas><button id="hopback"></button><p class="tip" id="hophow"></p><svg id="hopsvg" viewBox="0 0 100 132" tabindex="0" role="button" shape-rendering="crispEdges"></svg></div><p class="tip" id="pondempty" hidden></p></div>
 <div id="board-screen" hidden>
 <div id="bar"><span id="info"><span id="lvl"></span><span class="h" id="hp"></span><span id="turns"></span></span><button id="undo" aria-label="Undo"></button><button id="restart" aria-label="Restart"></button><button id="help"></button><button id="maplink" aria-label="Map"></button></div>
 <div id="coach" hidden></div>
@@ -468,7 +471,7 @@ const STR = {
     t_relax: 'Relax mode', b_relax: 'No turn limit, no lives to lose.\nWins here give no stars and open no new levels.',
     t_help: 'Stuck?', b_help: 'Tap {0} Tip and watch a short ad to see a tile to turn.\nLow on turns? You get +5 instead.\nOut of lives? An ad gives you one more.',
     t_daily: 'Daily river', b_daily: 'A new river every day, made from the date.\nWin it to get a ✓ on the map.',
-    myPond: "My pond", dayNight: "Day / night", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15", replay: "Play again", restart: "Restart", restartAsk: "Start this level over? It costs {0} 1 life.", restartFree: "Start this level over?", goals: "Goals", g_stars: "Earn {0} stars", g_perfect: "Get 3 stars on {0} levels", g_flowers: "Collect {0} flowers", g_streak: "Win the daily river {0} days in a row", g_level: "Reach level {0}", g_pond: "Bring {0} friends to your pond", i_lantern: "Stone lantern", i_fireflies: "Fireflies", i_heron: "Heron", t_ice: "Frozen tiles", b_ice: "Ice spreads in winter. Every 4 turns, ice freezes a tile beside it that you have not touched for 4 turns. One tap breaks new ice; tiles with a snowflake stay frozen for good.", icy: "frozen", t_gates: "Gates", b_gates: 'A wooden gate holds the water back. It opens once water reaches the water wheel, so lead the water there first.\nIf the wheel runs dry, the gate shuts again.', gate: "gate", gateKey: "water wheel that opens the gate", t_cross: "Crossings", b_cross: "Here two rivers cross. A wooden flume carries one stream over the other, so they never mix. Crossings never turn.", crossing: "crossing", t_colours: "Two colours", b_colours: "One spring runs blue, the other golden. Each flower wants water of its own colour, shown by the drop beside it, and the two streams must never meet.", goldSpring: "golden water", wantsGold: "wants golden water", wantsBlue: "wants blue water"
+    findLost: "Bring back: {0}", hopHow: "Tap to jump onto a lily pad.", homeAgain: "{0} is home again!", myPond: "My pond", dayNight: "Day / night", store: "Store", buy: "Buy", owned: "In your pond", tokensN: "{0} tokens", earned: "+{0} tokens", giftTitle: "Daily gift!", giftBody: "Day {0} in a row: +{1} tokens. Come back tomorrow for a bigger one.", collect: "Collect", storeHint: "Earn tokens with new stars, the daily river and the daily gift.", pondEmpty: "Win levels to grow flowers here.", i_frog: "Frog", i_dragonfly: "Dragonfly", i_duck: "Duck", i_turtle: "Turtle", i_koi: "Koi fish", i_bridge: "Wooden bridge", book: "Flower book {0}/15", replay: "Play again", restart: "Restart", restartAsk: "Start this level over? It costs {0} 1 life.", restartFree: "Start this level over?", goals: "Goals", g_stars: "Earn {0} stars", g_perfect: "Get 3 stars on {0} levels", g_flowers: "Collect {0} flowers", g_streak: "Win the daily river {0} days in a row", g_level: "Reach level {0}", g_pond: "Bring {0} friends to your pond", i_lantern: "Stone lantern", i_fireflies: "Fireflies", i_heron: "Heron", t_ice: "Frozen tiles", b_ice: "Ice spreads in winter. Every 4 turns, ice freezes a tile beside it that you have not touched for 4 turns. One tap breaks new ice; tiles with a snowflake stay frozen for good.", icy: "frozen", t_gates: "Gates", b_gates: 'A wooden gate holds the water back. It opens once water reaches the water wheel, so lead the water there first.\nIf the wheel runs dry, the gate shuts again.', gate: "gate", gateKey: "water wheel that opens the gate", t_cross: "Crossings", b_cross: "Here two rivers cross. A wooden flume carries one stream over the other, so they never mix. Crossings never turn.", crossing: "crossing", t_colours: "Two colours", b_colours: "One spring runs blue, the other golden. Each flower wants water of its own colour, shown by the drop beside it, and the two streams must never meet.", goldSpring: "golden water", wantsGold: "wants golden water", wantsBlue: "wants blue water"
   },
   tr: {
     sub: 'Taşları çevir, su her çiçeğe ulaşsın.', subRelax: 'Rahat mod: hamle sınırı yok, yıldız yok, acele yok.',
@@ -495,7 +498,7 @@ const STR = {
     t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, can kaybı yok.\nBurada kazanmak yıldız vermez, yeni bölüm açmaz.',
     t_help: 'Takıldın mı?', b_help: '{0} İpucu’na dokun, kısa bir reklam izle, çevrilecek taşı gör.\nHamlen azsa yerine +5 hamle alırsın.\nCanın bittiyse bir reklam bir can verir.',
     t_daily: 'Günlük nehir', b_daily: 'Her gün tarihten yapılan yeni bir nehir.\nKazanırsan haritada ✓ çıkar.',
-    myPond: "Göletim", dayNight: "Gündüz / gece", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15", replay: "Tekrar oyna", restart: "Yeniden başla", restartAsk: "Bölüme baştan başlansın mı? {0} 1 can harcar.", restartFree: "Bölüme baştan başlansın mı?", goals: "Hedefler", g_stars: "{0} yıldız kazan", g_perfect: "{0} bölümde 3 yıldız al", g_flowers: "{0} çiçek topla", g_streak: "Günlük nehri {0} gün üst üste kazan", g_level: "{0}. bölüme ulaş", g_pond: "Göletine {0} dost getir", i_lantern: "Taş fener", i_fireflies: "Ateş böcekleri", i_heron: "Balıkçıl", t_ice: "Donmuş taşlar", b_ice: "Kışın buz yayılır. Her 4 hamlede buz, 4 hamledir dokunmadığın yanındaki bir taşı dondurur. Yeni buzu tek dokunuş kırar; kar taneli taşlar hep donuk kalır.", icy: "donmuş", t_gates: "Kapaklar", b_gates: 'Tahta bir kapak suyu tutuyor. Su çarka ulaşınca açılır; önce suyu oraya götür.\nÇark susuz kalırsa kapak yine kapanır.', gate: "kapak", gateKey: "kapağı açan su çarkı", t_cross: "Kesişmeler", b_cross: "Burada iki nehir kesişir. Tahta bir oluk bir akıntıyı diğerinin üstünden taşır, karışmazlar. Kesişmeler dönmez.", crossing: "kesişme", t_colours: "İki renk", b_colours: "Bir kaynak mavi, diğeri altın akar. Her çiçek yanındaki damlanın rengindeki suyu ister ve iki akıntı asla buluşmamalı.", goldSpring: "altın su", wantsGold: "altın su ister", wantsBlue: "mavi su ister"
+    findLost: "Geri getir: {0}", hopHow: "Nilüfere zıplamak için dokun.", homeAgain: "{0} yuvasına döndü!", myPond: "Göletim", dayNight: "Gündüz / gece", store: "Dükkân", buy: "Satın al", owned: "Göletinde", tokensN: "{0} jeton", earned: "+{0} jeton", giftTitle: "Günlük hediye!", giftBody: "{0}. gün üst üste: +{1} jeton. Yarın gel, daha büyüğü seni bekliyor.", collect: "Al", storeHint: "Jetonları yeni yıldızlar, günlük nehir ve günlük hediyeyle kazan.", pondEmpty: "Burada çiçek açtırmak için bölüm kazan.", i_frog: "Kurbağa", i_dragonfly: "Yusufçuk", i_duck: "Ördek", i_turtle: "Kaplumbağa", i_koi: "Koi balığı", i_bridge: "Tahta köprü", book: "Çiçek kitabı {0}/15", replay: "Tekrar oyna", restart: "Yeniden başla", restartAsk: "Bölüme baştan başlansın mı? {0} 1 can harcar.", restartFree: "Bölüme baştan başlansın mı?", goals: "Hedefler", g_stars: "{0} yıldız kazan", g_perfect: "{0} bölümde 3 yıldız al", g_flowers: "{0} çiçek topla", g_streak: "Günlük nehri {0} gün üst üste kazan", g_level: "{0}. bölüme ulaş", g_pond: "Göletine {0} dost getir", i_lantern: "Taş fener", i_fireflies: "Ateş böcekleri", i_heron: "Balıkçıl", t_ice: "Donmuş taşlar", b_ice: "Kışın buz yayılır. Her 4 hamlede buz, 4 hamledir dokunmadığın yanındaki bir taşı dondurur. Yeni buzu tek dokunuş kırar; kar taneli taşlar hep donuk kalır.", icy: "donmuş", t_gates: "Kapaklar", b_gates: 'Tahta bir kapak suyu tutuyor. Su çarka ulaşınca açılır; önce suyu oraya götür.\nÇark susuz kalırsa kapak yine kapanır.', gate: "kapak", gateKey: "kapağı açan su çarkı", t_cross: "Kesişmeler", b_cross: "Burada iki nehir kesişir. Tahta bir oluk bir akıntıyı diğerinin üstünden taşır, karışmazlar. Kesişmeler dönmez.", crossing: "kesişme", t_colours: "İki renk", b_colours: "Bir kaynak mavi, diğeri altın akar. Her çiçek yanındaki damlanın rengindeki suyu ister ve iki akıntı asla buluşmamalı.", goldSpring: "altın su", wantsGold: "altın su ister", wantsBlue: "mavi su ister"
   },
   es: {
     sub: 'Gira las piezas para que el agua llegue a cada flor.', subRelax: 'Modo relax: sin límite de movimientos, sin estrellas, sin prisa.',
@@ -522,7 +525,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos ni vidas que perder.\nGanar aquí no da estrellas ni abre niveles.',
     t_help: '¿Atascado?', b_help: 'Toca {0} Pista y mira un anuncio corto para ver qué pieza girar.\n¿Pocos movimientos? Recibes +5.\n¿Sin vidas? Un anuncio te da una más.',
     t_daily: 'Río del día', b_daily: 'Un río nuevo cada día, creado a partir de la fecha.\nGánalo para ver un ✓ en el mapa.',
-    myPond: "Mi estanque", dayNight: "Día / noche", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15", replay: "Jugar de nuevo", restart: "Reiniciar", restartAsk: "¿Empezar el nivel de nuevo? Cuesta {0} 1 vida.", restartFree: "¿Empezar el nivel de nuevo?", goals: "Metas", g_stars: "Gana {0} estrellas", g_perfect: "Consigue 3 estrellas en {0} niveles", g_flowers: "Colecciona {0} flores", g_streak: "Gana el río del día {0} días seguidos", g_level: "Llega al nivel {0}", g_pond: "Lleva {0} amigos a tu estanque", i_lantern: "Farol de piedra", i_fireflies: "Luciérnagas", i_heron: "Garza", t_ice: "Fichas heladas", b_ice: "En invierno el hielo se extiende. Cada 4 turnos, el hielo congela una ficha vecina que no hayas tocado en 4 turnos. Un toque rompe el hielo nuevo; las fichas con copo de nieve siguen heladas para siempre.", icy: "helada", t_gates: "Compuertas", b_gates: 'Una compuerta de madera retiene el agua. Se abre cuando el agua llega a la rueda de agua, así que lleva el agua allí primero.\nSi la rueda se seca, la compuerta se cierra otra vez.', gate: "compuerta", gateKey: "rueda de agua que abre la compuerta", t_cross: "Cruces", b_cross: "Aquí se cruzan dos ríos. Un canal de madera lleva una corriente por encima de la otra, así que nunca se mezclan. Los cruces no giran.", crossing: "cruce", t_colours: "Dos colores", b_colours: "Un manantial corre azul y el otro dorado. Cada flor quiere agua de su color, como indica la gota a su lado, y las dos corrientes nunca deben juntarse.", goldSpring: "agua dorada", wantsGold: "quiere agua dorada", wantsBlue: "quiere agua azul"
+    findLost: "Traer de vuelta: {0}", hopHow: "Toca para saltar a un nenúfar.", homeAgain: "¡{0} ha vuelto a casa!", myPond: "Mi estanque", dayNight: "Día / noche", store: "Tienda", buy: "Comprar", owned: "En tu estanque", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "¡Regalo diario!", giftBody: "Día {0} seguido: +{1} fichas. Vuelve mañana por uno mayor.", collect: "Recoger", storeHint: "Gana fichas con estrellas nuevas, el río del día y el regalo diario.", pondEmpty: "Gana niveles para que crezcan flores aquí.", i_frog: "Rana", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tortuga", i_koi: "Pez koi", i_bridge: "Puente de madera", book: "Libro de flores {0}/15", replay: "Jugar de nuevo", restart: "Reiniciar", restartAsk: "¿Empezar el nivel de nuevo? Cuesta {0} 1 vida.", restartFree: "¿Empezar el nivel de nuevo?", goals: "Metas", g_stars: "Gana {0} estrellas", g_perfect: "Consigue 3 estrellas en {0} niveles", g_flowers: "Colecciona {0} flores", g_streak: "Gana el río del día {0} días seguidos", g_level: "Llega al nivel {0}", g_pond: "Lleva {0} amigos a tu estanque", i_lantern: "Farol de piedra", i_fireflies: "Luciérnagas", i_heron: "Garza", t_ice: "Fichas heladas", b_ice: "En invierno el hielo se extiende. Cada 4 turnos, el hielo congela una ficha vecina que no hayas tocado en 4 turnos. Un toque rompe el hielo nuevo; las fichas con copo de nieve siguen heladas para siempre.", icy: "helada", t_gates: "Compuertas", b_gates: 'Una compuerta de madera retiene el agua. Se abre cuando el agua llega a la rueda de agua, así que lleva el agua allí primero.\nSi la rueda se seca, la compuerta se cierra otra vez.', gate: "compuerta", gateKey: "rueda de agua que abre la compuerta", t_cross: "Cruces", b_cross: "Aquí se cruzan dos ríos. Un canal de madera lleva una corriente por encima de la otra, así que nunca se mezclan. Los cruces no giran.", crossing: "cruce", t_colours: "Dos colores", b_colours: "Un manantial corre azul y el otro dorado. Cada flor quiere agua de su color, como indica la gota a su lado, y las dos corrientes nunca deben juntarse.", goldSpring: "agua dorada", wantsGold: "quiere agua dorada", wantsBlue: "quiere agua azul"
   },
   de: {
     sub: 'Dreh die Teile, bis das Wasser jede Blume erreicht.', subRelax: 'Entspannt: kein Zuglimit, keine Sterne, keine Eile.',
@@ -549,7 +552,7 @@ const STR = {
     t_relax: 'Entspannt', b_relax: 'Kein Zuglimit, keine Leben zu verlieren.\nSiege geben hier keine Sterne und öffnen keine Level.',
     t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp und sieh eine kurze Werbung: Sie zeigt dir ein Teil zum Drehen.\nWenig Züge? Dann gibt es +5.\nKeine Leben? Eine Werbung gibt dir eins.',
     t_daily: 'Tagesfluss', b_daily: 'Jeden Tag ein neuer Fluss, aus dem Datum gebaut.\nGewinne ihn für ein ✓ auf der Karte.',
-    myPond: "Mein Teich", dayNight: "Tag / Nacht", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15", replay: "Nochmal spielen", restart: "Neustart", restartAsk: "Level neu starten? Kostet {0} 1 Leben.", restartFree: "Level neu starten?", goals: "Ziele", g_stars: "Sammle {0} Sterne", g_perfect: "Hol 3 Sterne in {0} Levels", g_flowers: "Sammle {0} Blumen", g_streak: "Gewinne den Tagesfluss {0} Tage in Folge", g_level: "Erreiche Level {0}", g_pond: "Bring {0} Freunde in deinen Teich", i_lantern: "Steinlaterne", i_fireflies: "Glühwürmchen", i_heron: "Reiher", t_ice: "Gefrorene Felder", b_ice: "Im Winter breitet sich Eis aus. Alle 4 Züge friert das Eis ein Nachbarfeld ein, das du 4 Züge lang nicht berührt hast. Ein Tippen bricht neues Eis; Felder mit Schneeflocke bleiben für immer gefroren.", icy: "gefroren", t_gates: "Schleusen", b_gates: 'Ein Holztor hält das Wasser zurück. Es öffnet sich, sobald Wasser das Wasserrad erreicht – leite das Wasser zuerst dorthin.\nLäuft das Rad trocken, schließt das Tor wieder.', gate: "Tor", gateKey: "Wasserrad, das das Tor öffnet", t_cross: "Kreuzungen", b_cross: "Hier kreuzen sich zwei Flüsse. Eine Holzrinne trägt den einen Strom über den anderen, sie mischen sich nie. Kreuzungen drehen sich nicht.", crossing: "Kreuzung", t_colours: "Zwei Farben", b_colours: "Eine Quelle fließt blau, die andere golden. Jede Blume will Wasser in ihrer Farbe, wie der Tropfen daneben zeigt, und die beiden Ströme dürfen sich nie treffen.", goldSpring: "goldenes Wasser", wantsGold: "will goldenes Wasser", wantsBlue: "will blaues Wasser"
+    findLost: "Zurückholen: {0}", hopHow: "Tippe, um auf ein Seerosenblatt zu springen.", homeAgain: "{0} ist wieder da!", myPond: "Mein Teich", dayNight: "Tag / Nacht", store: "Laden", buy: "Kaufen", owned: "In deinem Teich", tokensN: "{0} Münzen", earned: "+{0} Münzen", giftTitle: "Tagesgeschenk!", giftBody: "Tag {0} in Folge: +{1} Münzen. Komm morgen wieder, dann gibt es mehr.", collect: "Einsammeln", storeHint: "Münzen gibt es für neue Sterne, den Tagesfluss und das Tagesgeschenk.", pondEmpty: "Gewinne Level, damit hier Blumen wachsen.", i_frog: "Frosch", i_dragonfly: "Libelle", i_duck: "Ente", i_turtle: "Schildkröte", i_koi: "Koi-Karpfen", i_bridge: "Holzbrücke", book: "Blumenbuch {0}/15", replay: "Nochmal spielen", restart: "Neustart", restartAsk: "Level neu starten? Kostet {0} 1 Leben.", restartFree: "Level neu starten?", goals: "Ziele", g_stars: "Sammle {0} Sterne", g_perfect: "Hol 3 Sterne in {0} Levels", g_flowers: "Sammle {0} Blumen", g_streak: "Gewinne den Tagesfluss {0} Tage in Folge", g_level: "Erreiche Level {0}", g_pond: "Bring {0} Freunde in deinen Teich", i_lantern: "Steinlaterne", i_fireflies: "Glühwürmchen", i_heron: "Reiher", t_ice: "Gefrorene Felder", b_ice: "Im Winter breitet sich Eis aus. Alle 4 Züge friert das Eis ein Nachbarfeld ein, das du 4 Züge lang nicht berührt hast. Ein Tippen bricht neues Eis; Felder mit Schneeflocke bleiben für immer gefroren.", icy: "gefroren", t_gates: "Schleusen", b_gates: 'Ein Holztor hält das Wasser zurück. Es öffnet sich, sobald Wasser das Wasserrad erreicht – leite das Wasser zuerst dorthin.\nLäuft das Rad trocken, schließt das Tor wieder.', gate: "Tor", gateKey: "Wasserrad, das das Tor öffnet", t_cross: "Kreuzungen", b_cross: "Hier kreuzen sich zwei Flüsse. Eine Holzrinne trägt den einen Strom über den anderen, sie mischen sich nie. Kreuzungen drehen sich nicht.", crossing: "Kreuzung", t_colours: "Zwei Farben", b_colours: "Eine Quelle fließt blau, die andere golden. Jede Blume will Wasser in ihrer Farbe, wie der Tropfen daneben zeigt, und die beiden Ströme dürfen sich nie treffen.", goldSpring: "goldenes Wasser", wantsGold: "will goldenes Wasser", wantsBlue: "will blaues Wasser"
   },
   fr: {
     sub: 'Tourne les tuiles pour que l’eau atteigne chaque fleur.', subRelax: 'Mode zen : pas de limite, pas d’étoiles, pas de stress.',
@@ -576,7 +579,7 @@ const STR = {
     t_relax: 'Mode zen', b_relax: 'Pas de limite de coups, pas de vies à perdre.\nGagner ici ne donne pas d’étoiles et n’ouvre pas de niveaux.',
     t_help: 'Bloqué ?', b_help: 'Touche {0} Indice et regarde une courte pub pour voir une tuile à tourner.\nPeu de coups ? Tu en reçois 5 de plus.\nPlus de vies ? Une pub t’en donne une.',
     t_daily: 'Rivière du jour', b_daily: 'Une nouvelle rivière chaque jour, créée à partir de la date.\nGagne-la pour avoir un ✓ sur la carte.',
-    myPond: "Mon étang", dayNight: "Jour / nuit", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15", replay: "Rejouer", restart: "Recommencer", restartAsk: "Recommencer le niveau ? Cela coûte {0} 1 vie.", restartFree: "Recommencer le niveau ?", goals: "Objectifs", g_stars: "Gagne {0} étoiles", g_perfect: "Obtiens 3 étoiles sur {0} niveaux", g_flowers: "Collectionne {0} fleurs", g_streak: "Gagne la rivière du jour {0} jours d’affilée", g_level: "Atteins le niveau {0}", g_pond: "Amène {0} amis dans ton étang", i_lantern: "Lanterne de pierre", i_fireflies: "Lucioles", i_heron: "Héron", t_ice: "Tuiles gelées", b_ice: "En hiver, la glace s’étend. Tous les 4 coups, la glace gèle une tuile voisine que tu n’as pas touchée depuis 4 coups. Un toucher brise la glace neuve ; les tuiles avec un flocon restent gelées pour toujours.", icy: "gelée", t_gates: "Vannes", b_gates: 'Une vanne en bois retient l’eau. Elle s’ouvre quand l’eau atteint la roue à eau : mène d’abord l’eau jusque-là.\nSi la roue est à sec, la vanne se referme.', gate: "vanne", gateKey: "roue à eau qui ouvre la vanne", t_cross: "Croisements", b_cross: "Ici deux rivières se croisent. Une goulotte en bois porte un courant au-dessus de l’autre : ils ne se mélangent jamais. Les croisements ne tournent pas.", crossing: "croisement", t_colours: "Deux couleurs", b_colours: "Une source coule bleue, l’autre dorée. Chaque fleur veut l’eau de sa couleur, montrée par la goutte à côté, et les deux courants ne doivent jamais se rencontrer.", goldSpring: "eau dorée", wantsGold: "veut de l’eau dorée", wantsBlue: "veut de l’eau bleue"
+    findLost: "Ramener : {0}", hopHow: "Touche pour sauter sur un nénuphar.", homeAgain: "{0} est de retour !", myPond: "Mon étang", dayNight: "Jour / nuit", store: "Boutique", buy: "Acheter", owned: "Dans ton étang", tokensN: "{0} jetons", earned: "+{0} jetons", giftTitle: "Cadeau du jour !", giftBody: "{0}e jour d’affilée : +{1} jetons. Reviens demain pour un plus gros.", collect: "Récupérer", storeHint: "Gagne des jetons avec de nouvelles étoiles, la rivière du jour et le cadeau du jour.", pondEmpty: "Gagne des niveaux pour faire pousser des fleurs ici.", i_frog: "Grenouille", i_dragonfly: "Libellule", i_duck: "Canard", i_turtle: "Tortue", i_koi: "Carpe koï", i_bridge: "Pont en bois", book: "Livre des fleurs {0}/15", replay: "Rejouer", restart: "Recommencer", restartAsk: "Recommencer le niveau ? Cela coûte {0} 1 vie.", restartFree: "Recommencer le niveau ?", goals: "Objectifs", g_stars: "Gagne {0} étoiles", g_perfect: "Obtiens 3 étoiles sur {0} niveaux", g_flowers: "Collectionne {0} fleurs", g_streak: "Gagne la rivière du jour {0} jours d’affilée", g_level: "Atteins le niveau {0}", g_pond: "Amène {0} amis dans ton étang", i_lantern: "Lanterne de pierre", i_fireflies: "Lucioles", i_heron: "Héron", t_ice: "Tuiles gelées", b_ice: "En hiver, la glace s’étend. Tous les 4 coups, la glace gèle une tuile voisine que tu n’as pas touchée depuis 4 coups. Un toucher brise la glace neuve ; les tuiles avec un flocon restent gelées pour toujours.", icy: "gelée", t_gates: "Vannes", b_gates: 'Une vanne en bois retient l’eau. Elle s’ouvre quand l’eau atteint la roue à eau : mène d’abord l’eau jusque-là.\nSi la roue est à sec, la vanne se referme.', gate: "vanne", gateKey: "roue à eau qui ouvre la vanne", t_cross: "Croisements", b_cross: "Ici deux rivières se croisent. Une goulotte en bois porte un courant au-dessus de l’autre : ils ne se mélangent jamais. Les croisements ne tournent pas.", crossing: "croisement", t_colours: "Deux couleurs", b_colours: "Une source coule bleue, l’autre dorée. Chaque fleur veut l’eau de sa couleur, montrée par la goutte à côté, et les deux courants ne doivent jamais se rencontrer.", goldSpring: "eau dorée", wantsGold: "veut de l’eau dorée", wantsBlue: "veut de l’eau bleue"
   },
   pt: {
     sub: 'Gire as peças para a água chegar a cada flor.', subRelax: 'Modo relax: sem limite de jogadas, sem estrelas, sem pressa.',
@@ -603,7 +606,7 @@ const STR = {
     t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas, sem vidas a perder.\nVencer aqui não dá estrelas nem abre níveis.',
     t_help: 'Travou?', b_help: 'Toque em {0} Dica e veja um anúncio curto para saber qual peça girar.\nPoucas jogadas? Você ganha +5.\nSem vidas? Um anúncio dá mais uma.',
     t_daily: 'Rio do dia', b_daily: 'Um rio novo todo dia, feito a partir da data.\nVença para ganhar um ✓ no mapa.',
-    myPond: "Meu lago", dayNight: "Dia / noite", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15", replay: "Jogar de novo", restart: "Reiniciar", restartAsk: "Recomeçar o nível? Custa {0} 1 vida.", restartFree: "Recomeçar o nível?", goals: "Metas", g_stars: "Ganhe {0} estrelas", g_perfect: "Consiga 3 estrelas em {0} níveis", g_flowers: "Colecione {0} flores", g_streak: "Vença o rio do dia {0} dias seguidos", g_level: "Chegue ao nível {0}", g_pond: "Leve {0} amigos ao seu lago", i_lantern: "Lanterna de pedra", i_fireflies: "Vaga-lumes", i_heron: "Garça", t_ice: "Peças congeladas", b_ice: "No inverno o gelo se espalha. A cada 4 jogadas, o gelo congela uma peça vizinha que você não tocou por 4 jogadas. Um toque quebra o gelo novo; peças com floco de neve ficam congeladas para sempre.", icy: "congelada", t_gates: "Comportas", b_gates: 'Uma comporta de madeira segura a água. Ela abre quando a água chega à roda d’água, então leve a água até lá primeiro.\nSe a roda secar, a comporta fecha de novo.', gate: "comporta", gateKey: "roda d’água que abre a comporta", t_cross: "Cruzamentos", b_cross: "Aqui dois rios se cruzam. Uma calha de madeira leva uma corrente por cima da outra, então nunca se misturam. Cruzamentos não giram.", crossing: "cruzamento", t_colours: "Duas cores", b_colours: "Uma nascente corre azul e a outra dourada. Cada flor quer água da sua cor, mostrada pela gota ao lado, e as duas correntes nunca devem se encontrar.", goldSpring: "água dourada", wantsGold: "quer água dourada", wantsBlue: "quer água azul"
+    findLost: "Trazer de volta: {0}", hopHow: "Toque para pular num nenúfar.", homeAgain: "{0} voltou para casa!", myPond: "Meu lago", dayNight: "Dia / noite", store: "Loja", buy: "Comprar", owned: "No seu lago", tokensN: "{0} fichas", earned: "+{0} fichas", giftTitle: "Presente do dia!", giftBody: "Dia {0} seguido: +{1} fichas. Volte amanhã para um maior.", collect: "Pegar", storeHint: "Ganhe fichas com estrelas novas, o rio do dia e o presente do dia.", pondEmpty: "Vença níveis para crescer flores aqui.", i_frog: "Sapo", i_dragonfly: "Libélula", i_duck: "Pato", i_turtle: "Tartaruga", i_koi: "Peixe koi", i_bridge: "Ponte de madeira", book: "Livro de flores {0}/15", replay: "Jogar de novo", restart: "Reiniciar", restartAsk: "Recomeçar o nível? Custa {0} 1 vida.", restartFree: "Recomeçar o nível?", goals: "Metas", g_stars: "Ganhe {0} estrelas", g_perfect: "Consiga 3 estrelas em {0} níveis", g_flowers: "Colecione {0} flores", g_streak: "Vença o rio do dia {0} dias seguidos", g_level: "Chegue ao nível {0}", g_pond: "Leve {0} amigos ao seu lago", i_lantern: "Lanterna de pedra", i_fireflies: "Vaga-lumes", i_heron: "Garça", t_ice: "Peças congeladas", b_ice: "No inverno o gelo se espalha. A cada 4 jogadas, o gelo congela uma peça vizinha que você não tocou por 4 jogadas. Um toque quebra o gelo novo; peças com floco de neve ficam congeladas para sempre.", icy: "congelada", t_gates: "Comportas", b_gates: 'Uma comporta de madeira segura a água. Ela abre quando a água chega à roda d’água, então leve a água até lá primeiro.\nSe a roda secar, a comporta fecha de novo.', gate: "comporta", gateKey: "roda d’água que abre a comporta", t_cross: "Cruzamentos", b_cross: "Aqui dois rios se cruzam. Uma calha de madeira leva uma corrente por cima da outra, então nunca se misturam. Cruzamentos não giram.", crossing: "cruzamento", t_colours: "Duas cores", b_colours: "Uma nascente corre azul e a outra dourada. Cada flor quer água da sua cor, mostrada pela gota ao lado, e as duas correntes nunca devem se encontrar.", goldSpring: "água dourada", wantsGold: "quer água dourada", wantsBlue: "quer água azul"
   }
 };
 
@@ -733,6 +736,38 @@ function refund(owned) { // what is still owned, and the tokens to give back
   return { owned: owned.filter(id => !DROPPED.some(d => d[0] === id)), tokens: DROPPED.reduce((t, [id, price]) => owned.includes(id) ? t + price : t, 0) };
 }
 
+// animals wander off while the player is away; a game of lily pad hopping brings each one home. No reward: it is just back in the pond
+const CRITTERS = ['frog', 'dragonfly', 'duck', 'turtle', 'koi', 'heron'];
+function runAway(a, owned, today) { // a: { day, gone } as saved; day: the last visit. The longer away, the more are gone, 3 at most
+  const at = k => new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+  const days = a && Number.isInteger(a.day) && a.day < today ? Math.round((at(today) - at(a.day)) / 864e5) : 0;
+  const gone = (a && Array.isArray(a.gone) ? a.gone : []).filter((id, i, all) => CRITTERS.includes(id) && owned.includes(id) && all.indexOf(id) === i);
+  const free = CRITTERS.filter(id => owned.includes(id) && !gone.includes(id)), r = rng(today);
+  while (gone.length < (days >= 7 ? 3 : days >= 3 ? 2 : days ? 1 : 0) && free.length) gone.push(free.splice(Math.floor(r() * free.length), 1)[0]);
+  return { day: today, gone };
+}
+const HOP_ROWS = 5, PAD_HIT = 8; // about a third to half of each row is pad, so a jump has to be aimed // the field is 100 wide; a jump within PAD_HIT of a pad's middle lands
+function hopLanes(seed, wide = 100) { // rows of pads drifting left and right in turn; v: units a second; sway: two waves that make the pace change all the time
+  const r = rng(seed);
+  return Array.from({ length: HOP_ROWS }, (_, k) => ({ v: (k % 2 ? 1 : -1) * (15 + r() * 9), at: r() * 100, wide, n: Math.max(2, Math.floor(wide / (r() < .5 ? 33 : 50))),
+    sway: [[6, 1.3 + r() * 1.2, r() * 7], [3, 3 + r() * 1.5, r() * 7]] })); // [how far, how fast, where it starts]: together they stall, rush and now and then slip back
+}
+const padXs = (lane, t) => Array.from({ length: lane.n }, (_, j) => (((lane.at + j * lane.wide / lane.n + lane.v * t + (lane.sway || []).reduce((d, [far, fast, ph]) => d + far * Math.sin(fast * t + ph), 0)) % lane.wide) + lane.wide) % lane.wide); // off one side, back on the other
+const hopX = (lanes, f, t) => f.row > 0 && f.row <= HOP_ROWS ? padXs(lanes[f.row - 1], t)[f.pad] : f.x;
+function hopBack(lanes, row, x, t) { // fallen or carried off: onto the closest pad of that row, a little in from the edge
+  const wide = lanes[0].wide, at = Math.max(PAD_HIT + 4, Math.min(wide - PAD_HIT - 4, x));
+  if (row < 1) return { row: 0, pad: 0, x: at };
+  const d = padXs(lanes[row - 1], t).map(p => Math.abs(p - at));
+  return { row, pad: d.indexOf(Math.min(...d)), x: at };
+}
+function hopJump(lanes, f, t) { // one row ahead from where the animal is now; a miss puts it one row back
+  const x = hopX(lanes, f, t), wide = lanes[0].wide;
+  if (f.row >= HOP_ROWS) return { row: HOP_ROWS + 1, pad: 0, x };
+  const d = padXs(lanes[f.row], t).map(p => Math.min(Math.abs(p - x), wide - Math.abs(p - x))), off = Math.min(...d);
+  if (off <= PAD_HIT) return { row: f.row + 1, pad: d.indexOf(off), x };
+  return Object.assign(hopBack(lanes, Math.max(0, f.row - 1), x, t), { splash: x });
+}
+
 // goals: each pays its tokens once, when collected; counts come from progress, the flower book, the daily streak and the pond
 const GOALS = [['stars10', 'stars', 10, 10], ['stars30', 'stars', 30, 20], ['stars60', 'stars', 60, 40], ['perfect10', 'perfect', 10, 25],
   ['flowers5', 'flowers', 5, 10], ['flowers15', 'flowers', 15, 40], ['streak3', 'streak', 3, 15], ['streak7', 'streak', 7, 30],
@@ -850,6 +885,18 @@ function runTests() {
     assert(buy(wal.tokens, wal.owned, 'frog') === null && buy(5, [], 'duck') === null && buy(99, [], 'dragon') === null, 'no double buys, no debt, no made-up items');
     for (let L = 176; L <= 200; L++) { const lv = makeLevel(L); if (!lv.swing.length || !lv.ice.length) continue;
       const hist = Array.from({ length: 40 }, (_, k) => lv.river[k % 3]); assert(![...iceOf(lv, hist).keys()].some(i => lv.swing.includes(i)), 'ice never spreads onto a swinging tile, level ' + L); }
+    { const mine = ['frog', 'duck', 'koi', 'heron', 'bridge'], after = d => runAway({ day: 20261201, gone: [] }, mine, d).gone;
+      assert([20261201, 20261202, 20261204, 20261208, 20270101].map(d => after(d).length).join() === '0,1,2,3,3', 'longer away, more animals gone, 3 at most');
+      assert(after(20270101).every(id => CRITTERS.includes(id)) && runAway(null, mine, 20261201).gone.length === 0, 'only animals run away, and nobody on a first visit');
+      assert(runAway({ day: 20261201, gone: ['duck', 'duck', 'x'] }, mine, 20261201).gone.join() === 'duck' && runAway({ day: 20261201, gone: ['koi'] }, ['frog'], 20261202).gone.join() === 'frog', 'the missing wait, but only owned ones'); }
+    for (let seed = 1; seed <= 200; seed++) for (const step of [.05, .6]) for (const wide of [100, 190]) { const lanes = hopLanes(seed, wide); let f = { row: 0, pad: 0, x: wide / 2 }, t = 0; // .6: the steps with animations off
+      for (; t < 120 && f.row <= HOP_ROWS; t += step) { const n = hopJump(lanes, f, t); if (n.splash === undefined) f = n; }
+      assert(f.row > HOP_ROWS && lanes.every(l => l.n * 2 * PAD_HIT <= wide / 2), 'the animal can get home but has to aim, seed ' + seed + ' step ' + step + ' width ' + wide); }
+    { const lanes = [50, 75, 50, 50, 50].map(at => ({ v: 0, at, n: 2, wide: 100 }));
+      const on = hopJump(lanes, { row: 0, pad: 0, x: 50 }, 0), miss = hopJump(lanes, on, 0);
+      assert(on.row === 1 && miss.row === 0 && miss.splash === 50, 'a jump lands on a pad or splashes one row back'); }
+    for (let seed = 1; seed <= 100; seed++) { const lanes = hopLanes(seed, 160), c = hopBack(lanes, 2, 160, seed), near = Math.min(...padXs(lanes[1], seed).map(p => Math.abs(p - 148)));
+      assert(c.row === 2 && Math.abs(hopX(lanes, c, seed) - 148) === near && hopBack(lanes, 0, 0, seed).x === PAD_HIT + 4, 'carried off the map: the closest pad one row back, seed ' + seed); }
     { const r = refund(['frog', 'fountain', 'bench']); assert(r.tokens === 85 && r.owned.join() === 'frog', 'dropped shop items are paid back');
       assert(refund(r.owned).tokens === 0 && refund([]).tokens === 0, 'and only once'); }
     for (const key in DRILLS) { // every practice board starts unsolved and is solved by following the blinking tile
@@ -1786,7 +1833,7 @@ async function uiTests(errors) {
   $('gear').innerHTML = icon('gear'); $('gear').onclick = () => openSettings($('settings').hidden);
   document.addEventListener('click', e => { if (!$('settings').hidden && !$('corner').contains(e.target)) openSettings(false); }); // a tap elsewhere closes it
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) { openSettings(false); $('gear').focus(); } });
-  $('undo').innerHTML = icon('undo'); $('restart').innerHTML = icon('restart'); $('maplink').innerHTML = icon('home'); $('pondback').innerHTML = icon('home');
+  $('undo').innerHTML = icon('undo'); $('restart').innerHTML = icon('restart'); $('maplink').innerHTML = icon('home'); $('pondback').innerHTML = icon('home'); $('hopback').innerHTML = icon('home'); $('hopback').setAttribute('aria-label', say('map'));
   [['undo', 'undo'], ['restart', 'restart'], ['maplink', 'map'], ['pondback', 'map'], ['gear', 'settings'], ['prevp', 'prevPage'], ['nextp', 'nextPage']].forEach(([id, k]) => $(id).setAttribute('aria-label', say(k)));
   $('lang').textContent = say('language') + ': ' + LANGS[lang];
   $('again').textContent = say('again');
@@ -1849,35 +1896,111 @@ async function uiTests(errors) {
   const PONDPX = 4; // one pond pixel is this many screen pixels
   const FAST = 50, CALM = 6; // the current's and the calm water's speed, screen px a second
   let pondRun = 0, pondFl = [], pondAt = () => 0; // pondRun: id of the running pond loop; pondAt(x, y): what is at a screen point: 0 land, 2 calm water, 3 stream
-  function openPond() { // the pond page: a stone-rimmed pond in a lush meadow; a waterfall pours in at the top, a stream leaves under the bridge at the bottom, round and round forever
-    const have = album(), mine = owned(), p = $('bigpond'), Z = innerWidth < 500 ? .6 : 1, W = innerWidth / Z, H = innerHeight / Z, PX = PONDPX, run = ++pondRun; // phones: draw a bigger page and shrink it, so nothing looks crammed
-    Object.assign(p.style, { width: W + 'px', height: H + 'px', transform: 'scale(' + Z + ')', transformOrigin: '0 0' });
-    $('storebtn').textContent = say('store');
-    $('pondempty').textContent = say('pondEmpty'); $('pondempty').hidden = !!have.length;
-    p.setAttribute('role', 'img'); p.setAttribute('aria-label', say('myPond') + ': ' + have.length + '/15 ' + say('flower') + (mine.length ? ', ' + mine.map(id => say('i_' + id)).join(', ') : ''));
-    p.textContent = '';
-    const water = document.createElement('canvas'), w = water.width = Math.ceil(W / PX), ht = water.height = Math.ceil(H / PX); p.appendChild(water);
-    // the shape, in pond pixels: a round pond; its current runs from the waterfall at the top to the stream at the bottom
-    const cx = w * .5, cy = ht * .52, rx = w * (Z < 1 ? .39 : .36), ry = Math.min(ht * .28, rx * 1.1), rw = Math.max(4, ht * .04), xc = y => cx + Math.sin(y / ht * Math.PI * 2) * rw * .4; // xc: the current's middle, running from top to bottom
-    const inPond = (x, y) => { const dx = (x - cx) / rx, dy = (y - cy) / ry, th = Math.atan2(dy, dx); return Math.hypot(dx, dy) < 1 + .06 * Math.sin(3 * th + 1) + .04 * Math.sin(5 * th + 2) + .02 * Math.sin(9 * th); };
-    let lip = 0; while (lip < cy && !inPond(cx, lip)) lip++; let rim = Math.ceil(cy); while (rim < ht && inPond(cx, rim)) rim++; // where the waterfall comes in, and where the stream goes out
-    const fm = Math.round(cx), fa = fm - 8, fb = fm + 7, base = lip + 3, crest = base - 26; // the waterfall: its middle and sides, its foot and the cliff edge it pours over
-    const mask = new Uint8Array(w * ht); // 0 land, 2 calm water, 3 the current, 4 the waterfall, 5 the brook on the cliff top
-    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const d = Math.abs(x + .5 - xc(y + .5)), inP = inPond(x + .5, y + .5);
-      const pool = ((x + .5 - fm) / 14) ** 2 + ((y + .5 - base - 2) / 8) ** 2 < 1;
-      mask[y * w + x] = x >= fa && x <= fb && y >= crest && y < base ? 4 : inP ? (d < rw * 1.5 ? 3 : 2) : y > cy && d < rw || pool ? 3 : x > fa && x < fb && y < crest ? 5 : 0; }
-    const m = (x, y) => x < 0 || y < 0 || x >= w || y >= ht ? -1 : mask[y * w + x];
-    pondAt = (sx, sy) => { const v = m(Math.floor(sx / PX), Math.floor(sy / PX)); return v >= 0 ? v : sy > 0 && Math.abs(sx / PX - xc(sy / PX)) < rw ? 3 : 0; }; // off the bottom of the screen, only the stream goes on
+  // the lily pad hop: tap to jump ahead and bring a missing animal home
+  const away = () => { const a = runAway(readJSON('riverbend.away', null), owned(), dayKey(new Date())); store('riverbend.away', JSON.stringify(a)); return a.gone; };
+  let hopRun = 0, hopTap = () => {};
+  const hopPads = []; // pixel lily pads, coloured like the flower tiles' pads, the notch facing four ways
+  function hopPad(k) {
+    if (hopPads[k]) return hopPads[k];
+    const N = 16, c = document.createElement('canvas'), x2 = c.getContext('2d'), [nx, ny] = [[1, -1], [1, 1], [-1, 1], [-1, -1]][k]; c.width = c.height = N;
+    const has = (dx, dy) => { const u = dx * nx, t = dy * ny; return Math.hypot(dx, dy) < 7.8 && !(u > 0 && t > 0 && Math.abs(u - t) < .5 + (u + t) * .28); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = x - 7.5, dy = y - 7.5, r = Math.hypot(dx, dy); if (!has(dx, dy)) continue;
+      const rim = !has(dx + 1, dy) || !has(dx - 1, dy) || !has(dx, dy + 1) || !has(dx, dy - 1), vein = r > 2 && Math.abs(Math.sin(Math.atan2(dy, dx) * 4 + .4)) < .24;
+      x2.fillStyle = rim ? '#11551f' : vein ? '#218f37' : r > 5.4 && dx + dy < -3 ? '#7fe06a' : '#35b84a'; x2.fillRect(x, y, 1, 1); }
+    return hopPads[k] = c.toDataURL();
+  }
+  function openHop(id) {
+    const svg = $('hopsvg'), run = ++hopRun, Y = row => row > HOP_ROWS ? 9 : 120 - row * 18;
+    $('hop').hidden = false; svg.textContent = ''; $('hophow').textContent = say('hopHow'); svg.setAttribute('aria-label', say('hopHow'));
+    const fw = Math.min(innerWidth, 520, (innerHeight - 130) * 100 / 132), fh = fw * 1.32, top = Math.max(0, (innerHeight - fh) / 2), wide = innerWidth * 100 / fw, lanes = hopLanes(Date.now(), wide); // the map is the whole screen
+    Object.assign(svg.style, { width: innerWidth + 'px', height: fh + 'px', left: '0px', top: top + 'px' }); svg.setAttribute('viewBox', '0 0 ' + wide + ' 132');
+    const paintRiver = hopScene(top + fw * .2, top + fw * 1.12);
+    const fx = el('g', {}, svg); // under the pads: fish shadows and rings on the water
+    const fish = [0, 1, 2].map(k => { const g = el('g', { opacity: .8 }, fx); g.innerHTML = PETS.koi[0].slice(0, 3).map(fr => art(fr, PETS.koi[1], .6, 'f')).join(''); return { g, y: 30 + k * 31 + 9, v: (k % 2 ? -1 : 1) * (5 + k * 2), at: k * 41 }; }); // koi swimming under the pads
+    const pads = lanes.map((l, k) => Array.from({ length: l.n }, (_, j) => { const g = el('g', {}, svg); // drawn three times, so a pad slides over the edge
+      [-wide, 0, wide].forEach(dx => el('image', { x: dx - 8, y: -8, width: 16, height: 16, href: hopPad((k + j) % 4) }, g)); return g; }));
+    const shade = el('ellipse', { rx: 6, ry: 2, fill: '#06324f', opacity: 0 }, svg), pet = el('g', {}, svg), top2 = el('g', {}, svg); // top2: drops and sparkles
+    const rows = PETS[id][0][0], u = 16 / Math.max(rows.length, rows[0].length), w = rows[0].length * u, h = rows.length * u;
+    pet.innerHTML = PETS[id][0].map((fr, k) => art(fr, PETS[id][1], u, 'f' + k)).join('');
+    const air = { frog: [2], duck: [4, 5], heron: [3, 4], turtle: [1], koi: [1, 2], dragonfly: [0, 1] }[id], calm = id === 'dragonfly' ? [0, 1] : id === 'koi' ? [0, 1, 0, 2] : [0]; // pictures in the air, and at rest
+    const show = k => [...pet.children].forEach((c, i) => c.setAttribute('display', i === k ? 'inline' : 'none'));
+    let f = { row: 0, pad: 0, x: wide / 2 }, jump = null, done = 0, landed = -1e9, sunk = null, face = 1, wt = -1e9, bits = [], lastX = null;
+    const ring = (x, y, t0, size) => bits.push({ e: el('ellipse', { cx: x, cy: y, fill: 'none', stroke: '#e0f5ff' }, fx), t0, life: 600, size });
+    const spray = (x, y, t0, n, cols, up) => { for (let k = 0; k < n; k++) { const a = Math.PI * (1 + (k + .5) / n), v = up * (.6 + Math.random() * .8);
+      bits.push({ e: el('rect', { width: 1.6, height: 1.6, fill: cols[k % cols.length] }, top2), t0, life: 500 + Math.random() * 400, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 1.6 }); } };
+    const t0 = performance.now(), time = now => { const t = Math.max(0, now - t0) / 1000; return still.matches ? Math.floor(t / .6) * .6 : t; }; // animations off: the pads move in steps
+    hopTap = () => {
+      if (done || jump || sunk) return;
+      const now = performance.now(), t = time(now), was = f.row, from = [hopX(lanes, f, t), Y(was)], n = hopJump(lanes, f, t), miss = n.splash !== undefined;
+      f = n; if (f.row > HOP_ROWS) done = now;
+      lastX = hopX(lanes, f, t);
+      if (still.matches) { sound(miss ? SND.trickle : done ? SND.bloom(0) : SND.turn); if (miss) buzz(30); return; }
+      sound(SND.turn); jump = { from, t0: now, miss: miss ? [n.splash, Y(was + 1)] : null }; // a miss flies to the row it aimed for
+    };
+    (function frame(now) {
+      if (run !== hopRun || $('hop').hidden) return;
+      const t = time(now), moving = !still.matches;
+      if (now - wt > 90) { wt = now; paintRiver(t); }
+      fish.forEach(o => { const x = (((o.at + o.v * t) % (wide + 30)) + wide + 30) % (wide + 30) - 15, dir = Math.sign(o.v), tail = [0, 1, 0, 2][Math.floor(t * 6 + o.at) % 4];
+        [...o.g.children].forEach((c, k) => c.setAttribute('display', k === tail ? 'inline' : 'none'));
+        o.g.setAttribute('transform', 'translate(' + (x - dir * 7).toFixed(1) + ' ' + (o.y - 3 + Math.sin(t + o.at) * 2).toFixed(1) + ') scale(' + dir + ' 1)'); });
+      lanes.forEach((l, k) => padXs(l, t).forEach((x, j) => { const under = f.row === k + 1 && f.pad === j && !jump, dip = under ? Math.max(0, 1 - (now - landed) / 300) * .2 : 0;
+        pads[k][j].setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + (Y(k + 1) + (moving ? Math.sin(t * 2.2 + k * 2 + j * 3) * .8 : 0) + dip * 6).toFixed(1) + ')'); }));
+      let x = hopX(lanes, f, t), y = Y(f.row), lift = 0, sx = 1, sy = 1, pose = calm[Math.floor(t * 5) % calm.length], ride = f.row > 0 && f.row <= HOP_ROWS;
+      if (ride) { face = lanes[f.row - 1].v < 0 ? -1 : 1; if (moving) y += Math.sin(t * 2.2 + (f.row - 1) * 2 + f.pad * 3) * .8; }
+      if (ride && !jump && !sunk) {
+        if (lastX !== null && Math.abs(x - lastX) > wide / 2) { // it wrapped round: the pad went off the map
+          const from = [lastX < wide / 2 ? 0 : wide, y]; f = hopBack(lanes, f.row - 1, from[0], t); lastX = null; sound(SND.turn); buzz(30);
+          x = hopX(lanes, f, t); y = Y(f.row); ride = f.row > 0; if (moving) { jump = { from, t0: now, miss: null }; [x, y] = from; } } else lastX = x; }
+      if (jump) {
+        const p = Math.min(1, (now - jump.t0) / 320), to = jump.miss || [x, y];
+        x = jump.from[0] + (to[0] - jump.from[0]) * p; y = jump.from[1] + (to[1] - jump.from[1]) * p; lift = Math.sin(p * Math.PI) * 13;
+        sy = 1 + Math.sin(p * Math.PI) * .25; sx = 2 - sy; pose = air[Math.floor(t * 10) % air.length];
+        if (p === 1) { if (jump.miss) { sunk = { x, y, t0: now }; spray(x, y, now, 14, ['#ffffff', '#bfeafa', '#62c6e8'], 28); ring(x, y, now, 14); ring(x, y, now + 150, 10); sound(SND.trickle); buzz(30); }
+          else { landed = now; if (f.row <= HOP_ROWS) ring(x, y + 2, now, 11); else spray(x, y, now, 18, ['#ffd043', '#ff6d93', '#ffffff', '#80e439'], 36); if (done) { done = now; sound(SND.bloom(0)); } } jump = null; }
+      } else if (sunk) { // under water for a moment, then up again one row back
+        const p = (now - sunk.t0) / 500; x = sunk.x; y = sunk.y + p * 5; sy = Math.max(.05, 1 - p); if (p >= 1) { f = hopBack(lanes, f.row, sunk.x, t); lastX = null; sunk = null; landed = now; }
+      } else {
+        const squash = Math.max(0, 1 - (now - landed) / 200) * .25; sy = 1 - squash + (moving ? Math.sin(t * 4) * .03 : 0); sx = 1 + squash;
+        if (done && moving) { const p = ((now - done) / 420) % 1; lift = Math.abs(Math.sin(p * Math.PI)) * 7; pose = air[Math.floor(t * 8) % air.length]; if (p < .05) spray(x, y, now, 4, ['#ffd043', '#ff6d93', '#ffffff'], 22); }
+      }
+      show(pose);
+      pet.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + (y + h / 2 - lift).toFixed(1) + ') scale(' + (sx * face).toFixed(2) + ' ' + sy.toFixed(2) + ') translate(' + (-PETS[id][0][pose][0].length * u / 2).toFixed(1) + ' ' + (-PETS[id][0][pose].length * u).toFixed(1) + ')'); // each picture has its own size // squashes and stretches about its feet
+      shade.setAttribute('cx', x); shade.setAttribute('cy', y + h / 2); shade.setAttribute('opacity', lift ? .35 - lift / 60 : 0);
+      bits = bits.filter(b => { const p = (now - b.t0) / b.life; if (p >= 1) { b.e.remove(); return false; }
+        if (b.size) { b.e.setAttribute('rx', Math.max(0, p * b.size).toFixed(1)); b.e.setAttribute('ry', Math.max(0, p * b.size * .5).toFixed(1)); b.e.setAttribute('opacity', (1 - Math.max(0, p)).toFixed(2)); }
+        else { const s = (now - b.t0) / 1000; b.e.setAttribute('x', (b.x + b.vx * s).toFixed(1)); b.e.setAttribute('y', (b.y + b.vy * s + 60 * s * s).toFixed(1)); } return true; });
+      if (done && !jump && now - done > 1600) { store('riverbend.away', JSON.stringify({ day: dayKey(new Date()), gone: away().filter(g => g !== id) })); closeHop(); toast(say('homeAgain', say('i_' + id))); return; }
+      requestAnimationFrame(frame);
+    })(t0);
+    svg.focus();
+  }
+  // a river across the whole screen between the two heights (screen px), painted like the pond; returns a function that moves the water
+  function hopScene(y0, y1) {
+    const Z = innerWidth < 500 ? .6 : 1, PX = PONDPX, W = innerWidth / Z, H = innerHeight / Z, cv = $('hopbg'), w = cv.width = Math.ceil(W / PX), ht = cv.height = Math.ceil(H / PX);
+    cv.style.width = w * PX * Z + 'px'; cv.style.height = ht * PX * Z + 'px';
+    const top = y0 / Z / PX, bot = y1 / Z / PX, mask = new Uint8Array(w * ht), stones = [];
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) mask[y * w + x] = y + .5 > top + Math.sin(x * .11) * 1.5 && y + .5 < bot + Math.sin(x * .09 + 2) * 1.5 ? 2 : 0;
+    [[top, 0, -1], [bot, 2, 1]].forEach(([edge, ph, out]) => { for (let x = 0, k = 0; x < w + 4; k++) { const r = 3 + hash(k, out + 2, 77) % 3; stones.push([x, edge + Math.sin(x * (out < 0 ? .11 : .09) + ph) * 1.5 + out * 1.5, r * 1.2, r]); x += r * 1.8; } });
+    const { col, land, hasLand, shade } = paintShore(w, ht, mask, stones, PX), wx = cv.getContext('2d'), img = wx.createImageData(w, ht), px = new Uint32Array(img.data.buffer);
+    const STREAK = col('#78d3ee'), SPARK = col('#cbf3ff'), SHADOW = col('#104770');
+    return t => {
+      const flow = Math.floor(t * CALM * 2 / PX);
+      for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const i = y * w + x, xs = x - flow;
+        px[i] = !mask[i] ? land[i] : hasLand[i - w] && !mask[i - w] ? SHADOW : (xs & 3) < 3 && hash(xs >> 2, y, 11) % 29 === 0 ? STREAK : hash(x, y, Math.floor(t * 2)) % 997 === 0 ? SPARK : shade(i); }
+      wx.putImageData(img, 0, 0);
+    };
+  }
+  const closeHop = () => { $('hop').hidden = true; openPond(); };
+  $('hop').addEventListener('pointerdown', e => { if (!e.target.closest('button')) hopTap(); }); // a tap anywhere jumps
+  $('hopsvg').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hopTap(); } });
+  $('hopback').onclick = closeHop;
+
+  // the painted shore, shared by the pond page and the hop: stones, a lush meadow round them, and how deep each water pixel is. mask: 0 land, else water
+  function paintShore(w, ht, mask, stones, PX) {
     const col = c => (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0;
     const land = new Uint32Array(w * ht), hasLand = new Uint8Array(w * ht);
     const dab = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < ht && !mask[y * w + x]) { land[y * w + x] = col(c); hasLand[y * w + x] = 1; } };
-    // stones all round the shore, half in the water; gaps for the waterfall and the stream
-    const stones = [], keep = (x, y) => !(Math.abs(x - cx) < rw + 3 && y > rim - 6) && !(Math.abs(x - fm) < 15 && y < base + 7); // gaps for the waterfall and the stream
-    for (let a = 0, k = 0; a < Math.PI * 2; k++) { const r = 3 + hash(k, 1, 77) % 3; let ex = cx + Math.cos(a) * rx, ey = cy + Math.sin(a) * ry; for (let s = 0; s < 40 && inPond(ex, ey); s++) { ex += Math.cos(a) * .6; ey += Math.sin(a) * .6; }
-      if (keep(ex, ey)) stones.push([ex, ey, r * 1.2, r]); a += (r * 1.7) / Math.hypot(rx * Math.sin(a), ry * Math.cos(a)); }
-    for (let y = base - 2, k = 0; y > crest - 2; y -= 5, k++) [-1, 1].forEach(side => stones.push([fm + side * (12 + k % 2), y, 4.5, 4], [fm + side * (19 - k % 2), y + 2, 4.5, 3.5])); // the rock wall the waterfall pours down
-    [-1, 1].forEach(side => { stones.push([fm + side * 25, base - 4, 4.5, 4], [fm + side * 26, base - 14, 4, 3.5], [fm + side * 31, base - 2, 4, 3], [fm + side * 15, base + 4, 5, 4]); // its shoulders, and the rim of the plunge pool
-      for (let y = crest - 6; y > -4; y -= 6) stones.push([fm + side * 11, y, 4, 3.5]); }); // the banks of the brook above it
     stones.forEach(([sx, sy, ax, ay], k) => { for (let y = Math.floor(sy - ay - 1); y <= sy + ay + 1; y++) for (let x = Math.floor(sx - ax - 1); x <= sx + ax + 1; x++) {
       const e = ((x + .5 - sx) / ax) ** 2 + ((y + .5 - sy) / ay) ** 2; if (e > 1 || x < 0 || y < 0 || x >= w || y >= ht) continue; mask[y * w + x] = 0;
       const lx = (x + .5 - sx) / ax, ly = (y + .5 - sy) / ay, c = e > .78 ? '#5e5345' : lx + ly < -.7 ? (ly < -.4 && hash(k, x, 5) % 3 === 0 ? '#7fa849' : '#e2d4bf') : lx + ly > .6 ? '#8a7d68' : hash(x, y, k) % 9 ? '#b8a990' : '#a3947c';
@@ -1902,10 +2025,41 @@ async function uiTests(errors) {
     for (let gy = 6; gy < ht - 4; gy += 15) for (let gx = 6; gx < w - 4; gx += 15) { const hh = hash(gx, gy, 51), x = gx + hh % 9 - 4, y = gy + (hh >>> 4) % 9 - 4, kind = (hh >>> 9) % 8; if (top(x, y) || dist[y * w + x] < 12) continue; // further out: trees, bushes, flowers, stones
       if (kind < 2) blob(x, y, 6 + hh % 2, ['#246e2a', '#318c37', '#52b248']); else if (kind < 4) { blob(x, y, 3, ['#2f7a30', '#409a3d', '#64c053']); if (hh % 2) [[-1, -1], [1, 0], [0, 1], [-1, 1], [1, -2]].forEach(([a, b], k) => dab(x + a, y + b, k % 2 ? '#c8213e' : '#e82d4a')); }
       else if (kind === 4) pinks(x, y); else if (kind === 5) { for (let b = -2; b <= 2; b++) for (let a = -3; a <= 3; a++) { const e = (a / 3.2) ** 2 + (b / 2.2) ** 2; if (e < 1) dab(x + a, y + b, b < -.5 && a < 1 ? '#d4cabb' : a + b > 1.5 ? '#7d7569' : '#a89e90'); } } else if (kind === 6) fern(x, y); }
-    // water: deeper and darker near the stones, bright turquoise in the middle; a few clusters of lily pads lie still on it
     const depth = new Uint8Array(w * ht); q = []; for (let i = 0; i < w * ht; i++) if (mask[i] === 2 || mask[i] === 3) { if ([i - 1, i + 1, i - w, i + w].some(j => j < 0 || j >= w * ht || !(mask[j] === 2 || mask[j] === 3))) { depth[i] = 1; q.push(i); } }
     for (let d = 2; d <= 16 && q.length; d++) { const nq = []; for (const i of q) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < w * ht && (mask[j] === 2 || mask[j] === 3) && !depth[j]) { depth[j] = d; nq.push(j); } q = nq; }
     const WATER = ['#145282', '#17629a', '#1d7ab0', '#2291c4', '#29a5d4', '#31b8df'].map(col), shade = i => WATER[Math.min(5, ((depth[i] || 16) - 1) / 3 | 0)];
+    return { col, land, hasLand, depth, shade, WATER, dist };
+  }
+
+  function openPond() { // the pond page: a stone-rimmed pond in a lush meadow; a waterfall pours in at the top, a stream leaves under the bridge at the bottom, round and round forever
+    const gone = away(), have = album(), mine = owned().filter(id => !gone.includes(id)), p = $('bigpond'), Z = innerWidth < 500 ? .6 : 1, W = innerWidth / Z, H = innerHeight / Z, PX = PONDPX, run = ++pondRun; // phones: draw a bigger page and shrink it, so nothing looks crammed
+    Object.assign(p.style, { width: W + 'px', height: H + 'px', transform: 'scale(' + Z + ')', transformOrigin: '0 0' });
+    $('storebtn').textContent = say('store');
+    $('findbtn').hidden = !gone.length; if (gone.length) { $('findbtn').textContent = say('findLost', say('i_' + gone[0])); $('findbtn').onclick = () => openHop(gone[0]); }
+    $('pondempty').textContent = say('pondEmpty'); $('pondempty').hidden = !!have.length;
+    p.setAttribute('role', 'img'); p.setAttribute('aria-label', say('myPond') + ': ' + have.length + '/15 ' + say('flower') + (mine.length ? ', ' + mine.map(id => say('i_' + id)).join(', ') : ''));
+    p.textContent = '';
+    const water = document.createElement('canvas'), w = water.width = Math.ceil(W / PX), ht = water.height = Math.ceil(H / PX); p.appendChild(water);
+    // the shape, in pond pixels: a round pond; its current runs from the waterfall at the top to the stream at the bottom
+    const cx = w * .5, cy = ht * .52, rx = w * (Z < 1 ? .39 : .36), ry = Math.min(ht * .28, rx * 1.1), rw = Math.max(4, ht * .04), xc = y => cx + Math.sin(y / ht * Math.PI * 2) * rw * .4; // xc: the current's middle, running from top to bottom
+    const inPond = (x, y) => { const dx = (x - cx) / rx, dy = (y - cy) / ry, th = Math.atan2(dy, dx); return Math.hypot(dx, dy) < 1 + .06 * Math.sin(3 * th + 1) + .04 * Math.sin(5 * th + 2) + .02 * Math.sin(9 * th); };
+    let lip = 0; while (lip < cy && !inPond(cx, lip)) lip++; let rim = Math.ceil(cy); while (rim < ht && inPond(cx, rim)) rim++; // where the waterfall comes in, and where the stream goes out
+    const fm = Math.round(cx), fa = fm - 8, fb = fm + 7, base = lip + 3, crest = base - 26; // the waterfall: its middle and sides, its foot and the cliff edge it pours over
+    const mask = new Uint8Array(w * ht); // 0 land, 2 calm water, 3 the current, 4 the waterfall, 5 the brook on the cliff top
+    for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { const d = Math.abs(x + .5 - xc(y + .5)), inP = inPond(x + .5, y + .5);
+      const pool = ((x + .5 - fm) / 14) ** 2 + ((y + .5 - base - 2) / 8) ** 2 < 1;
+      mask[y * w + x] = x >= fa && x <= fb && y >= crest && y < base ? 4 : inP ? (d < rw * 1.5 ? 3 : 2) : y > cy && d < rw || pool ? 3 : x > fa && x < fb && y < crest ? 5 : 0; }
+    const m = (x, y) => x < 0 || y < 0 || x >= w || y >= ht ? -1 : mask[y * w + x];
+    pondAt = (sx, sy) => { const v = m(Math.floor(sx / PX), Math.floor(sy / PX)); return v >= 0 ? v : sy > 0 && Math.abs(sx / PX - xc(sy / PX)) < rw ? 3 : 0; }; // off the bottom of the screen, only the stream goes on
+    // stones all round the shore, half in the water; gaps for the waterfall and the stream
+    const stones = [], keep = (x, y) => !(Math.abs(x - cx) < rw + 3 && y > rim - 6) && !(Math.abs(x - fm) < 15 && y < base + 7); // gaps for the waterfall and the stream
+    for (let a = 0, k = 0; a < Math.PI * 2; k++) { const r = 3 + hash(k, 1, 77) % 3; let ex = cx + Math.cos(a) * rx, ey = cy + Math.sin(a) * ry; for (let s = 0; s < 40 && inPond(ex, ey); s++) { ex += Math.cos(a) * .6; ey += Math.sin(a) * .6; }
+      if (keep(ex, ey)) stones.push([ex, ey, r * 1.2, r]); a += (r * 1.7) / Math.hypot(rx * Math.sin(a), ry * Math.cos(a)); }
+    for (let y = base - 2, k = 0; y > crest - 2; y -= 5, k++) [-1, 1].forEach(side => stones.push([fm + side * (12 + k % 2), y, 4.5, 4], [fm + side * (19 - k % 2), y + 2, 4.5, 3.5])); // the rock wall the waterfall pours down
+    [-1, 1].forEach(side => { stones.push([fm + side * 25, base - 4, 4.5, 4], [fm + side * 26, base - 14, 4, 3.5], [fm + side * 31, base - 2, 4, 3], [fm + side * 15, base + 4, 5, 4]); // its shoulders, and the rim of the plunge pool
+      for (let y = crest - 6; y > -4; y -= 6) stones.push([fm + side * 11, y, 4, 3.5]); }); // the banks of the brook above it
+    const { col, land, hasLand, depth, shade, WATER, dist } = paintShore(w, ht, mask, stones, PX);
+    // water: deeper and darker near the stones, bright turquoise in the middle; a few clusters of lily pads lie still on it
     const pads = new Uint32Array(w * ht); // still lily pads, painted over the water
     for (let k = 0; k < 40; k++) { const hh = hash(k, 3, 91), x0 = Math.round(cx + ((hh % 1000) / 500 - 1) * rx * .85), y0 = Math.round(cy + (((hh >>> 10) % 1000) / 500 - 1) * ry * .85);
       if (m(x0, y0) !== 2 || depth[y0 * w + x0] < 2) continue;
@@ -2138,6 +2292,7 @@ async function uiTests(errors) {
     clearTimeout(winT); onBloomed = null; stopPondSound();
     showLives(); $('critters').textContent = ''; // visitors leave with the board
     drill = ''; $('undo').classList.remove('blink');
+    $('hop').hidden = true; away(); // every visit to the map counts, so only real time away lets animals wander
     const hero = $('hero');
     if (!hero.firstChild) heroTiles = [E, E | W, E | W, E | W, W].map((m, k) => paintTile(hero, m, k, k === 0 ? 'spring' : k === 4 ? 'flower' : '', 1 + k * 25, 1));
     heroTiles.forEach((g, k) => { if (k) g.side = 3; showFlow(g); }); // water enters each strip tile from the west
