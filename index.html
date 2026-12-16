@@ -182,7 +182,7 @@ function iceOf(lv, hist) { // which tiles are frozen after these moves: tile -> 
     const recent = hist.slice(Math.max(0, k - 4), k); // tiles touched in the last 4 moves don't freeze
     for (const [i, at] of [...ice]) if (at < k && (k - at) % 4 === 0) { // every 4 moves, each ice freezes one tile beside it that was left alone
       const c = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dy]) => { const x = i % n + dx, y = Math.floor(i / n) + dy; return x >= 0 && y >= 0 && x < n && y < n ? y * n + x : -1; })
-        .filter(j => j >= 0 && !ice.has(j) && !recent.includes(j) && !lv.blocks.includes(j) && !lv.locks.includes(j) && !(lv.cross || []).includes(j));
+        .filter(j => j >= 0 && !ice.has(j) && !recent.includes(j) && !lv.blocks.includes(j) && !lv.locks.includes(j) && !(lv.cross || []).includes(j) && !(lv.swing || []).includes(j)); // never a swinging tile: it moves, so the frost would show away from the ice
       if (c.length) ice.set(c[(i * 7 + k * 13) % c.length], k);
     }
   });
@@ -210,7 +210,8 @@ function planOf(level, mix, r) { // the set of things this level holds
   if (fresh && ok(fresh)) return new Set(fresh[0] === 'gold' ? ['gold', 'springs'] : [fresh[0]]); // a new thing comes alone
   const focus = !mix && at % 10 >= 1 && at % 10 <= 4 ? FEATURES.filter(ok).filter(f => f[1] <= at).pop()[0] : null; // its next 4 levels lean on the newest thing
   const chance = mix || at % 10 === 9 ? 1 : focus ? .35 : .5, set = new Set(focus ? [focus] : []);
-  for (const k of open.sort(() => r() - .5)) if (set.size < budgetOf(at) && r() < chance) set.add(k);
+  for (let i = open.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [open[i], open[j]] = [open[j], open[i]]; } // not sort(): browsers sort in different ways, and a level must be the same everywhere
+  for (const k of open) if (set.size < budgetOf(at) && r() < chance) set.add(k);
   if (set.has('gold') && !set.has('springs')) { set.add('springs'); if (set.size > budgetOf(at)) for (const k of set) if (k !== 'gold' && k !== 'springs' && k !== focus) { set.delete(k); break; } } // gold water needs two springs
   if (set.has('swing')) set.delete('wind'); // gusts and swaps both count to 3 and can chase each other for ever
   return set;
@@ -847,6 +848,8 @@ function runTests() {
     assert(starTokens(undefined, 3) === 6 && starTokens(2, 3) === 2 && starTokens(3, 2) === 0, 'tokens only for new stars');
     let wal = buy(20, [], 'frog'); assert(wal && wal.tokens === 5 && wal.owned.join() === 'frog', 'buy a frog');
     assert(buy(wal.tokens, wal.owned, 'frog') === null && buy(5, [], 'duck') === null && buy(99, [], 'dragon') === null, 'no double buys, no debt, no made-up items');
+    for (let L = 176; L <= 200; L++) { const lv = makeLevel(L); if (!lv.swing.length || !lv.ice.length) continue;
+      const hist = Array.from({ length: 40 }, (_, k) => lv.river[k % 3]); assert(![...iceOf(lv, hist).keys()].some(i => lv.swing.includes(i)), 'ice never spreads onto a swinging tile, level ' + L); }
     { const r = refund(['frog', 'fountain', 'bench']); assert(r.tokens === 85 && r.owned.join() === 'frog', 'dropped shop items are paid back');
       assert(refund(r.owned).tokens === 0 && refund([]).tokens === 0, 'and only once'); }
     for (const key in DRILLS) { // every practice board starts unsolved and is solved by following the blinking tile
@@ -1418,7 +1421,7 @@ async function uiTests(errors) {
   // each season dresses the tiles: petals, sandy banks with pebbles, fallen leaves, snow. Channels and water stay as they are, so the puzzle reads the same
   const BANK = ['#f4bd5c', '#cab48a', '#ffe291', '#e2cda9'];
   function seasonLook(i, get, set, isGrass) {
-    const isBank = c => BANK.includes(c), atBank = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isBank(get(x + a, y + b)));
+    const isBank = c => BANK.includes(c), atBank = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const c = get(x + a, y + b); return isBank(c) || ['#faeab0', '#e6cf96', '#ffffff', '#96cdf0'].includes(c); }); // a bank, also once it is sand or snow
     const scatter = (count, salt, cols, shape, byBank) => { // the same spots on every repaint of a tile
       const spots = [];
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (isGrass(get(x, y)) && (!byBank || atBank(x, y))) spots.push([hash(x, y, i + salt), x, y]);
@@ -1428,8 +1431,7 @@ async function uiTests(errors) {
     if (season === 0) { scatter(4, 201, ['#ff96be', '#ffbed7', '#ff78aa'], dot); scatter(1, 202, ['#ffffff'], plus); }
     if (season === 1) {
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (isBank(get(x, y))) set(x, y, hash(x, y, i) % 9 === 0 ? '#e6cf96' : '#faeab0');
-      const sand = c => c === '#faeab0' || c === '#e6cf96';
-      for (let k = 0, y = 0; y < T && k < 4; y++) for (let x = 0; x < T && k < 4; x++) if (isGrass(get(x, y)) && sand(get(x + 1, y) || get(x, y + 1)) && hash(x, y, i + 211) % 5 === 0) { k++; dot.forEach(([a, b], n) => { if (isGrass(get(x + a, y + b))) set(x + a, y + b, ['#9696a0', '#bebec8', '#6e6e78'][n]); }); }
+      scatter(3, 211, ['#9696a0', '#bebec8', '#6e6e78'], dot, true);
       scatter(1, 212, ['#fff078'], plus);
     }
     if (season === 2) { scatter(5, 221, ['#e25023', '#f5821e', '#b4321e', '#f5b428'], [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]], true); scatter(2, 222, ['#e25023', '#96321c'], dot); }
