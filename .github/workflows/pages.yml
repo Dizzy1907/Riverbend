@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cd app && npm test
-      - run: mkdir site && cp index.html site/
+      - run: mkdir site && cp index.html site/ && cp -r art site/ # the game loads its pictures from art/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

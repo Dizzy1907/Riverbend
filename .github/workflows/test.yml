@@ -1,0 +1,16 @@
+# Every other branch and pull request: run the tests. Pushes to main are tested by pages.yml before publishing.
+name: Test
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cd app && npm ci
+      - run: cd app && npm test
+      - run: cd app && npx playwright test -g "water edge" # the screenshot comparisons are saved from Windows and differ a little on Linux, so only the page checks run here; run `npm run visual` on your own machine for the pictures
