@@ -56,7 +56,7 @@ image{image-rendering:pixelated}
 .fly{pointer-events:none}.fly .o{animation:flap .5s steps(1) infinite}.fly .c{animation:flap .5s steps(1) -.25s infinite}
 @keyframes flap{50%{opacity:0}}
 .bl{fill:rgba(255,240,200,.32)}.bd{fill:rgba(60,30,10,.32)}
-body.still .r{transition:none}body.still .fly,body.still .petal{display:none}body.still .cloud{animation:none}
+#board .pw{transform-box:fill-box;transform-origin:center}#board .pw.spin{animation:pinwheel .9s steps(16)}@keyframes pinwheel{to{transform:rotate(720deg)}}body.still #board .pw{animation:none}body.still .r{transition:none}body.still .fly,body.still .petal{display:none}body.still .cloud{animation:none}
 #ov{position:fixed;inset:0;background:rgba(59,42,32,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #ov.on{display:flex}#ov>div{max-height:calc(100vh - 32px);overflow:auto}
 #ov>div{background:var(--card);border:4px solid var(--ink);padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:14px;font-size:32px;line-height:1.15;box-shadow:8px 8px 0 var(--ink)}
@@ -172,9 +172,9 @@ function levelParams(level) { // slow climb: the board grows in long bands, one 
   const size = level <= 8 ? 3 : level <= 20 ? 4 : level <= 35 ? 5 : level <= 55 ? 6 : 7;
   return { size, slack: Math.max(4, 10 - Math.floor(level / 8)) };
 }
-const OBSTACLES_FROM = 4, STRAYS_FROM = 10, LOCKS_FROM = 15, TWO_SPRINGS_FROM = 25; // new things come in one at a time
-const seasonOf = level => { const sz = levelParams(level).size; return sz < 7 ? sz - 3 : Math.floor((level - 56) / 10) % 4; }; // 0 spring, 1 summer, 2 autumn, 3 winter
-const ICE_FROM = 36; // winter levels from here have ice blocks that spread
+const OBSTACLES_FROM = 10, STRAYS_FROM = 20, LOCKS_FROM = 30, TWO_SPRINGS_FROM = 40; // one new thing every 10 levels, alone on its first level
+const seasonOf = level => Math.floor((level - 1) / 25) % 4; // each season lasts 25 levels: 0 spring, 1 summer, 2 autumn, 3 winter, then round again
+const ICE_FROM = 80; // winter levels from here have ice blocks that spread
 function iceOf(lv, hist) { // which tiles are frozen after these moves: tile -> the move it froze at, 0 for the level's ice blocks, which never melt
   const ice = new Map((lv.ice || []).map(i => [i, 0])), n = lv.size;
   hist.forEach((t, k) => { k++;
@@ -188,9 +188,33 @@ function iceOf(lv, hist) { // which tiles are frozen after these moves: tile -> 
   });
   return ice;
 }
-const CROSS_FROM = 30; // from here rivers may cross: a wooden flume carries one stream over the other
-const COLOURS_FROM = 50; // from here some two-spring levels have blue and golden water: each flower wants its own, and the two must not meet
-const GATES_FROM = 45; // from here some levels have a gate that opens once a certain flower blooms
+const CROSS_FROM = 50; // from here rivers may cross: a wooden flume carries one stream over the other
+const WIND_FROM = 60, WIND_EVERY = 3; // autumn levels from here have a wind tile that turns itself after every 3rd move
+const SWING_FROM = 100, SWING_EVERY = 3; // two swinging tiles swap places after every 3rd move
+const swungAt = (lv, moves) => !!(lv.swing && lv.swing.length) && Math.floor(moves / SWING_EVERY) % 2 === 1;
+const partner = (lv, i) => lv.swing && lv.swing.includes(i) ? lv.swing[0] + lv.swing[1] - i : i; // the other swinging square
+// tiles, tap, undo, hint and saves go by tile (its home square); only the board's layout swaps
+const layout = (lv, t, swung) => swung ? t.map((_, i) => t[partner(lv, i)]) : t;
+const squareOf = (s, i) => s.swung ? partner(s.lv, i) : i;
+const GATES_FROM = 70; // from here some levels have a gate that opens once a certain flower blooms
+const COLOURS_FROM = 90; // from here some two-spring levels have blue and golden water: each flower wants its own, and the two must not meet
+// what each level holds: a thing is new on the level it starts (alone there), is the focus for 4 levels, then mixes with the others;
+// the level before the next new thing, and the daily river, mix as much as the band allows
+const FEATURES = [['blocks', OBSTACLES_FROM], ['strays', STRAYS_FROM], ['locks', LOCKS_FROM], ['springs', TWO_SPRINGS_FROM], ['cross', CROSS_FROM], ['wind', WIND_FROM], ['gates', GATES_FROM], ['ice', ICE_FROM], ['gold', COLOURS_FROM], ['swing', SWING_FROM]];
+const budgetOf = level => level < 30 ? 2 : level < 60 ? 3 : level < 90 ? 4 : 5; // most things on one level
+function planOf(level, mix, r) { // the set of things this level holds
+  const at = mix ? 49 : level; // the daily river holds what the 30-59 band mixes
+  const ok = ([k, from]) => at >= from && (k !== 'wind' || seasonOf(level) === 2) && (k !== 'ice' || seasonOf(level) === 3);
+  const open = FEATURES.filter(ok).map(f => f[0]), fresh = FEATURES.find(f => f[1] === at);
+  if (!open.length) return new Set();
+  if (fresh && ok(fresh)) return new Set(fresh[0] === 'gold' ? ['gold', 'springs'] : [fresh[0]]); // a new thing comes alone
+  const focus = !mix && at % 10 >= 1 && at % 10 <= 4 ? FEATURES.filter(ok).filter(f => f[1] <= at).pop()[0] : null; // its next 4 levels lean on the newest thing
+  const chance = mix || at % 10 === 9 ? 1 : focus ? .35 : .5, set = new Set(focus ? [focus] : []);
+  for (const k of open.sort(() => r() - .5)) if (set.size < budgetOf(at) && r() < chance) set.add(k);
+  if (set.has('gold') && !set.has('springs')) { set.add('springs'); if (set.size > budgetOf(at)) for (const k of set) if (k !== 'gold' && k !== 'springs' && k !== focus) { set.delete(k); break; } } // gold water needs two springs
+  if (set.has('swing')) set.delete('wind'); // gusts and swaps both count to 3 and can chase each other for ever
+  return set;
+}
 
 function turnsNeeded(from, to) {
   let n = 0;
@@ -225,15 +249,15 @@ function isWon(lv, tiles) {
   return lv.flowers.every(f => w.has(f));
 }
 
-function makeLevel(level, seed = level) {
+function buildLevel(level, seed, has) {
   const { size, slack } = levelParams(level), r = rng(seed), n = size * size;
   const spring = Math.floor(r() * n), solved = new Array(n).fill(0), seen = new Set([spring]);
   // grow a river tree from the spring over part of the board: usually 55-85% of squares, now and then all of them
-  const goal = level < OBSTACLES_FROM || r() < .15 ? n : Math.max(3, Math.round(n * (.55 + r() * .3)));
+  const goal = !(has.has('blocks') || has.has('strays')) || r() < .15 ? n : Math.max(3, Math.round(n * (.55 + r() * .3)));
   const edges = [], grow = i => { const x = i % size, y = (i / size) | 0; for (const d of DIRS) { const nx = x + d[1], ny = y + d[2]; if (nx >= 0 && ny >= 0 && nx < size && ny < size) edges.push([i, ...d]); } };
   grow(spring);
   const springs = [spring];
-  if (level >= TWO_SPRINGS_FROM) { // a second spring with its own river; each spring takes one step at once so neither ends up cut off
+  if (has.has('springs')) { // a second spring with its own river; each spring takes one step at once so neither ends up cut off
     let s2; do s2 = Math.floor(r() * n); while (s2 === spring);
     springs.push(s2); seen.add(s2); grow(s2);
     for (const s of springs) for (let k = edges.length - 1; k >= 0; k--) { const [i, bit, dx, dy, opp] = edges[k], j = i + dy * size + dx; if (i === s && !seen.has(j)) { edges.splice(k, 1); solved[i] |= bit; solved[j] |= opp; seen.add(j); grow(j); break; } }
@@ -244,7 +268,7 @@ function makeLevel(level, seed = level) {
     const [i, bit, dx, dy, opp] = edges.splice(pick, 1)[0], j = i + dy * size + dx;
     if (seen.has(j)) { // a straight tile across the way: now and then the river crosses it to the free tile beyond
       const k = j + dy * size + dx, kx = j % size + dx, ky = Math.floor(j / size) + dy;
-      if (level >= CROSS_FROM && cross.length < 2 && !springs.includes(j) && !cross.includes(j) && solved[j] === (dx ? N | S : E | W) && kx >= 0 && ky >= 0 && kx < size && ky < size && !seen.has(k) && r() < .7) {
+      if (has.has('cross') && cross.length < 2 && !springs.includes(j) && !cross.includes(j) && solved[j] === (dx ? N | S : E | W) && kx >= 0 && ky >= 0 && kx < size && ky < size && !seen.has(k) && r() < .7) {
         solved[i] |= bit; solved[j] = 15; solved[k] |= opp; cross.push(j); seen.add(k); grow(k); }
       continue;
     }
@@ -253,34 +277,53 @@ function makeLevel(level, seed = level) {
   const flowers = [], blocks = [];
   solved.forEach((m, i) => { if (seen.has(i) && !springs.includes(i) && (m & (m - 1)) === 0) flowers.push(i); }); // degree 1
   for (let i = 0; i < n; i++) if (!seen.has(i)) { // off the river: an obstacle, or a stray piece that leads nowhere
-    if (level < STRAYS_FROM || r() < .5) blocks.push(i);
+    if (!has.has('strays') || has.has('blocks') && r() < .5) blocks.push(i);
     else { let m = 0; while (!m || m === 15) m = Math.floor(r() * 16); solved[i] = m; }
   }
   const locks = []; // locked tiles: river tiles dealt already right that never turn, a clue for their neighbours
-  if (level >= LOCKS_FROM) { const cand = [...seen].filter(i => !springs.includes(i) && !cross.includes(i)); for (let k = 1 + Math.floor(r() * 3); k-- && cand.length;) locks.push(cand.splice(Math.floor(r() * cand.length), 1)[0]); }
+  if (has.has('locks')) { const cand = [...seen].filter(i => !springs.includes(i) && !cross.includes(i)); for (let k = 1 + Math.floor(r() * 3); k-- && cand.length;) locks.push(cand.splice(Math.floor(r() * cand.length), 1)[0]); }
   const ice = []; // winter: 1-2 ice blocks on river tiles, dealt already right like locks
-  if (level >= ICE_FROM && seasonOf(level) === 3) { const cand = [...seen].filter(i => !springs.includes(i) && !locks.includes(i) && !cross.includes(i)); for (let k = 1 + Math.floor(r() * 2); k-- && cand.length;) ice.push(cand.splice(Math.floor(r() * cand.length), 1)[0]); }
-  const lv = { size, tiles: null, solved, spring, springs, flowers, blocks, locks, ice, cross, gates: [], gold: [], river: [...seen], minTurns: 0, turnLimit: 0 };
+  if (has.has('ice')) { const cand = [...seen].filter(i => !springs.includes(i) && !locks.includes(i) && !cross.includes(i)); for (let k = 1 + Math.floor(r() * 2); k-- && cand.length;) ice.push(cand.splice(Math.floor(r() * cand.length), 1)[0]); }
+  let wind = -1; // autumn: one river tile the wind turns on its own after every 3rd move
+  if (has.has('wind')) { const cand = [...seen].filter(i => !springs.includes(i) && !locks.includes(i) && !ice.includes(i) && !cross.includes(i) && !flowers.includes(i)); if (cand.length) wind = cand[Math.floor(r() * cand.length)]; }
+  const lv = { size, tiles: null, solved, spring, springs, flowers, blocks, locks, ice, cross, wind, swing: [], gates: [], gold: [], river: [...seen], minTurns: 0, turnLimit: 0 };
   let tiles, minTurns;
   do {
     tiles = solved.map((m, i) => { for (let k = Math.floor(r() * 4); k--;) m = rot(m); return locks.includes(i) || ice.includes(i) ? solved[i] : m; });
     minTurns = tiles.reduce((s, m, i) => s + (seen.has(i) ? turnsNeeded(m, solved[i]) : 0), 0); // stray pieces need no turns
   } while (minTurns === 0 || isWon(lv, tiles));
-  if (level >= GATES_FROM && r() < .6) { // a gate on a river tile with flowers behind it; its key is a button on a river end the water reaches without passing the gate
-    const cand = [...seen].filter(i => !springs.includes(i) && !flowers.includes(i) && !locks.includes(i) && !lv.ice.includes(i) && !cross.includes(i)).map(at => {
+  if (has.has('gates')) { // a gate on a river tile with flowers behind it; its key is a button on a river end the water reaches without passing the gate
+    const cand = [...seen].filter(i => !springs.includes(i) && !flowers.includes(i) && !locks.includes(i) && !lv.ice.includes(i) && !cross.includes(i) && i !== wind).map(at => {
       const reach = watered(size, solved, springs, new Set([at]), cross), keys = flowers.filter(f => reach.has(f));
       return keys.length && flowers.some(f => !reach.has(f)) ? { at, keys } : null; }).filter(Boolean);
     if (cand.length) { const c = cand[Math.floor(r() * cand.length)], key = c.keys[Math.floor(r() * c.keys.length)]; flowers.splice(flowers.indexOf(key), 1); lv.gates.push({ at: c.at, key }); } // that river end gets a button instead of its flower
   }
-  if (level >= COLOURS_FROM && springs.length === 2 && r() < .5) { // the second spring runs golden; its flowers want golden water
-    const g = watered(size, solved, springs[1], null, cross); lv.gold = flowers.filter(f => g.has(f));
+  if (has.has('gold') && springs.length === 2) { // the second spring runs golden; its flowers want golden water
+    const g = watered(size, solved, springs[1], null, cross); const gl = flowers.filter(f => g.has(f)); if (gl.length && gl.length < flowers.length) lv.gold = gl; // some flowers stay blue
   }
-  if (ice.length) { // par for ice levels: what tapping the nearest wrong tile each time takes, ice breaks included; a smarter order beats it
+  if (has.has('swing')) { // two plain river tiles side by side, different in shape, that only make the river whole from their own squares
+    const plain = i => seen.has(i) && ![springs, flowers, locks, ice, cross].some(a => a.includes(i)) && i !== wind && !lv.gates.some(g => g.at === i || g.key === i);
+    const pairs = [...seen].filter(plain).flatMap(a => [a % size < size - 1 ? a + 1 : -1, a + size].filter(b => b >= 0 && plain(b) && solved[a] !== solved[b]).map(b => [a, b]))
+      .filter(([a, b]) => !isWon(lv, layout({ swing: [a, b] }, solved, true)));
+    if (pairs.length) lv.swing = pairs[Math.floor(r() * pairs.length)];
+    while (lv.swing.length && !ice.length && wind < 0 && minTurns % 6 > 3) { // moves 4 and 5 of every 6 end with the pair away, so par never ends there
+      tiles = solved.map((m, i) => { for (let k = Math.floor(r() * 4); k--;) m = rot(m); return locks.includes(i) ? solved[i] : m; });
+      minTurns = tiles.reduce((s, m, i) => s + (seen.has(i) ? turnsNeeded(m, solved[i]) : 0), 0);
+      if (!minTurns || isWon(lv, tiles)) minTurns = 4;
+    }
+  }
+  if (ice.length || wind >= 0 || lv.swing.length) { // par for ice, wind and swing levels: what tapping the nearest wrong tile each time takes, ice breaks included; a smarter order beats it
     let s = { lv, tiles: tiles.slice(), turnsLeft: Infinity, lives: 1, losses: 0, moves: 0, status: 'play', hist: [], relax: true };
     for (let k = 0; k < 999 && s.status === 'play'; k++) s = tap(s, hint(s));
     minTurns = s.moves;
   }
   return Object.assign(lv, { tiles, minTurns, turnLimit: minTurns + slack });
+}
+const held = (lv, k) => ({ blocks: lv.blocks.length > 0, strays: lv.tiles.some((m, i) => !lv.river.includes(i) && !lv.blocks.includes(i)), locks: lv.locks.length > 0, springs: lv.springs.length > 1, cross: lv.cross.length > 0, wind: lv.wind >= 0, gates: lv.gates.length > 0, ice: lv.ice.length > 0, gold: lv.gold.length > 0, swing: lv.swing.length > 0 })[k];
+function makeLevel(level, seed = level, mix = false) { // mix: the daily river, which holds what the 30-59 band mixes
+  const has = planOf(level, mix, rng(seed * 31 + 7));
+  let lv; for (let k = 0; k < 60; k++) { lv = buildLevel(level, k ? seed + k * 7919 : seed, has); if ([...has].every(f => held(lv, f))) break; } // a thing the plan holds must really be on the board
+  return lv;
 }
 
 // practice boards, one for each new thing. m: the solved channels of the 9 tiles; turn: taps each tile starts short of solved;
@@ -294,6 +337,8 @@ const DRILLS = {
   springs: { m: [E, E | W, W, 0, 0, 0, E, E | W, W], springs: [0, 8], turn: { 1: 1, 7: 1 }, order: [0, 1, 2, 8, 7, 6] },
   cross: { m: [0, S, 0, E, 15, W, 0, N, 0], springs: [1, 3], turn: { 5: 2, 7: 2 }, order: [1, 7, 3, 5], cross: [4] },
   ice: { m: [E, W | E, W | S, 0, 0, N | S, E, W | E, W | N], springs: [0], turn: { 6: 2, 7: 1, 0: 1, 2: 1 }, order: [6, 7, 0, 2, 1, 5, 8], ice: [5] },
+  swing: { m: [E, W | S, 0, 0, N | S, 0, 0, N | E, W], springs: [0], turn: { 1: 1, 4: 2, 7: 3, 8: 1 }, order: [0, 1, 4, 7, 8], swing: [4, 7] }, // 7 moves: the pair swaps away after the 3rd and home after the 6th
+  wind: { m: [E, W | S, 0, 0, N | S, 0, 0, N | E, W], springs: [0], turn: { 1: 2, 7: 1, 8: 1 }, order: [0, 1, 4, 7, 8], wind: 4 }, // 4 moves, so the third ends in a gust that turns the middle tile away
   gates: { m: [0, S, 0, E, W | N | E, W | S, 0, 0, N], springs: [3], turn: { 4: 2, 8: 2 }, order: [3, 4, 1, 5, 8], gates: [{ at: 5, key: 1 }] },
   colours: { m: [E, E | W, W, 0, 0, 0, E, E | W, W], springs: [0, 8], turn: { 1: 1, 7: 1 }, order: [0, 1, 2, 8, 7, 6], gold: [6] }
 };
@@ -301,12 +346,12 @@ function drillLevel(key) {
   const d = DRILLS[key], blocks = d.blocks || [], gates = d.gates || [];
   const tiles = d.m.map((m, i) => { for (let k = (4 - (d.turn[i] || 0)) % 4; k--;) m = rot(m); return m; });
   const flowers = d.order.filter(i => !d.springs.includes(i) && !(d.m[i] & (d.m[i] - 1)) && !gates.some(g => g.key === i)); // a river end
-  return { size: 3, tiles, solved: d.m, spring: d.springs[0], springs: d.springs, flowers, blocks, locks: d.locks || [], ice: d.ice || [], cross: d.cross || [], gates, gold: d.gold || [], river: d.order, minTurns: Object.values(d.turn).reduce((a, b) => a + b, 0), turnLimit: 99 };
+  return { size: 3, tiles, solved: d.m, spring: d.springs[0], springs: d.springs, flowers, blocks, locks: d.locks || [], ice: d.ice || [], cross: d.cross || [], gates, gold: d.gold || [], river: d.order, wind: d.wind ?? -1, swing: d.swing || [], minTurns: Object.values(d.turn).reduce((a, b) => a + b, 0), turnLimit: 99 };
 }
 const drillAttempt = (key, lives) => { const lv = drillLevel(key); return { lv, tiles: lv.tiles.slice(), turnsLeft: Infinity, lives, losses: 0, moves: 0, status: 'play', hist: [], relax: true }; }; // nothing to lose while practising
 
 function newAttempt(level, seed, relax = false, lives = MAX_LIVES) { // relax: no turn limit, so no lives are spent; lives: the shared lives left right now
-  const lv = makeLevel(level, seed);
+  const lv = makeLevel(level, seed, !!seed);
   return { lv, tiles: lv.tiles.slice(), turnsLeft: relax ? Infinity : lv.turnLimit, lives, losses: 0, moves: 0, status: 'play', hist: [], relax }; // moves: turns made since the board was last dealt
 }
 const prevDay = k => dayKey(new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100 - 1));
@@ -317,10 +362,16 @@ function tap(s, i) {
   if (s.status !== 'play' || s.lv.blocks.includes(i) || s.lv.locks.includes(i) || (s.lv.ice || []).includes(i) || (s.lv.cross || []).includes(i)) return s; // obstacles, locked tiles and ice blocks don't turn and cost nothing
   const tiles = s.tiles.slice(); if (!iceOf(s.lv, s.hist || []).has(i)) tiles[i] = rot(tiles[i]); // on fresh ice the tap only breaks it
   const n = Object.assign({}, s, { tiles, turnsLeft: s.turnsLeft - 1, moves: (s.moves || 0) + 1, hist: (s.hist || []).concat(i) });
-  if (isWon(s.lv, tiles)) n.status = 'won';
-  else if (n.turnsLeft === 0) {
-    n.lives--; n.losses++; n.moves = 0; n.tiles = s.lv.tiles.slice(); n.turnsLeft = s.lv.turnLimit; n.hist = [];
-    n.status = n.lives <= 0 ? 'out' : 'play';
+  n.swung = swungAt(s.lv, n.hist.length - 1);
+  if (isWon(s.lv, layout(s.lv, tiles, n.swung))) n.status = 'won'; // checked before anything moves by itself, which never undoes a win
+  else {
+    if (s.lv.wind >= 0 && n.hist.length % WIND_EVERY === 0) { n.tiles = tiles.slice(); n.tiles[s.lv.wind] = rot(n.tiles[s.lv.wind]); }
+    n.swung = swungAt(s.lv, n.hist.length);
+    if (isWon(s.lv, layout(s.lv, n.tiles, n.swung))) n.status = 'won'; // a gust or a swing that finishes the river wins
+    if (n.status !== 'won' && n.turnsLeft === 0) {
+      n.lives--; n.losses++; n.moves = 0; n.tiles = s.lv.tiles.slice(); n.turnsLeft = s.lv.turnLimit; n.hist = []; n.swung = false;
+      n.status = n.lives <= 0 ? 'out' : 'play';
+    }
   }
   return n;
 }
@@ -350,27 +401,36 @@ function resume(snap, level, seed, relax, lives) { // the saved attempt, or null
   const ok = snap.tiles.length === n && snap.tiles.every((m, i) => Number.isInteger(m) && turned(m, i) && (!s.lv.blocks.includes(i) && !s.lv.locks.includes(i) && !s.lv.ice.includes(i) || m === s.lv.tiles[i]))
     && snap.hist.every(i => Number.isInteger(i) && i >= 0 && i < n) && Number.isInteger(snap.losses) && snap.losses >= 0
     && (relax || Number.isInteger(snap.turnsLeft) && snap.turnsLeft > 0); // ads can add turns past the limit
-  if (!ok || isWon(s.lv, snap.tiles)) return null;
+  const swung = ok && swungAt(s.lv, snap.hist.length);
+  if (!ok || isWon(s.lv, layout(s.lv, snap.tiles, swung))) return null;
   const moves = Number.isInteger(snap.moves) && snap.moves >= 0 ? snap.moves : relax ? 0 : Math.max(0, s.lv.turnLimit - snap.turnsLeft); // older saves did not keep moves
-  return Object.assign(s, { tiles: snap.tiles.slice(), turnsLeft: relax ? Infinity : snap.turnsLeft, losses: snap.losses, moves, hist: snap.hist.slice() });
+  return Object.assign(s, { swung, tiles: snap.tiles.slice(), turnsLeft: relax ? Infinity : snap.turnsLeft, losses: snap.losses, moves, hist: snap.hist.slice() });
 }
 
 function undo(s) { // turn the last tapped tile back; press again for the move before; the turn stays spent
   if (s.status !== 'play' || !s.hist || !s.hist.length) return s;
-  const i = s.hist[s.hist.length - 1], tiles = s.tiles.slice(); if (!iceOf(s.lv, s.hist.slice(0, -1)).has(i)) tiles[i] = rot(rot(rot(tiles[i]))); // undoing a break only freezes it again
-  return Object.assign({}, s, { tiles, hist: s.hist.slice(0, -1), status: isWon(s.lv, tiles) ? 'won' : 'play' });
+  const i = s.hist[s.hist.length - 1], tiles = s.tiles.slice(); if (s.lv.wind >= 0 && s.hist.length % WIND_EVERY === 0) tiles[s.lv.wind] = rot(rot(rot(tiles[s.lv.wind]))); // that move ended in a gust: take it back too
+  if (!iceOf(s.lv, s.hist.slice(0, -1)).has(i)) tiles[i] = rot(rot(rot(tiles[i]))); // undoing a break only freezes it again
+  const swung = swungAt(s.lv, s.hist.length - 1);
+  return Object.assign({}, s, { tiles, swung, hist: s.hist.slice(0, -1), status: isWon(s.lv, layout(s.lv, tiles, swung)) ? 'won' : 'play' });
 }
 
 function restart(s) { // start the level over: the first board and every move back, for a life (free in relax mode, which has no lives)
   if (s.status !== 'play') return s;
-  const n = Object.assign({}, s, { tiles: s.lv.tiles.slice(), turnsLeft: s.relax ? Infinity : s.lv.turnLimit, moves: 0, hist: [] });
+  const n = Object.assign({}, s, { swung: false, tiles: s.lv.tiles.slice(), turnsLeft: s.relax ? Infinity : s.lv.turnLimit, moves: 0, hist: [] });
   if (!s.relax) { n.lives--; n.losses++; n.status = n.lives <= 0 ? 'out' : 'play'; }
   return n;
 }
 
 // ad rewards
-function hint(s) { // a river tile still off its solved turn, nearest the spring first (river is in growth order)
-  return s.status !== 'play' ? -1 : s.lv.river.find(i => s.tiles[i] !== s.lv.solved[i]) ?? -1;
+function hint(s) { // a river tile still off its solved turn, nearest the spring first (river is in growth order); the wind tile last, since a gust would undo it
+  if (s.status !== 'play') return -1;
+  const w = s.lv.wind, wrong = i => s.tiles[i] !== s.lv.solved[i];
+  const next = s.lv.river.find(i => i !== w && wrong(i)) ?? (w >= 0 && wrong(w) ? w : -1);
+  if (next >= 0 || !(s.lv.swing && s.lv.swing.length)) return next;
+  // every tile is right but the pair is away: turn a tile out and back to pass the moves, a straight one needs only two
+  const turns = i => i !== w && !s.lv.locks.includes(i) && !s.lv.ice.includes(i) && !s.lv.cross.includes(i) && rot(s.tiles[i]) !== s.tiles[i];
+  return s.lv.river.find(i => turns(i) && rot(rot(s.tiles[i])) === s.tiles[i]) ?? s.lv.river.find(turns) ?? -1;
 }
 function reward(s, kind) {
   if (kind === 'moves') return Object.assign({}, s, { turnsLeft: s.turnsLeft + 5 });
@@ -400,6 +460,8 @@ const STR = {
     t_strays: 'Stray pieces', b_strays: 'Some pieces lead nowhere.\nNot every tile is needed.',
     t_bigger: 'Bigger board', b_bigger: 'The board has grown.\nFrom here on it grows slowly, and you get a little fewer spare turns.',
     t_locks: 'Locked tiles', b_locks: 'Nailed-down tiles are already right and never turn.\nUse them as clues.',
+    t_wind: 'Wind tile', b_wind: 'The wind turns this tile by itself after every 3rd move.\nThe dots show the moves left. Fix it last.', windy: 'wind tile, turns by itself',
+    t_swing: 'Swinging tiles', b_swing: 'Two marked tiles swap places after every 3rd move.\nThe river counts only when both are where they belong.', swingy: 'swinging tile, changes place by itself',
     t_springs: 'Two springs', b_springs: 'This board has two springs.\nEvery flower needs water from one of them.',
     t_relax: 'Relax mode', b_relax: 'No turn limit, no lives to lose.\nWins here give no stars and open no new levels.',
     t_help: 'Stuck?', b_help: 'Tap {0} Tip and watch a short ad to see a tile to turn.\nLow on turns? You get +5 instead.\nOut of lives? An ad gives you one more.',
@@ -425,6 +487,8 @@ const STR = {
     t_strays: 'Boşta parçalar', b_strays: 'Bazı parçalar hiçbir yere çıkmaz.\nHer taş gerekli değil.',
     t_bigger: 'Daha büyük tahta', b_bigger: 'Tahta büyüdü.\nBundan sonra yavaşça büyür ve biraz daha az yedek hamlen olur.',
     t_locks: 'Kilitli taşlar', b_locks: 'Çivili taşlar zaten doğru ve hiç dönmez.\nOnları ipucu olarak kullan.',
+    t_wind: 'Rüzgâr taşı', b_wind: 'Rüzgâr bu taşı her 3. hamleden sonra kendiliğinden çevirir.\nNoktalar kalan hamleyi gösterir. En son onu düzelt.', windy: 'rüzgâr taşı, kendiliğinden döner',
+    t_swing: 'Salınan taşlar', b_swing: 'İşaretli iki taş her 3. hamleden sonra yer değiştirir.\nNehir ancak ikisi de doğru yerdeyken tamamlanır.', swingy: 'salınan taş, kendiliğinden yer değiştirir',
     t_springs: 'İki kaynak', b_springs: 'Bu tahtada iki kaynak var.\nHer çiçeğe birinden su gelmeli.',
     t_relax: 'Rahat mod', b_relax: 'Hamle sınırı yok, can kaybı yok.\nBurada kazanmak yıldız vermez, yeni bölüm açmaz.',
     t_help: 'Takıldın mı?', b_help: '{0} İpucu’na dokun, kısa bir reklam izle, çevrilecek taşı gör.\nHamlen azsa yerine +5 hamle alırsın.\nCanın bittiyse bir reklam bir can verir.',
@@ -450,6 +514,8 @@ const STR = {
     t_strays: 'Piezas sueltas', b_strays: 'Algunas piezas no llevan a ninguna parte.\nNo hace falta usar todas.',
     t_bigger: 'Tablero más grande', b_bigger: 'El tablero ha crecido.\nA partir de aquí crece despacio y tendrás algunos movimientos de sobra menos.',
     t_locks: 'Piezas bloqueadas', b_locks: 'Las piezas clavadas ya están bien y nunca giran.\nÚsalas como pistas.',
+    t_wind: 'Pieza de viento', b_wind: 'El viento gira esta pieza solo tras cada 3.ª jugada.\nLos puntos muestran las jugadas que faltan. Arréglala al final.', windy: 'pieza de viento, gira sola',
+    t_swing: 'Piezas oscilantes', b_swing: 'Dos piezas marcadas se cambian de sitio tras cada 3.ª jugada.\nEl río solo cuenta cuando ambas están en su sitio.', swingy: 'pieza oscilante, cambia de sitio sola',
     t_springs: 'Dos manantiales', b_springs: 'Este tablero tiene dos manantiales.\nCada flor necesita agua de uno de ellos.',
     t_relax: 'Modo relax', b_relax: 'Sin límite de movimientos ni vidas que perder.\nGanar aquí no da estrellas ni abre niveles.',
     t_help: '¿Atascado?', b_help: 'Toca {0} Pista y mira un anuncio corto para ver qué pieza girar.\n¿Pocos movimientos? Recibes +5.\n¿Sin vidas? Un anuncio te da una más.',
@@ -475,6 +541,8 @@ const STR = {
     t_strays: 'Lose Teile', b_strays: 'Manche Teile führen nirgendwohin.\nNicht jedes Teil wird gebraucht.',
     t_bigger: 'Größeres Brett', b_bigger: 'Das Brett ist gewachsen.\nAb jetzt wächst es langsam, und du hast etwas weniger Reserve-Züge.',
     t_locks: 'Gesperrte Teile', b_locks: 'Festgenagelte Teile stimmen schon und drehen sich nie.\nNutze sie als Hinweis.',
+    t_wind: 'Windteil', b_wind: 'Der Wind dreht dieses Teil nach jedem 3. Zug von selbst.\nDie Punkte zeigen die Züge bis dahin. Richte es zuletzt.', windy: 'Windteil, dreht sich von selbst',
+    t_swing: 'Pendelteile', b_swing: 'Zwei markierte Teile tauschen nach jedem 3. Zug die Plätze.\nDer Fluss zählt nur, wenn beide richtig liegen.', swingy: 'Pendelteil, wechselt von selbst den Platz',
     t_springs: 'Zwei Quellen', b_springs: 'Dieses Brett hat zwei Quellen.\nJede Blume braucht Wasser aus einer davon.',
     t_relax: 'Entspannt', b_relax: 'Kein Zuglimit, keine Leben zu verlieren.\nSiege geben hier keine Sterne und öffnen keine Level.',
     t_help: 'Festgefahren?', b_help: 'Tippe auf {0} Tipp und sieh eine kurze Werbung: Sie zeigt dir ein Teil zum Drehen.\nWenig Züge? Dann gibt es +5.\nKeine Leben? Eine Werbung gibt dir eins.',
@@ -500,6 +568,8 @@ const STR = {
     t_strays: 'Pièces perdues', b_strays: 'Certaines pièces ne mènent nulle part.\nToutes les tuiles ne servent pas.',
     t_bigger: 'Plateau plus grand', b_bigger: 'Le plateau a grandi.\nDésormais il grandit lentement, et tu as un peu moins de coups en réserve.',
     t_locks: 'Tuiles verrouillées', b_locks: 'Les tuiles clouées sont déjà bonnes et ne tournent jamais.\nSers-t’en comme indices.',
+    t_wind: 'Tuile de vent', b_wind: 'Le vent tourne cette tuile tout seul après chaque 3e coup.\nLes points indiquent les coups restants. Règle-la en dernier.', windy: 'tuile de vent, tourne toute seule',
+    t_swing: 'Tuiles balancier', b_swing: 'Deux tuiles marquées échangent leurs places après chaque 3e coup.\nLa rivière ne compte que si les deux sont à leur place.', swingy: 'tuile balancier, change de place toute seule',
     t_springs: 'Deux sources', b_springs: 'Ce plateau a deux sources.\nChaque fleur a besoin de l’eau de l’une d’elles.',
     t_relax: 'Mode zen', b_relax: 'Pas de limite de coups, pas de vies à perdre.\nGagner ici ne donne pas d’étoiles et n’ouvre pas de niveaux.',
     t_help: 'Bloqué ?', b_help: 'Touche {0} Indice et regarde une courte pub pour voir une tuile à tourner.\nPeu de coups ? Tu en reçois 5 de plus.\nPlus de vies ? Une pub t’en donne une.',
@@ -525,6 +595,8 @@ const STR = {
     t_strays: 'Peças soltas', b_strays: 'Algumas peças não levam a lugar nenhum.\nNem toda peça é necessária.',
     t_bigger: 'Tabuleiro maior', b_bigger: 'O tabuleiro cresceu.\nDaqui em diante ele cresce devagar, e você tem um pouco menos de jogadas de sobra.',
     t_locks: 'Peças travadas', b_locks: 'Peças pregadas já estão certas e nunca giram.\nUse-as como pistas.',
+    t_wind: 'Peça de vento', b_wind: 'O vento gira esta peça sozinho depois de cada 3.ª jogada.\nOs pontos mostram as jogadas que faltam. Arrume-a por último.', windy: 'peça de vento, gira sozinha',
+    t_swing: 'Peças que balançam', b_swing: 'Duas peças marcadas trocam de lugar depois de cada 3.ª jogada.\nO rio só conta quando as duas estão no lugar certo.', swingy: 'peça que balança, muda de lugar sozinha',
     t_springs: 'Duas nascentes', b_springs: 'Este tabuleiro tem duas nascentes.\nCada flor precisa de água de uma delas.',
     t_relax: 'Modo relax', b_relax: 'Sem limite de jogadas, sem vidas a perder.\nVencer aqui não dá estrelas nem abre níveis.',
     t_help: 'Travou?', b_help: 'Toque em {0} Dica e veja um anúncio curto para saber qual peça girar.\nPoucas jogadas? Você ganha +5.\nSem vidas? Um anúncio dá mais uma.',
@@ -741,8 +813,8 @@ function runTests() {
     assert(reward(rw, 'life').status === 'play' && reward(rw, 'life').lives === 1, 'extra life brings you back');
     // locked tiles: already right, never turn, tapping is free
     for (let L = 1; L <= 80; L++) { const lv = makeLevel(L);
-      assert(L < LOCKS_FROM ? lv.locks.length === 0 : lv.locks.length >= 1 && lv.locks.every(i => lv.tiles[i] === lv.solved[i] && lv.river.includes(i) && !lv.springs.includes(i)), 'locks ' + L);
-      assert(lv.springs.length === (L < TWO_SPRINGS_FROM ? 1 : 2) && lv.springs[0] === lv.spring && lv.springs.every(s => lv.solved[s] !== 0), 'springs ' + L); }
+      assert(L < LOCKS_FROM ? lv.locks.length === 0 : (L === LOCKS_FROM ? lv.locks.length >= 1 : true) && lv.locks.every(i => lv.tiles[i] === lv.solved[i] && lv.river.includes(i) && !lv.springs.includes(i)), 'locks ' + L);
+      assert((L < TWO_SPRINGS_FROM ? lv.springs.length === 1 : L === TWO_SPRINGS_FROM ? lv.springs.length === 2 : lv.springs.length <= 2) && lv.springs[0] === lv.spring && lv.springs.every(s => lv.solved[s] !== 0), 'springs ' + L); }
     const ll = newAttempt(LOCKS_FROM); assert(tap(ll, ll.lv.locks[0]) === ll, 'tapping a locked tile does nothing');
     // two springs: water from either one counts
     const two = makeLevel(TWO_SPRINGS_FROM), only1 = watered(two.size, two.solved, two.springs[0], null, two.cross), both = watered(two.size, two.solved, two.springs, null, two.cross);
@@ -805,14 +877,14 @@ function runTests() {
       run(5000); assert([1, 2, 5].every(i => count(i) === 0) && count(0) === all(0), 'cut off water drains away, the spring stays full');
     }
     // ice: winter levels have 1-2 ice blocks, dealt right, that never turn; every 4 moves each ice freezes a tile beside it left alone for 4 moves; a tap breaks fresh ice
-    { for (let L = 1; L <= 200; L++) { const lv = makeLevel(L); assert(lv.ice.length === 0 === (L < ICE_FROM || seasonOf(L) !== 3) && lv.ice.length <= 2 && lv.ice.every(i => lv.river.includes(i) && !lv.locks.includes(i) && !lv.springs.includes(i) && lv.tiles[i] === lv.solved[i]), 'ice blocks only in winter, on river tiles dealt right ' + L); }
+    { for (let L = 1; L <= 200; L++) { const lv = makeLevel(L); assert((lv.ice.length === 0 || L >= ICE_FROM && seasonOf(L) === 3) && (L !== ICE_FROM || lv.ice.length > 0) && lv.ice.length <= 2 && lv.ice.every(i => lv.river.includes(i) && !lv.locks.includes(i) && !lv.springs.includes(i) && lv.tiles[i] === lv.solved[i]), 'ice blocks only in winter, on river tiles dealt right ' + L); }
       const lv = { size: 3, blocks: [], locks: [], ice: [4] }; // a 3x3 board, ice in the middle
       assert(iceOf(lv, [0, 0, 0]).size === 1 && iceOf(lv, [0, 0, 0, 0]).size === 2, 'the ice spreads after 4 moves');
       const f = [...iceOf(lv, [0, 0, 0, 0])].find(([, at]) => at)[0];
       assert([1, 3, 5, 7].includes(f) && iceOf(lv, [1, 3, 5, 7]).size === 1, 'only to a tile beside it, and not to one touched in the last 4 moves');
       assert(!iceOf(lv, [0, 0, 0, 0, f]).has(f) && iceOf(lv, [0, 0, 0, 0, f]).has(4), 'a tap breaks fresh ice; the block stays');
       const two = iceOf(lv, [0, 0, 0, 0, 0, 0, 0, 0]); assert(two.size === 4, 'fresh ice spreads too: ' + two.size);
-      let s = newAttempt(40); const b = s.lv.ice[0]; assert(tap(s, b) === s, 'an ice block does not turn');
+      let s = newAttempt(ICE_FROM); const b = s.lv.ice[0]; assert(tap(s, b) === s, 'an ice block does not turn');
       const far = s.tiles.findIndex((_, i) => !s.lv.blocks.includes(i) && !s.lv.locks.includes(i) && !s.lv.ice.includes(i) && Math.abs(i % s.lv.size - b % s.lv.size) + Math.abs(Math.floor(i / s.lv.size) - Math.floor(b / s.lv.size)) > 2);
       for (let k = 0; k < 4; k++) s = tap(s, far); // tap a far tile 4 times so ice spreads
       const fr = [...iceOf(s.lv, s.hist)].find(([, at]) => at), j = fr && fr[0], m = s.tiles[j], a = j >= 0 && tap(s, j);
@@ -821,6 +893,28 @@ function runTests() {
     // ice levels can always be won: tapping what is still wrong, nearest the spring first, breaking ice when it is in the way, fits the turn limit
     { for (let L = ICE_FROM; L <= 300; L++) { if (seasonOf(L) !== 3) continue; let s = newAttempt(L, undefined, false, 1); for (let k = 0; k < 999 && s.status === 'play'; k++) s = tap(s, hint(s));
         assert(s.status === 'won' && s.moves === s.lv.minTurns && starsOf(s) === 3, 'winter level ' + L + ' can be won in its turns, at par for 3 stars'); } }
+    // level order: seasons last 25 levels; a new thing every 10 levels, alone on its first level; no level holds more than its band allows; the 9th level of each ten mixes the most
+    { assert([1, 25, 26, 50, 51, 75, 76, 100, 101].map(seasonOf).join() === '0,0,1,1,2,2,3,3,0', 'seasons last 25 levels');
+      const names = FEATURES.map(f => f[0]).filter(k => k !== 'wind'), on = lv => names.filter(k => held(lv, k));
+      for (const [k, from] of FEATURES) { if (k === 'wind') continue; const lv = makeLevel(from);
+        assert(on(lv).join() === (k === 'gold' ? 'springs,gold' : k), k + ' comes alone on level ' + from + ': ' + on(lv)); }
+      for (let L = 1; L < OBSTACLES_FROM; L++) assert(on(makeLevel(L)).length === 0 && !makeLevel(L).blocks.length, 'levels before the first obstacles are plain ' + L);
+      let most = 0; for (let L = 1; L <= 200; L++) { const n = on(makeLevel(L)).length; most = Math.max(most, n); assert(n <= budgetOf(L), 'level ' + L + ' holds ' + n + ' things, the band allows ' + budgetOf(L)); }
+      assert(on(makeLevel(59)).length === 3 && on(makeLevel(39)).length === 3 && on(makeLevel(29)).length === 2, 'the 9th level of a ten mixes the most its band allows');
+      assert(on(makeLevel(30, 20261209, true)).length >= 2 && on(makeLevel(30, 20261209, true)).length <= 3 && makeLevel(30, 20261209, true).size === 5, 'the daily river mixes things on a 5x5 board'); }
+    // wind: autumn levels from 60 have one wind tile on a plain river tile; after every 3rd move it turns itself; undo takes the gust back; the Tip fixes it last
+    { for (let L = 1; L <= 300; L++) { const lv = makeLevel(L);
+        assert(lv.wind < 0 || L >= WIND_FROM && seasonOf(L) === 2 && lv.river.includes(lv.wind) && ![...lv.springs, ...lv.locks, ...lv.ice, ...lv.cross, ...lv.flowers, ...lv.gates.map(g => g.at)].includes(lv.wind), 'wind only on autumn levels, on a plain river tile ' + L); }
+      assert(makeLevel(WIND_FROM).wind >= 0 && makeLevel(WIND_FROM - 1).wind < 0, 'the first wind level has its wind');
+      let s = newAttempt(WIND_FROM); const w = s.lv.wind, start = s.tiles.slice(), free = s.tiles.findIndex((_, i) => i !== w && !s.lv.blocks.includes(i) && !s.lv.locks.includes(i));
+      s = tap(s, free); s = tap(s, free); assert(s.tiles[w] === start[w], 'no gust before the 3rd move');
+      s = tap(s, free); assert(s.status === 'play' && s.tiles[w] === rot(start[w]) && s.moves === 3, 'the wind turns its tile after the 3rd move, free of turns');
+      s = undo(s); assert(s.tiles[w] === start[w] && s.moves === 3, 'undo takes the gust back'); s = undo(undo(s)); assert(s.tiles.join() === start.join(), 'and the moves before it');
+      const L2 = Array.from({ length: 200 }, (_, k) => WIND_FROM + k).find(L => seasonOf(L) === 2 && makeLevel(L).wind >= 0 && rot(rot(makeLevel(L).solved[makeLevel(L).wind])) !== makeLevel(L).solved[makeLevel(L).wind]);
+      let g = newAttempt(L2); g = Object.assign({}, g, { tiles: g.lv.solved.slice(), hist: [g.lv.wind, g.lv.wind], moves: 2 }); g.tiles[g.lv.wind] = rot(rot(g.lv.solved[g.lv.wind]));
+      g = tap(g, g.lv.wind); assert(g.status === 'won', 'a gust that finishes the river wins');
+      for (let L = WIND_FROM; L <= 300; L++) { if (seasonOf(L) !== 2) continue; let a = newAttempt(L, undefined, false, 1); for (let k = 0; k < 999 && a.status === 'play'; k++) a = tap(a, hint(a));
+        assert(a.status === 'won' && a.moves === a.lv.minTurns && starsOf(a) === 3, 'autumn level ' + L + ' can be won in its turns, at par for 3 stars'); } }
     // crossings: from level 30, a straight tile one stream jumps over; the streams don't mix; never turned, so free to tap
     { let crossed = 0; for (let L = 1; L <= 150; L++) { const lv = makeLevel(L); crossed += lv.cross.length > 0;
         assert(lv.cross.length <= 2 && (L >= CROSS_FROM || !lv.cross.length) && lv.cross.every(c => lv.solved[c] === 15 && lv.tiles[c] === 15 && lv.river.includes(c) && !lv.springs.includes(c) && !lv.flowers.includes(c) && !lv.locks.includes(c) && !lv.ice.includes(c)), 'crossings sit on river tiles and show both ways ' + L);
@@ -893,7 +987,7 @@ function runTests() {
       s = newAttempt(1); for (let k = 0; k < lim * 3; k++) s = tapNoWin(s);
       assert(s.losses === 3 && s.status === 'play', 'lives keep resetting the board while they last');
       // stars come from moves: the fewest moves (or 2 more) is 3 stars, a few more 2, many more 1
-      for (const L of [1, 9, 30, 60]) {
+      for (const L of [1, 9, 30, 59]) {
         let q = newAttempt(L); const lv2 = q.lv;
         for (const i of lv2.river) while (q.tiles[i] !== lv2.solved[i] && q.status === 'play') q = tap(q, i);
         assert(q.status === 'won' && q.moves === lv2.minTurns && starsOf(q) === 3, 'fewest moves wins 3 stars ' + L);
@@ -927,6 +1021,22 @@ function runTests() {
       localStorage.setItem(KEY, '{bad'); assert(loadProgress().unlocked === 1, 'junk json');
     } finally {
       prev === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, prev);
+    }
+    { // swinging tiles: from level 100 two river tiles swap places after every 3rd move
+      const lv = makeLevel(SWING_FROM), [a, b] = lv.swing;
+      assert(lv.swing.length === 2 && !makeLevel(SWING_FROM - 1).swing.length && (b === a + 1 || b === a + lv.size), 'level 100 has a swinging pair side by side');
+      assert(!isWon(lv, layout(lv, lv.solved, true)), 'the river is broken while the pair is away');
+      const free = lv.river.find(i => !lv.swing.includes(i) && !lv.locks.includes(i));
+      let s = newAttempt(SWING_FROM); s = tap(tap(s, free), free); assert(!s.swung, 'no swap before the 3rd move');
+      s = tap(s, free); assert(s.swung && squareOf(s, a) === b, 'the pair swaps after the 3rd move');
+      assert(!undo(s).swung, 'undo swaps them back');
+      assert(resume(snapshot(s), SWING_FROM, undefined, false, 5).swung, 'a saved board comes back swapped');
+      for (let L = SWING_FROM; L <= 300; L++) { let t = newAttempt(L); if (!t.lv.swing.length) continue;
+        for (let k = 0; k < 999 && t.status === 'play'; k++) t = tap(t, hint(t));
+        assert(t.status === 'won' && t.moves === t.lv.minTurns && starsOf(t) === 3 && isWon(t.lv, layout(t.lv, t.tiles, t.swung)), 'the tip finishes a swinging level at par ' + L); }
+      let w = { lv, tiles: lv.solved.slice(), swung: true, hist: [free, free, free, free], moves: 4, turnsLeft: 20, lives: 5, losses: 0, status: 'play', relax: false };
+      for (let k = 0; k < 12 && w.status === 'play'; k++) w = tap(w, hint(w));
+      assert(w.status === 'won', 'all tiles right with the pair away: the tip passes the moves until it is home');
     }
   } catch (e) {
     assert(false, 'threw: ' + e.message);
@@ -992,13 +1102,13 @@ async function uiTests(errors) {
       if (!$('board-screen').hidden && !$('coach').hidden && !pop()) $('coach').querySelector('button').click(); else if (pop() && !buttons().some(b => b.textContent.trim() === T.next)) press(T.gotIt); else return; await wait(30); } };
     await solve(2); press(T.next); await wait(50);
     $('board').querySelector('.hint').dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(40); const nudge = $('undo').classList.contains('blink'); $('undo').click(); await wait(200);
-    check(nudge && pop().startsWith(T.wellDone), 'the undo practice asks for Undo after one tap, and finishes on it'); press(T.next); await wait(50); check(!$('undo').hidden, 'once explained, Undo is on the screen'); await solve(3); press(T.next); await wait(50); await tips(); // on to level 4, the first with obstacles
+    check(nudge && pop().startsWith(T.wellDone), 'the undo practice asks for Undo after one tap, and finishes on it'); press(T.next); await wait(50); check(!$('undo').hidden, 'once explained, Undo is on the screen'); await solve(3); press(T.next); await wait(50); await tips(); // on to level 4: plain turning still, the first obstacles wait until level 10
     const s4 = newAttempt(4, undefined, false, 5), turned = () => [...$('board').querySelectorAll('[data-i] .r')].map((r, i) => { let m = s4.lv.tiles[i]; for (let k = (((Math.round(parseFloat((r.style.transform.match(/-?[\d.]+/) || [0])[0]) / 90)) % 4) + 4) % 4; k--;) m = rot(m); return m; }), before4 = turned(); // the shape each tile shows
     check($('restart').disabled, 'Restart is off until a move is made');
     const moves4 = s4.lv.river.filter(i => !s4.lv.locks.includes(i) && !s4.lv.springs.includes(i)).slice(0, 3), seen4 = [before4]; let undoOk = true;
     for (const i of moves4) { tapTile(i); await wait(20); seen4.push(turned()); }
     for (let k = moves4.length - 1; k >= 0; k--) { $('undo').click(); await wait(20); const now4 = turned(); if (now4.join() !== seen4[k].join()) undoOk = false; } // each press goes back exactly one step, newest first
-    check(txt('lvl') === T.level.replace('{0}', 4) && s4.lv.blocks.length && undoOk && $('undo').disabled, 'Undo steps back one move per press, newest first, never turning obstacles, until no moves are left');
+    check(txt('lvl') === T.level.replace('{0}', 4) && !s4.lv.blocks.length && undoOk && $('undo').disabled, 'Undo steps back one move per press, newest first, until no moves are left');
     const lives4 = parseInt(txt('lives')); tapTile(moves4[0]); await wait(20); $('restart').click(); await wait(30);
     check(pop().includes(T.restartAsk.replace('{0}', '').trim().slice(0, 12)), 'Restart asks first, saying it costs a life');
     press(T.restart); await wait(50);
@@ -1056,6 +1166,7 @@ async function uiTests(errors) {
   Object.keys(localStorage).filter(k => k.startsWith('riverbend')).forEach(k => localStorage.removeItem(k)); saved.forEach(([k, v]) => localStorage.setItem(k, v)); // the player's own save comes back
   document.body.append(Object.assign(document.createElement('pre'), { id: 'uitest', textContent: out.join('\n') }));
 }
+
 </script>
 <script id="ui">
 (function () {
@@ -1127,6 +1238,8 @@ async function uiTests(errors) {
     bloom: at => [[784, at, .6, 'sine', .07], [1175, at + .08, .7, 'sine', .04]], win: [[523, 0, .4], [659, .15, .4], [784, .3, .6], [1047, .45, 1]], lose: [[330, 0, .4, 'triangle', .08, 220]],
     crack: [[1400, 0, .05, 'square', .03, 500], [900, .04, .08, 'triangle', .04, 300]], freeze: [[1800, 0, .1, 'sine', .03], [2600, .06, .14, 'sine', .02]],
     gate: [[140, 0, .35, 'sawtooth', .04, 260], [200, .05, .3, 'triangle', .05, 330], [1100, .33, .06, 'square', .03, 700]], // wheel turns, the door creaks up, a knock when it stops
+    swing: [[330, 0, .16, 'triangle', .045, 250], [250, .17, .2, 'triangle', .045, 330]], // there and back
+    gust: [[260, 0, .5, 'sine', .035, 900], [520, .1, .45, 'triangle', .025, 220]], // a whoosh up and away
     gateShut: [[260, 0, .3, 'sawtooth', .04, 130], [330, .04, .26, 'triangle', .05, 190], [180, .3, .08, 'square', .05, 90]] };
   function showSnd() { $('snd').innerHTML = icon('note') + ' ' + say('sound') + ': ' + say(muted ? 'off' : 'on'); $('snd').setAttribute('aria-label', say('sound') + ': ' + say(muted ? 'off' : 'on')); }
   // background music: a quiet stream, a slow chord every 7 s and soft notes from that chord, all made by the browser
@@ -2048,8 +2161,8 @@ async function uiTests(errors) {
     drill = practise || ''; level = l; daily = seed || 0; clearTimeout(winT); onBloomed = null; $('critters').textContent = ''; // visitors belong to the board that is going
     st = drill ? drillAttempt(drill, getLives().n) : resume(readJSON('riverbend.resume', {})[runKey()], l, seed, relaxNow, getLives().n) || newAttempt(l, seed, relaxNow, getLives().n); // continue where it was left
     vis = st.tiles.map((m, i) => turnsNeeded(st.lv.tiles[i], m) * 90); // a resumed board starts already turned, no spin
-    const sz = st.lv.size; // daily river follows the real month; levels follow the board size, then cycle every 10 levels
-    season = drill === 'ice' ? 3 : daily ? [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][new Date().getMonth()] : seasonOf(l);
+    const sz = st.lv.size; // daily river follows the real month; levels follow the 25-level seasons
+    season = drill === 'ice' ? 3 : drill === 'wind' ? 2 : daily ? [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][new Date().getMonth()] : seasonOf(l);
     document.body.dataset.season = season; document.body.classList.toggle('relax', st.relax);
     $('map').hidden = true; $('pond-screen').hidden = true; document.body.classList.remove('menu'); $('board-screen').hidden = false; $('ov').classList.remove('on');
     const { size } = st.lv, svg = $('board');
@@ -2061,6 +2174,20 @@ async function uiTests(errors) {
     st.lv.locks.forEach(i => { // locked tiles: nailed down at the four corners, outside the turning group
       tiles[i].classList.add('locked');
       [[1, 1], [19, 1], [1, 19], [19, 19]].forEach(([ox, oy]) => NAIL.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') el('rect', { x: ox + x, y: oy + y, width: 1, height: 1, fill: NC[c] }, tiles[i]); })));
+    });
+    if (st.lv.wind >= 0) { // the wind tile carries a pinwheel, with a dot for each move left before the wind turns it
+      const g = tiles[st.lv.wind], PC = { k: '#2a1405', w: '#fff8e8', r: '#e8452c', y: '#ffc83a', b: '#3a9be8', o: '#f07d1e', g: '#7a4a1a' };
+      const draw = (rows, ox, oy, p) => rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') el('rect', { x: ox + x, y: oy + y, width: 1, height: 1, fill: PC[c] }, p); }));
+      draw(['g', 'g', 'g', 'g'], 11, 15, g);
+      draw(['....kk.....', '...krrk....', '...krrrk...', '.kkkrrkkk..', 'kbbbkkyyyk.', 'kbbbkwkyyyk', '.kbbkkkyyk.', '..kkkookk..', '...koook...', '....kook...', '.....kk....'], 6, 4, g.pw = el('g', { class: 'pw' }, g));
+      g.wd = [0, 1, 2].map(k => { draw(['.kk.', 'kkkk', '.kk.'], 7 + k * 3, 20, g); const lit = el('g', {}, g); draw(['ww'], 8 + k * 3, 21, lit); return lit; });
+    }
+    swapped = false;
+    st.lv.swing.forEach(i => { // the swinging pair wears gold corners and has a dot for each move left before they swap
+      const g = tiles[i], px = (x, y, width, height, fill, p = g) => el('rect', { x, y, width, height, fill }, p);
+      const corner = (x, y, w, h, fill) => [[x, y], [24 - x - w, y], [x, 24 - y - h], [24 - x - w, 24 - y - h]].forEach(([cx, cy]) => px(cx, cy, w, h, fill)); // the same in all four
+      corner(1, 1, 7, 4, '#2a1405'); corner(1, 1, 4, 7, '#2a1405'); corner(2, 2, 5, 2, '#ffc83a'); corner(2, 2, 2, 5, '#ffc83a');
+      g.wd = [0, 1, 2].map(k => { px(7 + k * 4, 11, 3, 3, '#2a1405'); const lit = el('g', {}, g); px(8 + k * 4, 12, 1, 1, '#fff8e8', lit); return lit; });
     });
     if (st.lv.ice.length) tiles.forEach((g, i) => { if (st.lv.blocks.includes(i)) return; // ice can reach any tile: drawn on all, shown on the frozen ones; outside the turning group
       el('rect', { x: 1, y: 1, width: 22, height: 22, fill: '#6ec4ff', opacity: .35, class: 'frost fs' }, g);
@@ -2100,7 +2227,7 @@ async function uiTests(errors) {
     tiles.forEach((g, i) => { // tiles fade in one after another; each turnable tile is a focusable button for keyboards and screen readers
       g.style.setProperty('--k', i);
       const kind = st.lv.springs.includes(i) ? 'spring' : st.lv.flowers.includes(i) ? 'flower' : st.lv.blocks.includes(i) ? 'obstacle' : st.lv.locks.includes(i) ? 'locked' : st.lv.cross.includes(i) ? 'crossing' : 'tile', what = say(kind);
-      g.base = what + (st.lv.gold.length && i === st.lv.springs[1] ? ', ' + say('goldSpring') : '') + (st.lv.gold.length && st.lv.flowers.includes(i) ? ', ' + say(st.lv.gold.includes(i) ? 'wantsGold' : 'wantsBlue') : '') + (st.lv.gates.some(t => t.at === i) ? ', ' + say('gate') : '') + (st.lv.gates.some(t => t.key === i) ? ', ' + say('gateKey') : '') + ', ' + say('row', Math.floor(i / size) + 1) + ', ' + say('col', i % size + 1); g.setAttribute('aria-label', g.base); // render adds open sides and water
+      g.base = what + (st.lv.gold.length && i === st.lv.springs[1] ? ', ' + say('goldSpring') : '') + (st.lv.gold.length && st.lv.flowers.includes(i) ? ', ' + say(st.lv.gold.includes(i) ? 'wantsGold' : 'wantsBlue') : '') + (st.lv.gates.some(t => t.at === i) ? ', ' + say('gate') : '') + (st.lv.gates.some(t => t.key === i) ? ', ' + say('gateKey') : '') + (st.lv.wind === i ? ', ' + say('windy') : '') + (st.lv.swing.includes(i) ? ', ' + say('swingy') : '') + ', ' + say('row', Math.floor(i / size) + 1) + ', ' + say('col', i % size + 1); g.setAttribute('aria-label', g.base); // render adds open sides and water
       if (kind === 'obstacle' || kind === 'locked' || kind === 'crossing') g.setAttribute('aria-disabled', 'true'); else { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); }
     });
     addFlies(svg, size * 25 + 1);
@@ -2115,9 +2242,22 @@ async function uiTests(errors) {
     c.innerHTML = '<b>' + say('t_' + drill) + '</b>' + say('b_' + drill).split('\n').map(l => '<span>' + l + '</span>').join('') + '<em></em><button>' + say('skipPractice') + '</button>';
     c.querySelector('button').onclick = endDrill;
   }
+  function swing() { // the pair changes squares: their pictures, turns and water go with them
+    if (!!st.swung === swapped) return;
+    swapped = !!st.swung;
+    const [a, b] = st.lv.swing, ga = tiles[a], gb = tiles[b], at = g => g.getAttribute('transform');
+    const pa = at(ga), pb = at(gb);
+    [[ga, pa, pb], [gb, pb, pa]].forEach(([g, from, to]) => { g.setAttribute('transform', to);
+      const css = t => ({ transform: t.replace(/\(([^,]+),([^)]+)\)/, '($1px,$2px)') });
+      if (!still.matches && g.animate) g.animate([css(from), css(to)], { duration: 450, easing: 'steps(12)' }); });
+    tiles[a] = gb; tiles[b] = ga; [vis[a], vis[b]] = [vis[b], vis[a]]; [ga.base, gb.base] = [gb.base, ga.base];
+    const board = layout(st.lv, st.tiles, st.swung);
+    [a, b].forEach(sq => { const g = tiles[sq]; g.i = sq; g.fresh = true; g.q = (vis[sq] / 90 % 4 + 4) % 4; turnWater(water, sq, 0, board[sq]); });
+    linkWater(water);
+  }
   function guide() { // blinks the next thing to press
     const undoNow = drill === 'undo' && st.hist.length > 0, i = undoNow || st.status !== 'play' ? -1 : hint(st);
-    tiles.forEach((g, k) => g.classList.toggle('hint', !!drill && k === i));
+    tiles.forEach((g, k) => g.classList.toggle('hint', !!drill && i >= 0 && k === squareOf(st, i)));
     $('undo').classList.toggle('blink', undoNow);
     const line = $('coach').querySelector('em'); if (drill && line) line.textContent = say(undoNow ? 'pressUndo' : 'tapBlink');
   }
@@ -2130,35 +2270,39 @@ async function uiTests(errors) {
   }
 
   function render(back) { // back: undo, so the tile turns back; returns tiles the water newly reaches
-    if (st.lv.gold.length) { const c = coloursOf(st.lv, st.tiles), mix = new Set(mixed(st.lv, c)); tiles.forEach((g, i) => { if (i === st.lv.springs[1] || !c[0].has(i) && !c[1].has(i)) return; g.classList.toggle('mix', mix.has(i)); g.classList.toggle('gold', !mix.has(i) && c[1].has(i)); }); } // golden where only the golden water runs, muddy where they meet; water cut off keeps its colour while it drains
-    const ice = iceOf(st.lv, st.hist); tiles.forEach((g, i) => { g.classList.toggle('icy', ice.has(i)); g.classList.toggle('main', st.lv.ice.includes(i)); });
-    const mk = j => st.lv.cross.includes(j) ? N | S : st.tiles[j]; // a crossing is a north-south channel to the walk; east-west water jumps over it
-    const shut = closedGates(st.lv, st.tiles), n = st.lv.size, sps = st.lv.springs, dist = new Map(sps.map(s => [s, 0])), entry = new Map(sps.map(s => [s, 0])), q = sps.slice();
+    swing();
+    const board = layout(st.lv, st.tiles, st.swung), home = layout(st.lv, st.lv.tiles, st.swung), id = i => squareOf(st, i);
+    if (st.lv.gold.length) { const c = coloursOf(st.lv, board), mix = new Set(mixed(st.lv, c)); tiles.forEach((g, i) => { if (i === st.lv.springs[1] || !c[0].has(i) && !c[1].has(i)) return; g.classList.toggle('mix', mix.has(i)); g.classList.toggle('gold', !mix.has(i) && c[1].has(i)); }); } // golden where only the golden water runs, muddy where they meet; water cut off keeps its colour while it drains
+    const ice = iceOf(st.lv, st.hist); tiles.forEach((g, i) => { g.classList.toggle('icy', ice.has(id(i))); g.classList.toggle('main', st.lv.ice.includes(i)); });
+    if (st.lv.wind >= 0) { const left = WIND_EVERY - st.hist.length % WIND_EVERY; tiles[st.lv.wind].wd.forEach((d, k) => d.setAttribute('display', k < left ? 'inline' : 'none')); } // moves left before the next gust
+    st.lv.swing.forEach(i => { const left = SWING_EVERY - st.hist.length % SWING_EVERY; tiles[squareOf(st, i)].wd.forEach((d, k) => d.setAttribute('display', k < left ? 'inline' : 'none')); }); // moves left before the next swap
+    const mk = j => st.lv.cross.includes(j) ? N | S : board[j]; // a crossing is a north-south channel to the walk; east-west water jumps over it
+    const shut = closedGates(st.lv, board), n = st.lv.size, sps = st.lv.springs, dist = new Map(sps.map(s => [s, 0])), entry = new Map(sps.map(s => [s, 0])), q = sps.slice();
     while (q.length) { // walk the river from the spring: steps taken and the side water enters each tile (0 N, 1 E, 2 S, 3 W)
       const a = q.shift(), x = a % n, y = (a / n) | 0;
       for (const [bit, dx, dy, opp] of DIRS) {
         let bx = x + dx, by = y + dy, b = by * n + bx;
-        while (dx && st.lv.cross.includes(b) && st.tiles[a] & bit && bx >= 0 && by >= 0 && bx < n && by < n) { bx += dx; by += dy; b = by * n + bx; } // over a crossing; east-west water fills its flume
+        while (dx && st.lv.cross.includes(b) && board[a] & bit && bx >= 0 && by >= 0 && bx < n && by < n) { bx += dx; by += dy; b = by * n + bx; } // over a crossing; east-west water fills its flume
         if (bx < 0 || by < 0 || bx >= n || by >= n || dist.has(b) || shut.has(b) || !(mk(a) & bit) || !(mk(b) & opp)) continue;
         dist.set(b, dist.get(a) + 1); entry.set(b, Math.log2(opp)); q.push(b);
       }
     }
     const w = dist, fed = [];
     tiles.forEach((g, i) => {
-      const m0 = st.lv.tiles[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
-      const k = (turnsNeeded(m0, st.tiles[i]) - vis[i] / 90) % p; // forward steps only: never spins back
+      const m0 = home[i], p = rot(m0) === m0 ? 1 : rot(rot(m0)) === m0 ? 2 : 4; // rotational period
+      const k = (turnsNeeded(m0, board[i]) - vis[i] / 90) % p; // forward steps only: never spins back
       const d = (k + p) % p; vis[i] += back && d && d === p - 1 ? -90 : d * 90; // d 0: this tile did not turn (an obstacle, or a shape that looks the same every way)
       g.querySelector('.r').style.transform = 'rotate(' + vis[i] + 'deg)';
       if (w.has(i) && !g.classList.contains('w')) fed.push(i);
       g.classList.toggle('w', w.has(i));
-      if (g.base && !st.lv.blocks.includes(i)) g.setAttribute('aria-label', g.base + (ice.has(i) ? ', ' + say('icy') : '') + ', ' + say('open', ['n', 'e', 's', 'w'].filter((_, k) => st.tiles[i] & (1 << k)).map(d => say(d)).join(say('and'))) + ', ' + say(w.has(i) ? 'water' : 'dry'));
+      if (g.base && !st.lv.blocks.includes(i)) g.setAttribute('aria-label', g.base + (ice.has(id(i)) ? ', ' + say('icy') : '') + ', ' + say('open', ['n', 'e', 's', 'w'].filter((_, k) => board[i] & (1 << k)).map(d => say(d)).join(say('and'))) + ', ' + say(w.has(i) ? 'water' : 'dry'));
       if (w.has(i) && !sps.includes(i)) g.side = ((entry.get(i) - vis[i] / 90) % 4 + 4) % 4; // board side -> tile side, undoing the turn
       if (w.has(i)) showFlow(g);
-      const t = (vis[i] / 90 % 4 + 4) % 4; if (t !== g.q) { turnWater(water, i, (t - g.q + 4) % 4, st.tiles[i]); g.q = t; g.fresh = true; }
+      const t = (vis[i] / 90 % 4 + 4) % 4; if (t !== g.q) { turnWater(water, i, (t - g.q + 4) % 4, board[i]); g.q = t; g.fresh = true; }
     });
     linkWater(water);
     st.lv.gates.forEach(({ at }) => { const g = tiles[at]; if (!g.gate) return;
-      const side = DIRS.findIndex(([bit, dx, dy, opp]) => { const x = at % n + dx, y = (at / n | 0) + dy, b = y * n + x; return st.tiles[at] & bit && x >= 0 && y >= 0 && x < n && y < n && w.has(b) && mk(b) & opp; });
+      const side = DIRS.findIndex(([bit, dx, dy, opp]) => { const x = at % n + dx, y = (at / n | 0) + dy, b = y * n + x; return board[at] & bit && x >= 0 && y >= 0 && x < n && y < n && w.has(b) && mk(b) & opp; });
       if (side >= 0) g.gate.setAttribute('transform', 'rotate(' + (((side - vis[at] / 90) % 4 + 4) % 4) * 90 + ' 12 12)'); // board side -> tile side, undoing the turn
     });
     $('lvl').textContent = drill ? say('practice') : daily ? say('daily') : say('level', level);
@@ -2188,6 +2332,8 @@ async function uiTests(errors) {
     ['springs', () => st.lv.springs.length > 1, say('t_springs'), say('b_springs')],
     ['ice', () => st.lv.ice.length > 0, say('t_ice'), say('b_ice')],
     ['cross', () => st.lv.cross.length > 0, say('t_cross'), say('b_cross')],
+    ['swing', () => st.lv.swing.length > 0, say('t_swing'), say('b_swing')],
+    ['wind', () => st.lv.wind >= 0, say('t_wind'), say('b_wind')],
     ['gates', () => st.lv.gates.length > 0, say('t_gates'), say('b_gates')],
     ['colours', () => st.lv.gold.length > 0, say('t_colours'), say('b_colours')],
     ['relax', () => st.relax, say('t_relax'), say('b_relax')],
@@ -2251,7 +2397,7 @@ async function uiTests(errors) {
     if (st.turnsLeft <= 3) showAd(say('plus5'), () => { st = reward(st, 'moves'); render(); });
     else showAd(say('aTip'), () => {
       const i = hint(st); if (i < 0) return;
-      tiles[i].classList.add('hint'); setTimeout(() => tiles[i].classList.remove('hint'), 3000);
+      const g = tiles[squareOf(st, i)]; g.classList.add('hint'); setTimeout(() => g.classList.remove('hint'), 3000);
       toast(say('blink'));
     });
   }
@@ -2278,16 +2424,19 @@ async function uiTests(errors) {
   const popupOpen = () => $('ov').classList.contains('on'); // nothing behind a pop-up reacts to keys
   function onTap(i) {
     if (i < 0 || popupOpen() || st.status !== 'play' || st.lv.blocks.includes(i) || st.lv.locks.includes(i) || st.lv.ice.includes(i) || st.lv.cross.includes(i)) return;
-    const prev = st.losses, was = iceOf(st.lv, st.hist);
+    const prev = st.losses, was = iceOf(st.lv, st.hist), away = !!st.swung;
     st = tap(st, i);
     settle(render(), prev, was.has(i) ? SND.crack : SND.turn);
+    if (!!st.swung !== away) sound(SND.swing);
     if ([...iceOf(st.lv, st.hist).keys()].some(k => !was.has(k))) sound(SND.freeze); // a tile froze
+    if (st.lv.wind >= 0 && st.hist.length > 0 && st.hist.length % WIND_EVERY === 0) { sound(SND.gust); const w = tiles[st.lv.wind].pw; w.classList.remove('spin'); void w.getBBox(); w.classList.add('spin'); } // the wind turned its tile: whoosh, and the pinwheel spins
   }
   function onUndo() {
     if (popupOpen()) return;
     const s = undo(st);
     if (s !== st) { st = s; settle(render(true), st.losses, SND.back); if (drill === 'undo') drillDone(); }
   }
+  let swapped = false; // whether the drawn board has the swinging pair away
   let winT; // the win screen's timer; leaving the level cancels it
   function settle(fed, prev, click) { // prev: losses before this move
     if (st.losses > prev) setLives(spendLife(getLives(), Date.now()));
