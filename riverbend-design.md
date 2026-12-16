@@ -36,6 +36,7 @@ A calm but "one more level" puzzle game. Levels get harder slowly. Failing costs
 - Board: 3×3 (1–8), 4×4 (9–20), 5×5 (21–35), 6×6 (36–55), 7×7 (56+). Spare turns: max(4, 10 − ⌊level/8⌋).
 - **Seasons last 25 levels:** spring 1–25, summer 26–50, autumn 51–75, winter 76–100, then round again. The grass follows the season.
 - **One new thing every 10 levels, alone on its first level** (each opens a tiny practice board first): obstacles 10, stray pieces 20, locked tiles 30, a second spring 40, crossings 50, wind 60 (autumn only), gates 70, ice 80 (winter only), two colours 90. Levels 1–9 are plain turning. Swinging tiles 100: two plain river tiles side by side swap places after every 3rd move; the river counts when it is whole wherever they are just then. Both wear gold corners and a dot for each move left. Never on a level with wind.
+- **Easing and pushing:** the first level of each new thing gets 4 extra spare turns; the level before the next one (the 9th of each ten) keeps a long river (80-90% of the board).
 - **Mixing:** after its first level a new thing leans on the next 4 levels, then mixes with the older ones. The level before the next new thing (the 9th of each ten) mixes the most the band allows. Most things on one level: 2 below level 30, 3 below 60, 4 below 90, 5 from 90. The daily river (5×5) mixes what levels 30–59 hold. A thing a level holds is really on its board (the maker tries again until it is).
 
 ## Look & feel

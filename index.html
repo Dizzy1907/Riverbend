@@ -253,7 +253,7 @@ function buildLevel(level, seed, has) {
   const { size, slack } = levelParams(level), r = rng(seed), n = size * size;
   const spring = Math.floor(r() * n), solved = new Array(n).fill(0), seen = new Set([spring]);
   // grow a river tree from the spring over part of the board: usually 55-85% of squares, now and then all of them
-  const goal = !(has.has('blocks') || has.has('strays')) || r() < .15 ? n : Math.max(3, Math.round(n * (.55 + r() * .3)));
+  const goal = !(has.has('blocks') || has.has('strays')) || r() < .15 ? n : Math.max(3, Math.round(n * (level % 10 === 9 ? .8 + r() * .1 : .55 + r() * .3))); // the mix level before a new thing keeps a long river, so it stays the hardest
   const edges = [], grow = i => { const x = i % size, y = (i / size) | 0; for (const d of DIRS) { const nx = x + d[1], ny = y + d[2]; if (nx >= 0 && ny >= 0 && nx < size && ny < size) edges.push([i, ...d]); } };
   grow(spring);
   const springs = [spring];
@@ -323,6 +323,7 @@ const held = (lv, k) => ({ blocks: lv.blocks.length > 0, strays: lv.tiles.some((
 function makeLevel(level, seed = level, mix = false) { // mix: the daily river, which holds what the 30-59 band mixes
   const has = planOf(level, mix, rng(seed * 31 + 7));
   let lv; for (let k = 0; k < 60; k++) { lv = buildLevel(level, k ? seed + k * 7919 : seed, has); if ([...has].every(f => held(lv, f))) break; } // a thing the plan holds must really be on the board
+  if (!mix && FEATURES.some(f => f[1] === level)) lv.turnLimit += 4; // room to learn a new thing
   return lv;
 }
 
@@ -771,7 +772,7 @@ function runTests() {
       assert(lv.flowers.length >= 1, 'has flower ' + L);
       assert(isWon(lv, lv.solved), 'solved board wins ' + L);
       assert(lv.minTurns > 0 && !isWon(lv, lv.tiles), 'scramble not already won ' + L);
-      assert(lv.turnLimit === lv.minTurns + p.slack && p.slack >= 4, 'limit ' + L);
+      assert(lv.turnLimit === lv.minTurns + p.slack + (FEATURES.some(f => f[1] === L) ? 4 : 0) && p.slack >= 4, 'limit ' + L);
     }
     // obstacles and partial rivers
     let partial = 0;
